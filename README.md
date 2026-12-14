@@ -147,6 +147,8 @@ No. Everything runs on your PC; the only outside party is the AI you are signed 
 
 - The full manual, including the browser page and recorded plays: [docs/GUIDE.md](docs/GUIDE.md)
 - What changed in each version: [CHANGES.md](CHANGES.md)
+- How it works, with a worked example (article in Japanese): https://zenn.dev/sachi21ya/articles/90ce50bbd509b9
+- Landing page: https://geckotch.pages.dev/en
 - Licences of the packages it installs: [THIRD-PARTY.md](THIRD-PARTY.md)
 
 ## Feedback
@@ -278,6 +280,8 @@ Claude Code に任せる場合は、ゲームのフォルダで Claude Code を�
 
 - 全部の説明（ブラウザの画面、遊びの録りを含む）：[docs/GUIDE.md](docs/GUIDE.md)
 - 版ごとの変更：[CHANGES.md](CHANGES.md)
+- しくみと実例の解説（Zenn）：https://zenn.dev/sachi21ya/articles/90ce50bbd509b9
+- 紹介ページ：https://geckotch.pages.dev/
 
 ### 感想・不具合
 
