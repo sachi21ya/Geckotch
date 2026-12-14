@@ -1,0 +1,191 @@
+"""``nightplay write``: one test writer in a place of its own (ADR-0088).
+
+The writers of v4 and G3 as a stage; v6 was measured with them. Each writer gets its own folder
+``--out`` (new, outside the notes) with:
+- ``tree/``: the game at ``--ref`` (``git archive``, no .git), NightPlay's files taken out,
+  and the helper np_observe.gd in the tests folder (``ai_tests/``); the writer works in the
+  project's folder of it;
+- ``bin/godot``: its Godot, a wrapper that gives every Godot it starts a user:// of its own
+  (``appdata/``);
+- ``tmp/``: its temporary files;
+- ``manifest.json``: the game's files as handed out (the gate compares with it), taken after
+  one ``godot --import`` of the base, as the writer's Godot: an import writes project.godot (the
+  buses' default, a plugin's autoload), which is not the writer's change (realdev 11/28);
+- ``write.jsonl``: its transcript; ``write.json``: how it went.
+The request (``--request``, v6's template by default: apps/cli/templates/writer-obs.md) gets
+its marks: @GAME@, @TOOL@, @TMP@. Once the writer ended (or ran out of time: what it wrote is
+kept, as G3), the Godot processes it started are stopped, and only those (their command line
+holds its folder), each with what it started.
+
+D (``nightplay diff``, ADR-0142): ``changed`` (the change as the writer is given it) is copied
+to ``material/changed.md``, the request's @CHANGED@, as loop-harness's ``--changed`` did; it is
+not an option of the ``write`` command.
+
+The testers' port of loop-harness 614ef9e: observe tests only, with no measure.lock (the team's
+measuring lock), no entry tests, and none of W's or W2's given tests and lists.
+
+Exit 0 when the writer ran (the gate says whether its tests are kept), 2 for a place that is
+used or in the notes, a request that misses a value, 3 when git or the writer cannot start.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+
+from apps.cli.run import ExitCode
+from core.i18n import Msg, t
+from core.loop.write import fill_request
+from core.ports import ClockPort
+from core.ports_host import ProcessSweepPort
+from core.ports_loop import AgentPort, MakeError, VersionError, VersionPort
+
+NOTES = "nightplay-notes"
+REPORT = "write.json"
+MANIFEST = "manifest.json"
+IMPORT_LIMIT_S = 300.0  # one import of the base (caee5e6: 18-20 s)
+IMPORT_FAILED = 124
+# As apps/cli/observe_run.py at 614ef9e: the observe tests' folder and runner, and NightPlay's
+# files, which are taken out of every tree (run2.sh, par.sh)
+RUN_FILE = "run.gd"
+TESTS = "ai_tests"
+SCRIPT = f"res://{TESTS}/{RUN_FILE}"
+TAKEN_OUT = ("nightplay", "addons/nightplay")
+OBSERVER = Path(__file__).resolve().parents[2] / "godot_addon" / "observe" / "np_observe.gd"
+
+
+@dataclass(frozen=True)
+class WriteOptions:
+    repo: Path
+    ref: str
+    out: Path  # the writer's own folder, new
+    request: Path  # the request's template
+    godot: Path
+    project_dir: str = ""  # the project's folder in the tree; "": the one project.godot
+    minutes: float = 60.0
+    changed: Path | None = None  # D: the change as the writer reads it, the request's @CHANGED@
+
+
+def files_of(game: Path) -> dict[str, str]:
+    """Every file under ``game`` -> its sha1 (posix paths relative to it)."""
+    return {
+        path.relative_to(game).as_posix(): hashlib.sha1(path.read_bytes()).hexdigest()
+        for path in sorted(game.rglob("*"))
+        if path.is_file()
+    }
+
+
+def execute_write(
+    options: WriteOptions,
+    *,
+    versions: VersionPort,
+    agent: AgentPort,
+    sweeper: ProcessSweepPort,
+    clock: ClockPort,
+    echo: Callable[[str], None],
+) -> int:
+    out = options.out
+    problem = _place_problem(options)
+    if problem:
+        echo(t(Msg.WRITE_BROKEN, detail=problem))
+        return ExitCode.DEFINITION
+    tree, tmp = out / "tree", out / "tmp"
+    try:
+        found = [options.project_dir] if options.project_dir else versions.project_dirs(
+            options.repo, options.ref)  # fmt: skip
+        if len(found) != 1:
+            echo(t(Msg.WRITE_BROKEN, detail=f"project.godot: {', '.join(found) or 'none'}"))
+            return ExitCode.DEFINITION
+        versions.export(options.repo, options.ref, tree)
+    except VersionError as error:
+        echo(t(Msg.WRITE_CANNOT_RUN, detail=str(error)))
+        return ExitCode.ENVIRONMENT
+    game = tree / found[0]
+    for name in TAKEN_OUT:
+        shutil.rmtree(tree / name, ignore_errors=True)
+        shutil.rmtree(game / name, ignore_errors=True)
+    (game / TESTS).mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(OBSERVER, game / TESTS / OBSERVER.name)
+    for folder in (tmp, out / "material", out / "appdata"):
+        folder.mkdir(parents=True, exist_ok=True)
+    tool = _wrapper(out, options.godot)
+    if not _imported(options, versions, echo, game):
+        return ExitCode.ENVIRONMENT
+    values = {"GAME": game.as_posix(), "TOOL": tool.as_posix(), "TMP": tmp.as_posix()}
+    if options.changed is not None:  # D (ADR-0142): what the change changed
+        shutil.copyfile(options.changed, out / "material" / "changed.md")
+        values["CHANGED"] = (out / "material" / "changed.md").as_posix()
+    try:
+        prompt = fill_request(options.request.read_text(encoding="utf-8"), values)
+    except (OSError, ValueError) as error:
+        echo(t(Msg.WRITE_BROKEN, detail=str(error)))
+        return ExitCode.DEFINITION
+    (out / "request.md").write_text(prompt, encoding="utf-8")
+    (out / MANIFEST).write_text(json.dumps(files_of(game), indent=1) + "\n", encoding="utf-8")
+    echo(t(Msg.WRITE_START, out=str(out), minutes=f"{options.minutes:g}"))
+    began = clock.monotonic()
+    try:
+        finished = agent.run(prompt, cwd=game, transcript=out / "write.jsonl",
+                             timeout_s=options.minutes * 60)  # fmt: skip
+    except MakeError as error:
+        echo(t(Msg.WRITE_CANNOT_RUN, detail=str(error)))
+        return ExitCode.ENVIRONMENT
+    finally:
+        killed = sweeper.kill_matching(out.as_posix())  # its Godot only: they hold its folder
+    seconds = clock.monotonic() - began
+    written = sorted(p.name for p in (game / TESTS).glob("*.gd") if p.name != OBSERVER.name)
+    report = {"format": "nightplay/write@1", "kind": "ai", "repo": options.repo.as_posix(),
+              "ref": options.ref, "game": game.as_posix(), "tests": TESTS,
+              "request_sha1": hashlib.sha1(prompt.encode("utf-8")).hexdigest(),
+              "exit": finished.exit_code, "timed_out": finished.timed_out,
+              "seconds": round(seconds, 1), "files": written, "killed": killed}  # fmt: skip
+    (out / REPORT).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", "utf-8")
+    echo(t(Msg.WRITE_DONE, files=len(written), minutes=f"{seconds / 60:.0f}", killed=killed,
+           path=str(out / REPORT)))  # fmt: skip
+    return ExitCode.OK
+
+
+def _place_problem(options: WriteOptions) -> str:
+    out = options.out
+    if NOTES in out.resolve().as_posix().lower():
+        return f"{out}: a writer's place must be outside the notes (the writer may not read them)"
+    if out.exists() and any(out.iterdir()):
+        return f"{out} is used already: every writer gets a new place"
+    if options.changed is not None and not options.changed.is_file():
+        return f"{options.changed}: no change for the writer to read"
+    return ""
+
+
+def _wrapper(out: Path, godot: Path) -> Path:
+    """``bin/godot``: the writer's Godot, with a user:// of its own (bash: the writer's shell)."""
+    appdata = (out / "appdata").as_posix()
+    tool = out / "bin" / "godot"
+    tool.parent.mkdir(parents=True, exist_ok=True)
+    tool.write_text(
+        "#!/bin/bash\n"
+        "# This writer's Godot (nightplay write, ADR-0088): its own user://, never the player's.\n"
+        f"export APPDATA='{appdata}' LOCALAPPDATA='{appdata}/local'\n"
+        f"exec '{godot.as_posix()}' \"$@\"\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    return tool
+
+
+def _imported(
+    options: WriteOptions, versions: VersionPort, echo: Callable[[str], None], game: Path
+) -> bool:
+    """The base imported once before the manifest (a second try when the first fails, as the
+    runs do, ADR-0041)."""
+    out = options.out
+    for _try in range(2):
+        code = versions.import_once(game, out / "import.log", out / "appdata", IMPORT_LIMIT_S)
+        if code == 0:
+            return True
+    failed = IMPORT_FAILED if code is None else code
+    echo(t(Msg.WRITE_CANNOT_RUN, detail=f"godot --import: {failed} ({out / 'import.log'})"))
+    return False

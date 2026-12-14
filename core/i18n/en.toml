@@ -1,0 +1,1350 @@
+# English messages. Every message of ja.toml is here (rc16, stage 1: the page, recorded
+# plays, feedback, doctor, setup/init and the settings files' errors; rc17, stage 2: the
+# report tables, checks, recording, replay and the logs). Should one be missing, it is said
+# in Japanese (core/i18n/catalog.py). Button names follow the English of README.md and
+# TESTERS.md.
+
+[definition]
+summary = "{source} has {count} error(s)."
+summary_files = "{files} file(s) have {count} error(s) in all."
+
+[yaml]
+syntax = "The YAML is not written right. ({detail})"
+empty = "The file is empty."
+multiple_documents = "A file holds one definition only. There is a second one after \"---\"."
+anchor = "Anchors and aliases (& and *) cannot be used. Write the same content again instead."
+tag = "The tag \"{tag}\" cannot be used."
+key_not_string = "Write keys as text."
+duplicate_key = "\"{key}\" is written twice (first on line {first_line})."
+root_not_mapping = "The outermost level of the file must be written as \"key: value\"."
+
+[schema]
+missing = "No schema. Write \"schema: {example}\" at the top."
+invalid = "The schema is not written right. For example: {example}"
+unknown_kind = "There is no kind of definition called \"{kind}\". Kinds: {kinds}"
+wrong_kind = "This file is a {actual} definition. Only a {expected} definition can be read here."
+too_new = "{schema} is newer than this NightPlay (it reads up to @{current}). Update NightPlay."
+no_migration = "{schema} cannot be moved to the current version (@{current}) by itself."
+
+[schema.kind]
+test = "test"
+interrupt = "interrupt"
+project = "project settings"
+scenario = "scenario"
+
+[field]
+missing = "\"{field}\" is missing."
+unknown = "\"{field}\" is not a setting here."
+unknown_suggest = "\"{field}\" is not a setting here. Did you mean: {suggestion}"
+unknown_place = "\"{field}\" cannot go here. Write it under {place}."
+place_join = " > "
+unknown_top = "\"{field}\" cannot go here. Write it at the outermost level (no indent)."
+
+[value]
+not_allowed = "\"{value}\" cannot be used. Values: {expected}"
+invalid = "The value is not right. ({detail})"
+
+[type]
+string = "Write it as text."
+integer = "Write a whole number."
+number = "Write a number."
+bool = "Write true or false."
+list = "Write a list (lines starting with \"- \", or [ ])."
+mapping = "Write it as \"key: value\"."
+scalar = "Write a number, text, true/false or null."
+
+[number]
+greater_than = "Make it greater than {limit}."
+greater_equal = "Make it {limit} or more."
+finite = "Write a finite number."
+
+[list]
+too_short = "Write {min} or more."
+
+[string]
+empty = "It cannot be empty."
+
+[identifier]
+invalid = "\"{value}\" cannot be an ID. Use up to 64 letters, digits, \"_\" and \"-\", starting with a letter or digit."
+
+[state_path]
+invalid = "\"{value}\" cannot be a state path. Join letters, digits, \"_\" and \"-\" with \".\", as in \"user.currency.gem\"."
+
+[command]
+invalid = "\"{value}\" cannot be a command name. Join names that start with a letter with \".\", as in \"user.grant_currency\"."
+
+[regex]
+invalid = "The regular expression \"{pattern}\" has an error. ({detail})"
+
+[ui_path]
+invalid = "UI path \"{path}\", character {column}: {reason}"
+
+[ui_path.reason]
+empty = "The UI path is empty."
+empty_segment = "There is no name before or after a \"/\"."
+unclosed_bracket = "A \"[\" is not closed."
+unexpected_bracket = "There is a \"]\" with no \"[\" before it."
+predicate_format = "Write it as \"[key=value]\"."
+predicate_key = "An attribute name starts with a letter or \"_\" and holds letters, digits and \"_\"."
+after_predicate = "Only \"[\" or \"/\" can follow a \"]\"."
+
+[target]
+empty = "Write one or more of ui, text and image."
+
+[expect]
+empty = "Write one or more of screen, ui, text and state."
+
+[scenario]
+until_empty = "Write one or more of screen, state and expr under until. Waiting a fixed time cannot be written."
+until_missing = "This step needs until. Only a step with no input that only does do can leave it out."
+input_beyond_limit = "Input frame {frame} is past this step's max_frames ({max_frames})."
+
+[step]
+field_required = "When action is {action}, \"{field}\" is needed."
+field_not_allowed = "When action is {action}, \"{field}\" cannot be written."
+duplicate_id = "Step ID \"{value}\" is used twice (first as number {first})."
+
+[state]
+value_required = "When op is {op}, value is needed."
+value_not_allowed = "When op is exists, value cannot be written."
+value_not_number = "When op is {op}, write a number as value."
+
+[assert]
+exactly_one = "An assert holds exactly one of state or log."
+
+[timeouts]
+step_exceeds_total = "step_s ({step_s} s) is longer than total_s ({total_s} s)."
+
+[interrupts]
+duplicate = "Interrupt \"{value}\" is written twice."
+
+[verify.category]
+product_bug = "Product bug"
+test_broken = "Broken test"
+environment = "Environment"
+flaky = "Flaky"
+needs_review = "Needs review"
+
+[verify.confidence]
+high = "high"
+medium = "medium"
+low = "low"
+
+[verify.phase]
+launch = "launch"
+fixture = "fixture"
+steps = "steps"
+
+[verify.where]
+step = "step {step}"
+finish = "finishing"
+
+[verify.value]
+none = "(no value)"
+
+[verify.text]
+separator = ", "
+quoted = "\"{text}\""
+
+[verify.op]
+equals = "equal {value}"
+not_equals = "not equal {value}"
+increased_by = "go up by {value}"
+decreased_by = "go down by {value}"
+gt = "be greater than {value}"
+gte = "be {value} or more"
+lt = "be less than {value}"
+lte = "be {value} or less"
+exists = "exist"
+
+[verify.assert]
+state_failed = "Assert {index}: {path} should {condition}, but was {actual} (after the fixture: {baseline})."
+log_failed = "Assert {index}: there were {count} logs at {level} or above (the most allowed is {max}). The first: {first}"
+
+[verify.reason]
+crash = "The app crashed ({where})."
+uncaught = "An unhandled exception was logged ({where}): {message}"
+environment = "Stopped by a problem of the test environment ({phase}): {detail}"
+probe_not_ready = "The Probe in the game did not answer after launch. Check that the SDK is built in and connected."
+probe_version = "The protocol version of the Probe in the game (v{version}) is not supported."
+fixture_failed = "Fixture {index} ({command}) failed: {detail}"
+target_ambiguous = "{count} elements match the target of step {step} ({intent}), so which to press could not be chosen."
+target_not_found_same_screen = "The target of step {step} ({intent}) was not found. The screen is {screen}, as expected."
+target_not_found_other_screen = "The target of step {step} ({intent}) was not found. The screen is {screen}, not the expected {expected}."
+target_not_found = "The target of step {step} ({intent}) was not found (screen: {screen})."
+target_blocked = "The target of step {step} ({intent}) is covered by \"{blocker}\" and could not be pressed."
+interrupt_not_allowed = "In step {step} ({intent}), interrupt \"{interrupt}\" came up, which this test does not allow."
+interrupt_not_dismissed = "In step {step} ({intent}), interrupt \"{interrupt}\" could not be closed."
+too_many_interrupts = "In step {step} ({intent}), interrupts came up {count} times in a row."
+total_timeout = "The whole test's time limit (total_s) ran out in step {step} ({intent})."
+expect_state = "After step {step} ({intent}), the state condition did not hold."
+expect_unchanged = "Pressing the target in step {step} ({intent}) left the screen at {screen}; it did not become the expected {expected}."
+expect_moved_unknown = "After step {step} ({intent}), it moved to screen {screen}, which the test names nowhere (expected: {expected})."
+expect_moved_known = "After step {step} ({intent}), it moved to another screen, {screen} (expected: {expected})."
+expect_lower_strategy = "The target of step {step} ({intent}) was found only by a weaker way of looking ({strategy}), and it did not become the expected {expected}. The element pressed may be the wrong one."
+expect_not_met = "After step {step} ({intent}), it did not become the expected {expected} (screen: {screen})."
+both_hypotheses = "Either the spec changed or something is broken. Compare with the screen of the last pass to decide."
+flaky = "Passed on run {attempt}. The first failure: {first}"
+different_failures = "Retrying failed differently. Run 1: {first} Run {attempt}: {second}"
+unconfirmed = "The retry ended on a problem of the environment, so whether the same failure happens could not be told."
+environment_retried = "Retried {count} times for a problem of the environment, and passed."
+watcher = "The {watcher} watcher found \"{name}\" ({where}): {detail}"
+more_findings = "There are {count} more. See the evidence files."
+scenario_timeout = "The whole scenario's time limit (total_s) ran out in {step}. The game was answering, so it may only be slow."
+
+[verify.watch]
+where = "scene {scene}, frame {frame}, {step}"
+error = "error"
+missing = "missing"
+stall = "stall"
+invariant = "invariant"
+screen = "screen"
+crash = "crash"
+
+[verify.suggest]
+allow_interrupt = "Add interrupt \"{interrupt}\" to this test's interrupts, or to interrupts.always in nightplay.yaml?"
+define_interrupt = "Write an interrupt that closes \"{blocker}\" and add it to the allowed list?"
+fix_target = "Look again at how step {step}'s target is found."
+fix_fixture = "Compare the fixture's command and arguments with the commands the game offers (command.list)."
+heal = "Change step {step}'s target.ui to \"{suggested}\"? (This time it was found by {used}.)"
+invariant = "See the state of the frame where invariant \"{name}\" broke in the evidence folder. The fix goes in the game's code, not rules.gd."
+stall = "It stopped at \"{name}\". See the end of the evidence log and the scene it stopped in."
+screen = "Screen \"{name}\" is too dark or too even. See the evidence image."
+
+[verify]
+help = "Plays set paths (scenarios) through a Godot game and checks with the watchers that nothing is broken."
+
+[verify.option]
+project = "The game's repository folder (where nightplay/ is)"
+render = "Draw the screen while running (the screen watcher works). Default: no drawing (headless)"
+scenario = "Run only this scenario ID. Can be given more than once"
+scenarios_dir = "Run the scenarios in this folder instead of the game's nightplay/scenarios (scripts written from the base alone, ADR-0058)"
+repeat = "How many times to run every scenario in a row"
+seed = "The random seed (before godot.seed in nightplay.yaml)"
+
+[verify.message]
+starting = "Running {count} scenario(s) ({game}, {mode})."
+mode_headless = "no drawing"
+mode_render = "drawing"
+repeat_line = "[{index}/{total}] {passed} passed, {failed} failed ({seconds} s)"
+detail = "  {scenario}: {reason}"
+evidence = "  Evidence: {path}"
+more = "  {count} more failed. See the report."
+unknown_scenario = "No scenario with ID \"{scenario}\"."
+no_scenarios = "No scenarios in scenarios/ of {path}."
+no_glue = "{path} is missing. Put nightplay/nightplay.yaml in the game's repository."
+no_godot_section = "{path} has no godot: section (ADR-0015)."
+no_executable = "Godot's executable is not set. Give it as godot.executable in nightplay.yaml or in the environment variable {env}."
+executable_missing = "Godot's executable {path} was not found (godot.executable in nightplay.yaml, or the environment variable {env})."
+
+[cli]
+help = "NightPlay: an AI regression test tool for mobile games made with Unity"
+
+[cli.run]
+help = "Runs the tests and makes an HTML report."
+project = "The project folder holding the tests (where nightplay.yaml, interrupts/ and tests/ are)"
+web = "The URL of the game's web build (Phase 0)"
+test = "Run only this test ID. Can be given more than once"
+tag = "Run only tests with any of these tags. Can be given more than once"
+param = "A value passed to the game at launch (key=value). Can be given more than once"
+out = "The folder for the results. Default: <project>/.nightplay/runs"
+headed = "Show the browser window while running"
+
+[cli.message]
+starting = "Running {count} test(s) (on: {target})."
+progress = "[{index}/{total}] {test} … {result} ({seconds} s)"
+passed = "passed"
+retried = "passed (retried for the environment)"
+flaky = "flaky"
+failed = "{category}"
+failed_confidence = "{category} (confidence: {confidence})"
+summary = "{passed} passed, {flaky} flaky, {failed} failed ({total} in all)"
+report = "Report: {path}"
+no_tests = "No test matches."
+unknown_test = "No test with ID \"{test}\"."
+bad_param = "Give --param as \"key=value\": {value}"
+browser_failed = "Could not launch the browser. In a terminal outside Claude, run \"uv run playwright install chromium\". (Detail: {detail})"
+
+[selftest]
+help = "Tries NightPlay itself on the test game and measures its false alarms and the planted bugs it finds (Phase 0 acceptance)."
+
+[selftest.option]
+project = "The test game's NightPlay project (where selftest.yaml is)"
+web = "The test game's URL. Default: index.html beside the project"
+repeat = "How many times to repeat the run without bugs (acceptance uses 20)"
+
+[selftest.message]
+starting = "Running {tests} test(s): {repeat} time(s) without bugs, and once with each of {bugs} planted bug(s)."
+clean_run = "[no bug {number}/{total}] seed={seed} popups: {popups} … {passed}/{count} passed ({seconds} s)"
+popups_default = "default"
+popups_forced = "at once"
+bug_detected = "[bug {bug}] … found ({tests})"
+bug_missed = "[bug {bug}] … missed"
+totals = "{false_alarms} false alarm(s) ({false_alarm_rate}%), {unstable} unstable, {detected}/{bugs} bug(s) found ({detection_rate}%)"
+false_alarm = "False alarm: {test} in {run} ({result})"
+unstable = "Unstable: {test} in {run} ({result})"
+missed = "Missed: {bug} (tests expected to find it: {tests})"
+accepted = "The acceptance bar is met."
+rejected = "The acceptance bar is not met."
+result = "Result: {path}"
+unknown_test = "Test \"{test}\" in selftest.yaml is not in the test suite."
+
+[suite]
+unknown_interrupt = "No definition of interrupt \"{value}\". Add its definition file or check the name."
+duplicate_test = "Test ID \"{value}\" is also used in {other}."
+duplicate_interrupt = "Interrupt ID \"{value}\" is also used in {other}."
+
+[secret]
+value = "This looks like a secret ({kind}: {preview}…). Do not write secrets in YAML: keep them in an environment variable or the OS credential store."
+key = "A setting named \"{key}\" cannot hold a secret. Keep it in an environment variable or the OS credential store."
+
+[secret.kind]
+api_key = "API key"
+github_token = "GitHub token"
+aws_key = "AWS access key"
+slack_token = "Slack token"
+private_key = "private key"
+random_string = "long random string"
+
+[observe]
+help = "Compares a branch's runs with the base's for AI tests that write no expected values (they put values out with observe; ADR-0059). Writes the result as JSON"
+
+[observe.option]
+base = "The output of a run of the base (its last line is NP_EXIT <exit code>). Give three"
+branch = "The output of a run of the branch. \"Found\" only when found in all of them"
+repo = "The repository to read the diff from (to tell changes of numbers or text alone)"
+refs = "The base's and the branch's refs to read the diff between"
+tests_only = "Compare only whether the tests passed or failed, not the values (to count AI tests that assert by the same rule)"
+triage_dir = "The folder to write the sorting request (ADR-0061) into when something is found, and to read its answer from"
+triage_template = "The template of the sorting request"
+tests_dir = "The folder of the tests that put values out (ai_tests), put into the sorting request"
+unsteady_list = "The game's list of keys that ever wavered in a base's runs (one key a line, made by observe-unsteady): left out with their names, as the keys the base's 3 runs wavered on"
+
+[observe_unsteady]
+help = "Add the keys a base's runs wavered on to the game's list of wavering keys. Says counts only"
+
+[observe_unsteady.option]
+list = "The game's list of wavering keys (made when missing)"
+
+[observe_unsteady.message]
+done = "Keys that wavered in the base's {runs} runs: {wavering} ({added} new). The list has {total} in all"
+
+[observe.triage]
+not_text = "(not a text file; its content is left out)"
+gone = "(not put out)"
+none = "(none)"
+more = "- {count} more"
+cut = "(long, so cut at {limit} characters)"
+
+[godot]
+help = "Puts the add-on into a Godot game, or checks the exported build"
+
+[godot.install]
+help = "Copies NightPlay's add-on into the game and adds it to the exclusions in export_presets.cfg (project.godot is not touched). Not needed only to compare (twin copies it into each working copy)."
+
+[godot.check]
+help = "Exports the release build and checks that the add-on is not in it and that it starts with no errors."
+
+[godot.option]
+project = "The game's repository folder (where nightplay/ is), or the folder with project.godot"
+preset = "The name of the export preset"
+
+[godot.message]
+no_project = "No project.godot in {path}."
+installed = "Copied {count} add-on file(s) to {path}."
+install_unchanged = "  The settings were already there."
+addon_stale = "The add-on in {path} (addons/nightplay) is not the version of the NightPlay running (files that differ: {files}). An old version does not read the settings NightPlay passes, so it cannot run as it is. Put it in again with `nightplay godot install --project {path}`."
+export_failed = "The export failed: {detail}"
+marker = "  The exported {file} holds the text addons/nightplay."
+error = "  Error at start: {line}"
+port = "  The exported build opened the --np-port socket."
+ok = "Passed: the release build holds no add-on ({path})."
+ng = "Failed: the release build holds traces of the add-on ({path})."
+
+[checkpoint]
+help = "Names and saves the game's state at one moment (nightplay/checkpoints/<name>)."
+
+[checkpoint.option]
+name = "The checkpoint's name"
+at = "The game's own checkpoint ID (jumped to with the checkpoint.jump command)"
+scenario = "Save the state after going through this scenario"
+step = "Go through --scenario up to this step (default: its last step)"
+frames = "Frames to go on before saving (default 0)"
+
+[checkpoint.message]
+need_source = "Give one of --at and --scenario."
+failed = "Could not save the checkpoint: {detail}"
+saved = "Saved checkpoint \"{name}\" (scene {scene}, {count} state values): {path}"
+unknown_step = "Scenario {scenario} has no step \"{step}\"."
+scenario_failed = "Scenario {scenario} stopped partway, so nothing was saved: {detail}"
+
+[jump]
+help = "Starts the game from a saved checkpoint. By default it draws the screen and lets you play on once there."
+
+[jump.option]
+check = "Only check the state it reached, and close without playing"
+repeat = "How many times to check in a row (with --check)"
+headless = "Do not draw the screen"
+
+[jump.message]
+no_checkpoint = "No checkpoint \"{name}\" ({path}). Save it first with nightplay checkpoint."
+bad_meta = "Cannot read {path}: {detail}"
+other_commit = "Note: this checkpoint was saved at the game's commit {saved}. It is {now} now."
+failed = "Could not start from the checkpoint: {detail}"
+arrived = "[{index}/{total}] Reached {scene} in {seconds} s. {count} of {all} state values matched."
+diff = "  Differs: {path} saved {saved} → now {now}"
+summary = "All state values matched in {matched} of {total} runs (slowest: {seconds} s)."
+play_on = "The game is still running. Close the window when you are done playing."
+
+[mcp]
+instructions = "NightPlay's tools for checking that a Godot game is not broken. After changing the game's code, call verify; if it fails, fix it before finishing. The result is 20 lines or fewer and includes where the evidence folder is."
+
+[mcp.tool]
+verify = "Goes through the game's scenarios (nightplay/scenarios) and checks with the error, missing, stall, invariant and screen watchers. project is the game's repository (where nightplay/ is); if left out, the environment variable NIGHTPLAY_PROJECT. scenario narrows it to IDs. render=true looks at the screen too. Takes 30-60 seconds."
+checkpoint = "Saves one moment of the game as name. Give either at (the game's checkpoint ID) or scenario (and step). frames: frames to go on before saving."
+explore = "From the start state, runs up to runs times with the input varied at random; if something breaks, shrinks it to the fewest steps and writes them to nightplay/repro. Takes a few minutes."
+replay = "Replays a repro file explore wrote repeat times and says whether it breaks the same way."
+classify = "Sorts what was found (an observation's text or a repro file) into bug, spec gap or intended, citing the game's documents as grounds. A spec gap is not decided: it comes back as a question for a person."
+answer = "Adds a person's answer to a spec gap to nightplay/decisions.md. classify uses it from then on."
+jump = "Starts from the saved checkpoint name. By default it opens a window so a person can play on. check=true only checks that the state matches the saved one."
+
+[mcp.result]
+passed = "Passed"
+failed = "Failed (exit code {code})"
+definition = "An error in a definition or the project (exit code {code})"
+environment = "A problem of the environment (exit code {code})"
+no_project = "Give project, or put the game's repository folder in the environment variable {env}."
+
+[explore]
+start_source = "An explore start takes either checkpoint or at, not both."
+vary_seed_needs_at = "vary_seed works only with at (a checkpoint in the game)."
+move_frames = "min_move_frames is greater than max_move_frames."
+
+[explore.cli]
+help = "From the start state, runs many times with the input varied at random; if something breaks, shrinks it to the fewest steps that repeat it."
+runs = "The most runs"
+seed = "The seed of the randomness (the same seed runs the same way)"
+parallel = "How many games run at once (default: explore.parallel in nightplay.yaml)"
+keep_going = "Do not stop when something is found; run the set number of times (to check for false alarms)"
+
+[explore.message]
+starting = "explore: up to {runs} runs, {parallel} at once (start: {starts})"
+all_environment = "The game could not be started in any of the {runs} runs ({detail})."
+nothing = "Nothing found in {runs} runs (runs that could not start: {environment})."
+found = "Found in {count} of {runs} runs. The first was run {index}: {detail}"
+shrunk = "Shrunk: {before} steps → {after} steps (in {runs} runs)"
+repro = "Steps to repeat it: {path} (nightplay replay plays it again any number of times)"
+no_actions = "There are no actions to press. Add actions under [input] in {project}, or write them in godot.explore.actions in {path}."
+built_in_actions = "This game defines no input actions, so Godot's built-in actions and common keys are pressed (ADR-0044): {actions}"
+no_checkpoint = "No checkpoint \"{name}\" for the start state ({path}). Make it first with nightplay checkpoint."
+
+[replay]
+help = "Plays again the steps explore wrote to repeat what it found."
+
+[replay.option]
+file = "The file of the steps (nightplay/repro/*.json)"
+repeat = "How many times to play it in a row"
+
+[replay.message]
+bad_file = "Cannot read {path}: {detail}"
+missed = "[{index}/{total}] Did not break the same way: {detail}"
+summary = "Broke the same way in {same} of {total} runs ({moves} steps, {name})."
+
+[classify]
+help = "Sorts what was found into bug, spec gap or intended (grounds: quotes from the game's documents)."
+
+[classify.option]
+observation = "Give what was seen as text"
+repro = "A repro file explore wrote"
+cases = "Rate the sorting on a set of cases with answers (YAML)"
+
+[classify.label]
+bug = "Bug"
+spec_gap = "Spec gap"
+intended = "Intended"
+needs_review = "Needs review"
+
+[classify.message]
+result = "{label}: {reason}"
+quote = "  Grounds ({source}): {text}"
+question = "  Question for a person: {question} (keep the answer with nightplay answer)"
+problem = "  Why it needs review: {problem}"
+need_input = "Give one of --observation, --repro and --cases."
+no_settings = "{path} has no godot.classify section."
+case_wrong = "  × {case}: answer {expected}, given {got}"
+cases_summary = "Sorted {right} of {total} cases right (cases where it decided a spec gap itself: {decided}). Table: {path}"
+decisions_head = "# Answers to NightPlay (spec decisions; classify uses them)"
+answer_saved = "Added the answer to {path}. classify uses it from the next run."
+results_title = "# classify {stamp} ({model})"
+results_head = "| Case | Answer | Given | Right | Grounds | Question / problem |"
+
+[answer]
+help = "Adds a person's answer to a spec gap to nightplay/decisions.md."
+
+[answer.option]
+question = "The question classify gave"
+answer = "The person's answer"
+
+[eval]
+help = "Runs verify and explore on each branch of the evaluation set (each with a bug) and on the base, and tables whether it was found."
+
+[eval.option]
+set = "The evaluation set's file (default: eval/set.yaml)"
+branch = "Measure only this branch (can be given more than once)"
+runs = "explore runs per branch (default: the set's runs)"
+parallel = "How many games explore runs at once"
+jobs = "How many branches to measure at once (default: the set's jobs, else 1). The results stay the same; only the time changes"
+
+[eval.message]
+title = "# NightPlay evaluation {stamp}"
+meta_nightplay = "- NightPlay: {commit}"
+meta_base = "- Base (main in the table): {branch} ({commit})"
+meta_explore = "- explore: {runs} runs per branch, plan seed {seed} (the same plan on every branch)"
+meta_previous = "- Last time: {name}"
+changes_head = "## Since last time"
+no_previous = "No earlier result (first run)."
+no_change = "No change."
+change_regressed = "⚠ **Regressed**: {branch} is no longer found (last time: {detail})"
+change_weaker = "⚠ **Weaker**: {branch} is no longer found by {detail}"
+change_improved = "Better: {branch} is found now ({detail})"
+change_stronger = "Better: {branch} is found by {detail} too now"
+change_new_alarm = "⚠ **New on main**: {detail}"
+change_alarm_gone = "No longer on main: {detail}"
+change_settings = "Measured differently from last time: {detail} (some of the differences may come from this)"
+results_head = "## Results"
+table_head = "| Branch | Found | Watchers | How | Repro length | Time | False alarms on main | Commit measured |"
+base_name = "main ({branch})"
+regressed_name = "⚠ **{branch}**"
+found_yes = "yes"
+found_no = "no"
+method_verify = "verify: {scenario}"
+method_explore = "explore: run {trial} of {runs}"
+method_setup = "setup: while making the start state {name}"
+note_checkpoint_flaky = "Start state {name} failed the first time and was made the second (unsteady: {detail})"
+length_moves = "{before} → {after} steps"
+length_scenario = "scenario"
+length_not_shrunk = "{before} steps (not shrunk)"
+seconds = "{seconds} s"
+alarm_none = "none"
+alarm_count = "{count} (see notes)"
+alarm_same = "the same shows in {count} runs on main"
+expectation = "the scenario's expectation"
+summary = "Found {found} of {total}. {alarms} showed on main."
+notes_head = "## Notes"
+main_alarm_explore = "Showed on main (not counted on a branch when the same shows in the same run): explore {watcher} {name} ({scene}), {count} of {runs} runs (runs {trials})"
+main_alarm_verify = "A scenario that fails on main (not counted on branches): {scenario} ({watcher}: {name})"
+note_repro = "{branch}: repro {path}"
+note_checkpoint_copied = "Start state {name} could not be made with this branch's code in either try, so main's was used ({detail})"
+note_verify_environment = "verify's {scenario} could not be measured for a problem of the environment"
+note_verify_timeout = "verify's {scenario} used up the scenario's time limit (the game was answering). A busy PC alone can do this, so it is not counted as found"
+note_verify_excluded = "verify's {scenario} fails on main too, so it is not counted"
+note_explore_environment = "explore could not be measured for a problem of the environment"
+note_prepare_failed = "Could not prepare: {detail}"
+starting = "Starting the evaluation: base {base}, {count} branch(es), {runs} explore runs per branch."
+progress_base = "main ({branch}): {alarms} showed ({seconds} s)"
+progress_branch = "{branch}: {found} ({detail}, {seconds} s)"
+progress_failed = "{branch}: could not be measured ({detail})"
+saved = "Table: {path}"
+log = "Detailed log: {path}"
+regressions = "⚠ {count} regression(s) since last time."
+bad_set = "Cannot read {path}: {detail}"
+unknown_branch = "{branch} is not in the evaluation set."
+base_failed = "Could not measure the base: {detail}"
+
+[twin]
+help = "Runs the base and each branch with the same plan and tables where their behaviour differs, with no hand-written invariants (twin runs)."
+
+[twin.option]
+reruns = "After the check, run the runs of a version whose behaviour changed N more times and count how often each value showed again (0-5, default 0; it only counts and drops no finding. ADR-0119)"
+tests = "Run the game's own tests too, observed (default: run them)"
+check = "Run the base a third time and check that the base does not differ from itself (default: check)"
+explain = "Read the diff and take what it says itself (text it wrote, numbers it tuned) out of \"suspected bug\" (default: take out)"
+confirm = "Run again the runs that differed strongly and count only what shows again (default). --no-confirm counts the first result as it is"
+base = "The version to compare with (a git commit, a branch, HEAD~1 and so on). With it, no evaluation set file is used: two versions of the game are compared as they are"
+head = "The version compared (default: HEAD). Used with --base"
+project = "The game folder (where project.godot is; default: this folder). Used with --base"
+work = "NightPlay's working folder (default: a NightPlay folder outside the game). Used with --base"
+
+[twin.message]
+title = "# NightPlay twin run {stamp}"
+meta_base = "- Base: {branch} ({commit}). Run twice; values that differed are left out as noise"
+meta_runs = "- The same plan for every version: making the start state, {runs} explore runs, the game's own tests"
+self_check = "- The base against itself (a third run): {strong} strong difference(s), {weak} weak"
+noise = "- Left out as noise: {keys}"
+keys = "- Values compared: {compared} (of the {observed} the base wrote, {noise} left out as noise, {ratio}%)"
+unsteady = "- Runs not compared on any branch, as the base itself does not repeat them: {count} ({runs})"
+reach = "- Scenes the base's runs went through: {scenes}. Runs that left the scene they started in: {left}/{runs}"
+reach_scene = "{scene} ({count}/{runs} runs)"
+reach_more = "{count} more scene(s)"
+reach_stuck = "- **Whatever was pressed, every run went almost the same (at most {spread} value(s) differed from another run; it started in {scene}).** Play likely never got to where input reaches (still on a loading screen or a menu). The count found cannot be trusted."
+reach_findings = "- What the watchers saw in the base's runs (most first; the game failing to load and the like are sometimes why nothing is reached): {findings}"
+quick_no_config = "No NightPlay settings: {path}. Write these 3 lines: schema: nightplay/project@1, godot:,   project: .. (Godot's place: the environment variable NIGHTPLAY_GODOT, or executable: under godot:)"
+quick_not_git = "{path} is not in a git repository. Comparing two versions needs the game to be kept in git"
+quick_bad_ref = "No version {ref} in the repository of {path} (give a git commit, a branch, HEAD~1 and so on)"
+quick_work = "Comparing {base} with {head}. Working folder: {path} (nothing is added to the game's repository)"
+table_head = "| Branch | Verdict | Kind of diff | Outcome differs | Not by a failed test | Watchers nobody writes | Strongest shape | Runs that differed / compared | First difference | Time | Commit measured |"
+shape_outcome = "Outcome differs"
+shape_stalled = "Does not go on"
+shape_drift = "Drift"
+first = "{run}, frame {frame}, {key}: {base} → {other}"
+value_missing = "(none)"
+summary = "An outcome differed on {found} of {total}."
+summary_unasserted = "Of them, {found} in runs where no test of the game failed."
+summary_no_tests = "Found without the game's tests passing or failing (a difference in a run where no test failed, or a watcher nobody writes): {found}."
+note_generic = "{branch}: found by a watcher nobody writes (in none of the base's runs): {detail}"
+note_later = "{branch}: {count} test(s) that differed after an earlier test of the same script did are not counted"
+note_unpaired = "{branch}: {count} run(s) could not be compared ({runs})"
+note_also = "{branch}: also {shape} ({detail})"
+note_watcher = "Found by a watcher (not on the base): {detail}"
+note_tests_failed = "The game's tests that failed (they pass on the base): {count} ({tests})"
+note_step_failed = "Could not run {step}: {detail}"
+starting = "Starting the twin run: base {base}, {count} branch(es), {runs} explore runs on every version."
+progress_base = "Base ({branch}): pass {passes} done ({seconds} s)"
+progress_branch = "{branch}: {verdict}, {shape} (runs that differed {differing} / {compared}, {seconds} s)"
+verdict_suspect = "Suspected bug"
+verdict_intended = "Likely intended"
+verdict_tuning = "Likely tuning"
+note_boot = "Found by a watcher when the base only started. No version's automatic play stops on it or counts it (ADR-0043): {detail}"
+note_tuned = "{branch}: numbers tuned ({values}). A change that only rewrote numbers, so not counted as a suspected bug (ADR-0042)"
+note_hits = "{branch}: the replays of the plays passed {passed} of the {total} changed function(s) ({functions}). Replays that went the compared run's way: {same}/{planned} (went another way {differed}, put out no record {lost}). Changes outside functions: {outside} line(s); changes not in scripts: {other} file(s) (ADR-0056; not used in the verdict)"
+hits_item = "{name} ({file}) {runs}/{same} runs"
+hits_unknown = "{name} ({file}) cannot tell: {why}"
+hits_more = "{count} more"
+hits_why_lambda = "only lines inside a lambda changed"
+hits_why_one_line = "a one-line function"
+hits_why_no_body = "no body"
+hits_why_not_found = "the function was not found"
+hits_why_source_invalid = "the original file does not pass the syntax check"
+hits_why_mark_invalid = "the file with the marks does not pass the syntax check"
+hits_lines = ". The replays passed {passed} of the {total} changed line(s) (counting {deleted} block(s) only deleted; cannot tell {unknown}{whys}; ADR-0057)"
+lines_why_outside = "outside a function"
+lines_why_func_line = "the func line"
+lines_why_lambda = "inside a lambda"
+lines_why_branch_head = "an elif, else or match pattern line"
+lines_why_no_entry = "no mark at the function's entry"
+lines_why_mark_invalid = "the file with the line marks does not pass the syntax check"
+change_silent = "Comments only"
+change_revalue = "Values replaced only"
+change_structural = "Structure changed"
+summary_verdict = "\"Suspected bug\": {suspect} of {total} ({no_tests} when the game's tests passing or failing is not used). \"Likely intended\": {intended}. \"Likely tuning\": {tuning}."
+note_explained = "{branch}: of the strongly differing values, {echoed} were explained as echoes of text the diff wrote and {controlled} by the control twin. Runs left with values nothing explains: {open}"
+note_open = "{branch}: strong differences nothing explains ({run}): {keys}"
+note_control = "Control twin: a version of the base with {edits} rewritten ran {runs} runs ({seconds} s). Values that differ strongly from the base: {keys}"
+note_control_failed = "Could not run the control twin: {detail}"
+note_change_unread = "Could not read the diff: {detail}"
+note_unrepeated = "Ran again the {asked} run(s) with a strong difference or a watcher's find ({seconds} s). {count} did not show the same again, so they are not counted: {runs}"
+
+[check]
+help = "Totals the records of twin-run measurements by the counting of benchmark spec v2 into one table. The records are only read."
+
+[check.option]
+record = "The folder of the records (set.yaml and twin/*.json in <game>/<bugs or benign>/)"
+remeasured = "The folder of the records of measuring again the branches that could not run the first time"
+baseline = "The record of whether the old way found each bug (bugs.<branch>.B in JSON)"
+cores = "Used when the record does not say how cores were used (p: P cores only, all: no limit)"
+rows = "A JSON file to write each branch's row into (an existing file is not written)"
+
+[check.message]
+bad_record = "Cannot read the record: {path} ({detail})"
+no_sets = "No sets in {path} (<game>/<bugs or benign>/set.yaml)."
+bad_baseline = "Cannot read the old way's record: {path} ({detail})"
+bad_cores = "--cores is p or all: {value}"
+rows_exists = "{path} is already there. It is not overwritten."
+rows_written = "Wrote each branch's row: {path}"
+cores_from_record = "{text} in the record"
+cores_from_option = "given as an argument"
+title = "# Check: {label}"
+meta_code = "- Commits measured: {commits}"
+meta_cores_p = "- Cores: P cores only ({source})"
+meta_cores_all = "- Cores: no limit ({source}). Times are for reference"
+meta_cores_unknown = "- Cores: not in the record (give it with --cores). Times are for reference"
+meta_plan = "- sha1 of verification-plan.md: {sha1} (measuring started {started})"
+meta_plan_missing = "- sha1 of verification-plan.md: not in the record"
+meta_remeasured = "- Measured again: {label} ({count} that could not run the first time)"
+table_head = "| Item | Value | Bar | Pass |"
+row_ran_bugs = "Bugs that ran"
+row_ran_benign = "Harmless changes that ran"
+row_found = "Bugs found"
+row_intended = "\"Likely intended\""
+row_tuning = "\"Likely tuning\""
+row_miss_ratio = "Miss ratio (the twin run's misses / the old way's misses)"
+row_false_alarms = "False alarms on harmless changes"
+row_false_reports = "Share of reports that are false (taking {bugs}% of changes as bugs)"
+row_branch_time = "Time to judge one branch (longest)"
+row_base_time = "Time to prepare the base (longest)"
+ran_value = "{ran}/{total} ({lost} could not run, {share}%)"
+ran_again = ". With the measuring again, {ran}/{total}"
+ran_retried = ". Imports run again: {count}"
+ran_limit = "{limit}% or fewer could not run (counted before measuring again)"
+miss_ratio_value = "{misses} / {baseline} = {ratio}"
+miss_ratio_unknown = "Cannot be given (the twin run missed {misses})"
+at_most = "{limit} or less"
+time_value = "{seconds} s ({game}, {name})"
+time_limit = "{seconds} s or less (judged on P cores only)"
+count = "{count}"
+count_names = "{count} ({names})"
+pass = "Pass"
+fail = "Fail"
+reference = "For reference"
+note_baseline = "- Where the old way's {misses} misses come from: of the same {total} bugs in {source}, those the old way (B) did not find."
+note_baseline_unknown = "- Some bugs are not in the old way's record ({source}), so the miss ratio cannot be given: {names}"
+note_no_baseline = "- No record of the old way was given (--baseline). The miss ratio cannot be given."
+not_run_none = "- Branches that could not run: none"
+not_run_head = "- Branches that could not run (before measuring again): {count}. Not counted as \"nothing found\"."
+not_run_group = "- {count} in {game}/{kind} ({names}): {reason}"
+base_gaps = "- Runs the base's check could not compare: {sets}"
+base_gap = "{game}/{kind} {count} ({runs})"
+reason_no_result = "no result JSON ({detail})"
+reason_no_row = "the result has no row for this branch"
+reason_few = "runs compared {compared} / planned {planned} ({note})"
+
+[init]
+help = "Writes NightPlay's settings (nightplay/nightplay.yaml) for a new game and checks it is ready to compare. The game's own files are not changed."
+
+[init.option]
+project = "The game folder (where project.godot is; default: this folder)"
+godot = "Godot's executable (default: NIGHTPLAY_GODOT, or godot on the PATH)"
+
+[init.message]
+no_project = "No project.godot in {path}. Run it in your Godot game folder (where project.godot is)"
+kept = "The settings are already there, so they were kept: {path}"
+written = "Settings written: {path}"
+no_godot = "Godot was not found. Put its executable's path in the environment variable {env}, or write executable: under godot: in {path}"
+actions = "Geckotch presses the game's {count} input actions: {actions}"
+built_in = "The game has no input actions, so Geckotch presses the built-in ones and common keys: {actions}"
+not_git = "This game is not kept in git. Comparing two versions needs a git repository"
+one_commit = "There is only one commit. Commit a changed version, then check"
+next = "Next, in this folder ({path}), this compares the last commit with the one before: {command}"
+more = ", and {count} more"
+
+[geckotch]
+help = "Geckotch: records a person's play in a recording start and checks it by playing it again on the same version."
+
+[geckotch.record]
+help = "Starts the game for recording. When you are done playing, close the window: a tape (nightplay/tapes/*.jsonl) is left."
+
+[geckotch.replay]
+help = "Plays a tape on the same version and checks that its fingerprints match the recording to the end."
+
+[geckotch.enter]
+help = "Runs observe tests with a tape as the way in (ADR-0086). Plays the tape as recorded and stops at frame N; if it went through the same states as the recording up to N, runs the entry tests (test_*.gd) from that scene in the same game. The logs are in the form observe-judge reads as they are. One run at a time (drawing takes the window and the mouse)"
+
+[geckotch.option]
+entry_parallel = "Runs at once. Only with a hidden desktop (default) or --headless (checked to match with 3 at once)"
+start = "The name of the scene to start in (starts in geckotch.yaml)"
+seed = "The random seed (if left out, seed in nightplay.yaml)"
+bot = "A bot plays instead of a person (random moves from a set seed)"
+frames = "End the recording at this many frames (0: when the window is closed; the bot's default is 9000)"
+minutes = "The longest wait for the recording (minutes)"
+out = "Where to write the tape"
+tape = "The tape to play (nightplay/tapes/*.jsonl)"
+repeat = "How many times to play it"
+headless = "Play with no drawing (a side measure)"
+entry_frame = "The frame N where the tape stops and the entry tests start"
+entry_tests = "The folder of the entry tests (test_*.gd, each with func run(tree))"
+entry_out = "The folder to write the logs into (<name>-<i>.log)"
+entry_name = "The logs' name (base, hb-ngt03 and so on)"
+entry_runs = "How many runs (3 for the base, 2 for a branch)"
+snapshot = "Run once and write the scene tree at N to <name>.snapshot.txt (given to whoever writes the entry tests)"
+entry_limit = "The entry tests' frame limit (seconds, counted at the game's fps)"
+entry_godot = "Use a Godot other than the one in nightplay.yaml"
+
+[geckotch.message]
+no_config = "{path} is missing. Write the fingerprint values and the scenes to start in (see docs/adr/0064)."
+bad_tape = "Cannot read {path}: {detail}"
+failed = "Could not record or play: {detail}"
+record_start = "Starting for recording (scene {start} = {checkpoint}, seed {seed}). Close the window when you are done playing. Tape: {path}"
+record_done = "Recorded: {path} ({frames} frames, {seconds} s, game time / real time {ratio}, frames over 25 ms {slow} ({share}), longest {max_ms} ms, focus in or out {focus} times, events {events})"
+pace_bad = "Not in step with real time (the line: ratio 0.97-1.03, frames over 25 ms 1% or fewer)."
+settings_changed = "The game's settings are not as when it was recorded, so it is not played: {detail}"
+window_changed = "The game window's size or scale is not as when it was recorded, so it is not played (the mouse would move differently): {detail}. Do not maximise or resize the window; play it in the same start as the recording."
+replay_same = "[{index}/{total} {mode}] Matches the recording ({count} fingerprints, to the end)"
+replay_differs = "[{index}/{total} {mode}] Left the recording from frame {frame} ({reason}: {keys}). The events before: {events}"
+replay_value = "  {key}: recorded {old} → replayed {new}"
+replay_dirty = "[{index}/{total} {mode}] Events put in ({injected}) and events delivered ({dispatched}) do not match (frame {frames}). This replay cannot be used to measure."
+enter_no_tests = "No entry tests (test_*.gd) in {path}"
+enter_ran = "[{name} {index}/{total}] Went through the same states as the recording up to frame {entry} and ran the entry tests: {path}"
+enter_timeout = "[{name} {index}/{total}] Ran the entry tests from frame {entry}, but they did not end in time (NP_EXIT 124): {path}"
+enter_diverged = "[{name} {index}/{total}] The tape left the recording at frame {frame} (the entry is {entry}), so the entry tests were not run. The difference was written as one value: {path}"
+enter_one_at_a_time = "Runs that draw on the user's screen go one at a time (--parallel {parallel} is not used; to run several at once, use a hidden desktop or --headless)"
+enter_import = "This copy of the game has not been imported into Godot yet. Importing once before starting: {path} (log: {log})"
+enter_snapshot = "Wrote a copy of the scene at frame {frame} ({count} lines): {path}"
+replay_summary = "{same} of {total} matched the recording, {agree} matched the first replay. Result: {path}"
+
+[geckotch.mcp]
+instructions = "Geckotch: on every change to a Godot game, lists where behaviour changed, with no test answers written. It runs two versions (by default the commit before and the last commit) the same way and tables where they differ. Start with check_start and ask how it goes with check_status. One check takes about 1-15 minutes (depending on the game: a small 3D game took 1 minute 30, a horror game 6 minutes). Whether a difference in the table was intended is for you to decide against what the change is."
+
+[geckotch.mcp.tool]
+make_start = "Start making this game's AI tests with the writer and gate measured in v6 (runs in the background, about 60 minutes). Only tests that pass the gate go into nightplay/ai_tests; the tests there before are kept beside it. The numbers measured in v6 hold only for checks with tests made this way"
+make_status = "How the test making started by make_tests_start goes (running, done or stopped) and the end of its log"
+check_start = "Starts, in the background, a check that runs two versions of the game the same way and lists where behaviour changed. Returns at once. project is where nightplay/nightplay.yaml is in the game's repository; if left out, the environment variable NIGHTPLAY_PROJECT. base is the version compared with (default HEAD~1), head the version compared (default HEAD); a git commit, a branch, HEAD~1 and so on can be used. While one runs on the same game, no new one starts: the current state comes back."
+check_status = "Returns the state of the check check_start began. While it runs: the time so far and the last line of the log; when done: the table's file path and the start of the table. Asking every few minutes is enough."
+observe_setup = "Returns how to write AI tests (tests that write no expected values) and puts the helper that puts values out (np_observe.gd) in place. Call this first to check what check_start's table alone does not reach. project as for check_start."
+observe_start = "Starts, in the background, a check that runs the AI tests written in nightplay/ai_tests/ on two versions (by default HEAD~1 and HEAD) and lists where values or results changed. Returns at once. Takes about 15-30 minutes."
+observe_status = "Returns the state of the check observe_start began. When done, returns the list of changed values (base → changed). Asking every few minutes is enough."
+
+[geckotch.check]
+started = "Check started (comparing {base} with {head}). It takes about 1-15 minutes (depending on the game). Ask how it goes with check_status. Log: {log}"
+already = "A check of this game is already running. No new one was started."
+running = "Running ({base} and {head}, {minutes} min since it started). The end of the log:"
+done = "Done ({base} and {head}, exit code {code}). Table: {table}"
+done_no_table = "Done, but no table was made ({base} and {head}, exit code {code}). Log: {log}. The last lines:"
+lost = "The check's process stopped without writing its end (it was stopped, or it crashed). Log: {log}. The last lines:"
+none = "No check has been started on this game yet. Start one with check_start."
+start_failed = "Could not start the check: {detail}"
+verdict_changed = "Behaviour changed (whether intended is not checked)"
+summary_verdict = "\"Behaviour changed\": {suspect} of {total} ({no_tests} when the game's tests passing or failing is not used). \"Likely intended\": {intended}. \"Likely tuning\": {tuning}."
+note_tuned = "{branch}: numbers tuned ({values}). A change that only rewrote numbers, so not counted as \"Behaviour changed\" (ADR-0042)"
+bad_state = "Cannot read the state file {path}: {detail}. Delete it, then start again with check_start."
+
+[geckotch.observe]
+no_triage = "A find will not be sorted (on the nightplay ui page, nobody has agreed yet to what sorting sends). The numbers measured in v6 do not hold for this check."
+started = "AI test check started ({base} and {head}; 3 runs on the base, 2 on the change). It takes about 15-30 minutes. Ask how it goes with observe_status. Log: {log}"
+none = "No AI test check has been started on this game yet. See how to write them with observe_setup, write the tests, then start with observe_start."
+rules = "How to write AI tests (put them in {folder}; the helper np_observe.gd that puts values out is in place):\n- Write no expected values (no assert). Put the values to check out with observe(name, value) of np_observe.gd. observe_tree(name, node) puts out the whole tree under that node. Load it with preload(\"res://nightplay/ai_tests/np_observe.gd\").\n- One way to run them: godot --headless --path {game} --script res://nightplay/ai_tests/run.gd. Each test prints one line, PASS <name> or FAIL <name>: <reason>, and it ends with quit(). 5 minutes or less in all.\n- Write plain GDScript. Bring in no outside code such as GUT. Do not change the game's own files (add only inside nightplay/ai_tests/).\n- Once written, run them once yourself and see that PASS and OBSERVE lines come out.\n- No need to commit them. observe_start copies the current nightplay/ai_tests/ into two versions (by default HEAD~1 and HEAD), runs them and lists where values or results changed. It compares commits, so commit the game's change.\n- Values that sway from run to run on the base (time, random numbers) are left out of the comparison."
+
+[hidden_desktop]
+option = "Start a drawing game on a separate hidden desktop (default; --on-screen shows it on the user's screen, ADR-0087). The window does not show on the user's screen, and the game's mouse capture does not take the user's cursor. The desktop is made only while running and closed after (Windows settings are not changed)"
+
+[write]
+help = "Runs one test writer in a place of its own (ADR-0088). It is given the version as a git archive tree (NightPlay's files taken out), a Godot with a user:// of its own, and the request; when it ends, only the Godot processes it started are stopped. write-gate checks whether its tests are kept"
+gate_help = "The gate on the tests a writer wrote (ADR-0088): its transcript names no refused path, no file of the game changed, the tests name no path outside the game, and on the base they end within 5 minutes with a PASS"
+
+[write.option]
+repo = "The game's repository"
+ref = "The version given to the writer (the base)"
+out = "This writer's own place (a new folder, outside the notes)"
+request = "The request's template (@GAME@, @TOOL@ and @TMP@ are filled in). Left out: v6's writer request (apps/cli/templates/writer-obs.md)"
+godot = "The Godot the writer uses (the console build)"
+project_dir = "The project's folder in the tree. Left out: the one place with a project.godot"
+minutes = "The writer's time limit (minutes). Past it, the writer is stopped and what it wrote is kept"
+model = "The writer's model"
+folder = "A writer's place made by write"
+
+[write.message]
+broken = "Cannot start the write stage: {detail}"
+cannot_run = "Cannot start the writer or Godot: {detail}"
+start = "Starting the writer ({out}, up to {minutes} minutes)"
+done = "The writer ended: {files} test files, {minutes} minutes. Godot processes stopped: {killed}. {path}"
+gate_done = "The gate on the written tests: {result} (failed: {failed}). {path}"
+gate_passed = "passed"
+gate_failed = "failed"
+
+[watch_front]
+help = "Writes the process name of the window in front and the cursor position to a TSV every second (ADR-0087). Window titles are not written. At the end, says how many times Godot came to the front and how many times the cursor moved"
+
+[watch_front.option]
+out = "The TSV to write"
+seconds = "How long to watch (seconds)"
+stop = "Stop when this file appears"
+
+[watch_front.message]
+done = "Watched {rows} times: Godot came to the front {godot} times, the cursor moved {moved} times. {path}"
+
+[observe_quick]
+no_tests = "No AI tests: {path}. Write tests and run.gd in ai_tests/ in the game folder by observe_setup's rules."
+import = "Importing {ref}."
+run = "Running the AI tests on {ref} (run {index} of {count})."
+title = "# Behaviour compared (AI tests, {base} and {head})"
+base_did_not_run = "On the base ({base}), the AI tests did not run to the end in any of the 3 runs, so nothing can be compared. Fix the tests, then start again."
+changed = "Something changed: both runs put out a value or result different from the base."
+same = "Nothing changed: no value or result differed from the base (values that sway on the base, and values the diff explains, are left out)."
+base = "Base: compared {steady} value(s) that were the same in all 3 runs. Left out {unsteady} that swayed from run to run."
+head_run = "{head} run {index}: {differences} value(s) differed, {explained} explained by the diff, tests failed {failed}{ran}"
+not_run = " (did not run to the end)"
+shown = "Values that differed (run 1, the first {count}; base → changed):"
+triage_dropped = "Something changed, but the sorting answered twice that the change meant it, so it is not counted as a find."
+fast = "The AI tests ran sped up (--fixed-fps 60 --disable-vsync), as nightplay.yaml's fast: true says. The wavering list of sped-up runs is kept apart."
+triage_kept = "The sorting did not drop it, so it stays a find."
+triage_off = "The sorting was not asked. The numbers measured in v6 do not hold for this result."
+not_v6_tests = "These tests were not made by \"Make the tests\" (the writer and gate measured in v6), or they changed after. The numbers measured in v6 do not hold for this result."
+tests_outside = "The tests name paths outside the game, so they are not run (the gate's rule): {files}"
+cannot_ask = "The sorting could not be asked ({detail}). The find stays as judged."
+
+[bisect]
+help = "G2: makes a chain of 7 harmless changes and 1 bug and bisects it by replaying a repro (ADR-0067)."
+
+[bisect.chain]
+help = "Makes the chain inside NightPlay's own private copy. No branch is added to the game's repository or to the harmless changes' repository."
+
+[bisect.run]
+help = "Runs explore at the tip of the chain to make a repro, checks both ends, then bisects."
+
+[bisect.option]
+bug = "The bug's branch (in the game's repository; one commit)"
+harmless = "The repository with the harmless changes (benign/*)"
+base = "The commit at the chain's base"
+seed = "The seed that sets the chain's order"
+chain = "The chain.json bisect chain wrote"
+runs = "explore runs at the tip of the chain"
+explore_seed = "explore's seed (if left out, seed in nightplay.yaml)"
+repeat = "How many times the repro is replayed on each version. \"Shows\" when the same failure comes every time"
+
+[bisect.message]
+chain_failed = "Could not make the chain: {detail}"
+chain_done = "Made the chain ({count} commits; the bug is number {at}): {path}"
+explore = "Running explore at the tip of the chain (after {name}); the {known} failure(s) that show in the same runs on the base are not counted."
+explore_base = "Running all of explore on the base and noting the failures that show on the base too (as G7 does)."
+step = "Number {index} ({name}): {answer}"
+title = "# Bisect ({bug}, seed {seed})"
+explore_broken = "Could not run explore at the tip of the chain: {detail}. No bisect was done."
+no_repro = "explore at the tip of the chain showed no new failure."
+scenario_try = "Running scenario {scenario} twice at the tip of the chain and twice on the base."
+scenario_tried = "- Scenario {scenario}: failed at the tip {tip_failed}/2, passed on the base {base_passed}/2"
+no_oracle = "No oracle: no repro from explore, and no scenario that failed twice at the tip and passed twice on the base. No bisect was done (counted as a miss in G2)."
+oracle = "- Oracle: {kind}"
+oracle_explore = "explore's repro"
+oracle_scenario = "scenario {scenario}"
+step_line = "- Number {index} ({name}): {answer} ({seconds} s)"
+found = "- Narrowed to: number {index} ({name})"
+stopped = "- Stopped: {why}"
+stop_tip_clean = "at the tip of the chain, replaying the repro did not show the same failure"
+stop_base_fails = "the same failure showed on the base too"
+stop_unplayable = "that version could not be run (a problem of importing or starting the game)"
+lines = "- Of the {changed} line(s) the commit narrowed to changed, {marked} were marked and {passed} passed by the repro's replay"
+base = "base"
+shows = "shows"
+clean = "does not show"
+unplayable = "could not run"
+
+[dist.message]
+no_marks = "README.md has no marks for the part handed out ({start} and {end})."
+leak = "A fixed path or name: {where}  {text}"
+refused = "{count} line(s) of what is handed out hold a fixed path or name. No zip was written."
+written = "Wrote what is handed out: {path} ({count} files)"
+
+[ui]
+help = "See the checks' results in your browser. Serves a small page on this PC only (127.0.0.1) and opens it in your default browser. Nothing outside can connect (ADR-0090)"
+
+[ui.option]
+project = "The game folder (where nightplay init was run). Default: this folder"
+no_open = "Do not open the browser (only print the page's address)"
+port = "The port to use. Default: a free one"
+
+[ui.message]
+serving = "Page: {url} (Ctrl+C to stop)"
+open_failed = "Could not open the browser. Open the address above yourself"
+bind_failed = "Could not serve the page: {detail}"
+stopped = "Page stopped"
+
+[ui.page]
+title = "Geckotch check"
+list_heading = "Checks so far"
+col_at = "When"
+col_commits = "Commits compared"
+col_changed = "\"Behaviour changed\""
+changed_count = "{changed} of {total}"
+none_yet = "No checks yet. Check the last commit with the button above"
+unreadable = "Result files that could not be read: {count}"
+detail_heading = "Changed values"
+detail_line = "{{heading}} ({{found}}, {{at}}, {{base}} → {{head}})"
+uncounted_line = "{{heading}} ({{count}} rows)"
+list_sep = ", "
+col_run = "Run"
+col_key = "Name"
+col_before = "Before"
+col_after = "Now"
+col_reruns = "Reruns"
+col_answer = "Sorted as"
+col_reason = "Why"
+no_values = "No change that nothing explains"
+missing = "(none)"
+button = "Check the last commit"
+button_note = "Compares the commit before (HEAD~1) with now (HEAD). 1–15 minutes, depending on the game (a small 3D game took 1 minute 30). Your recorded plays, if any, are then played on both versions (a few minutes a tape). No game window opens"
+make_button = "Make the tests"
+make_note = "The writer measured in v6 (claude -p, opus) reads the game's tree at now (HEAD) and writes tests; the gate checks them. About 60 minutes. Only tests that pass the gate go into nightplay/ai_tests, and the tests there before are kept beside them. The game's tree is sent to Anthropic"
+check_note = "Compares the commit before (HEAD~1) with now (HEAD) with the tests made: 3 runs on the base, 2 on now. 15–30 minutes. No game window opens"
+old_button = "Check the old way"
+make_first = "There are no tests yet. Press “Make the tests” first (about 60 minutes)"
+make_started = "Started making the tests. It takes about 60 minutes. Keep this page open and it says when they are made"
+make_running_for = "Making the tests ({minutes} minutes so far)"
+make_done = "The tests are made. The check button uses them now"
+make_failed = "The tests could not be made (the gate did not pass them, or the writer stopped). The tests there before are as they were. If it goes on, send this log by DM: {log}"
+col_replay = "Left the recording on replay"
+found_count = "{found}"
+found_explained = "{found} · explained differences {explained} ({keys} values)"
+found_values = "{found} ({keys} values)"
+unreached_short = " (the changed code was not reached)"
+unreached = "The changed code ({names}) was not reached in any of the {runs} exploring runs. 0 does not mean nothing changed. "
+unreached_some = "The changed code ({names}) was not reached in any of the {runs} exploring runs. "
+unreached_item = "{name} in {file}"
+unreached_line_item = "{count} line(s) in {name} in {file}"
+unreached_line_outside = "{count} line(s) outside any function in {file}"
+unreached_record = "Play through that part and record a play: the next check will see it (\"Record a play\" above)"
+not_counted_verdict = "Not counted: this version's comparison as a whole was \"{verdict}\""
+uncounted_heading = "Differences not counted"
+col_why = "Why not counted"
+started = "Check started. 1–15 minutes, depending on the game. No game window opens. Keep this page open: the result shows in the list when it ends"
+running_for = "Checking ({minutes} min so far)"
+lock_wait = "Waiting for another measurement on this PC to end ({holder}). It starts by itself then"
+check_lost = "The check stopped halfway (it ended without writing its end). Press again. If it keeps happening, send us this log by DM: {log}"
+check_failed = "The check stopped: {reason}\nIf it stops again when pressed again, send us this log by DM: {log}"
+failed_row = "Stopped"
+failed_note = "This check stopped before its table was made: {reason}"
+failed_next = "If it stops again when pressed again, send us this log by DM: {log}"
+replay_count = "{diverged} of {total} tapes"
+replay_stale_count = " ({stale} to record again)"
+replay_not_run = "-"
+replay_no_tapes_short = "No tapes"
+replay_no_tapes = "Record a play to have it replayed in the check too (\"Record a play\" above)"
+replay_record_again = "{tape} left the recording at frame {frame} on the old version too. The tape is old: record it again on this version"
+replay_before = "Old version: the same as the recording to the end"
+replay_after = "This version: left the recording at frame {frame}"
+replay_before_values = "Old version: the same as the recording to the end (recorded: {values})"
+replay_after_values = "This version: left the recording at frame {frame} (replayed: {values})"
+running = "Checking…"
+done = "Check done"
+refused = "This can only be pressed from the page. Open the page again"
+busy = "A check is already running"
+failed = "Lost contact with the page's server. See whether nightplay ui is running"
+stale_gone = "This tab is old (its nightplay ui is no longer running). Open nightplay ui again and use the new tab"
+reconnecting = "Lost contact with the page's server. Reconnecting every few seconds (the buttons come back when it answers; if you stopped nightplay ui, open it again)"
+reloading = "Connected to a new nightplay ui: reading the page anew"
+stale_new_kept = "This tab is old (nightplay ui was opened again). The remark box holds text not kept yet, so the page was not read anew. Copy the text, then read this tab anew (F5)"
+stale_new = "This tab is old (nightplay ui was opened again). Read this tab anew (F5) and use the new page"
+
+[ui.answer]
+changed = "A change nothing explains"
+intended = "As the commit says"
+tuning = "Numbers tuned"
+controlled = "Numbers tuned (it moves the same when the change is turned the other way)"
+replay = "A recorded play left the recording on this version"
+
+[ui.reason]
+changed = "Nothing in the commit explains the change"
+intended = "The commit says this value changes"
+tuning = "The commit only replaces numbers, and this value moves with them"
+controlled = "This value changed the same way in a version with the commit's numbers moved the other way by as much"
+replay = "A play that matched its recording to the end three times on the old version left it partway on this one. The name column holds the values that differed there"
+
+[ui.feedback]
+heading = "Feedback on this check"
+col = "Your view"
+mark_bug = "A real bug"
+mark_intended = "An intended change"
+mark_unknown = "Cannot tell"
+useful = "Was this report useful? (1: not at all – 5: very)"
+acted = "Was there a change here you did not know of? What did you do about it?"
+acted_fixed = "Fixed it"
+acted_checked = "Checked it"
+acted_left = "Left it"
+acted_none = "There was none"
+next_check = "When will you check a commit next? (may be empty)"
+remark = "Remark (optional, up to 1000 characters)"
+save = "Keep feedback"
+saved = "Kept (in this game's nightplay\\feedback)"
+bad = "Could not read the feedback: {detail}"
+export = "Export feedback"
+send_here = "← to send feedback"
+kept = "This shows the feedback you kept. Pressing \"Keep feedback\" again rewrites this check's feedback (it is replaced, not added). Kept at: "
+kept_said = " ({{said}})"
+kept_sep = ", "
+kept_useful = "useful "
+kept_remark = "with a remark"
+kept_next = "next check "
+export_note = "Puts the feedback you kept into one zip. It holds only: each check's time, the short commit ids, the names of changed values (these include scene and node names in your game, e.g. menu/credits/CreditsLabel, and sometimes text your game shows), the sorting, your view, what you did about a change you did not know of, when you will check next, how useful it was, and your remark. No values, no game code, no file paths. Nothing is sent anywhere. Pressing it first shows the contents below; if they are fine, press \"Write it with these contents\" and send us the zip by DM"
+exported = "Written: {path} Send this file by DM"
+nothing = "No feedback yet. Open a check, give your view or how useful it was, then export"
+readme = "Feedback for NightPlay (Geckotch). Each check's JSON holds the check's time, the short commit ids (7 characters), the names of changed values (including scene and node names in the game), NightPlay's sorting, the tester's view (a real bug / an intended change / cannot tell), what was done about a change not known of (acted: fixed / checked / left / none), when the next check will be (next_check), how useful it was (1–5) and a remark. No values, no game code and no file paths are in it."
+export_go = "Write it with these contents"
+preview_heading = "What will be written (into the zip as it is)"
+
+[setup]
+help = "The second half of install.ps1: finds the game and Godot (asking once if it must), writes the settings (the only thing added to the game is the nightplay folder) and opens the check page (ADR-0091)"
+
+[setup.option]
+game = "The game folder (where project.godot is, or the folder above it). If left out, it asks"
+
+[setup.message]
+ask_game = "Type the game folder (where project.godot is) and press Enter: "
+no_game = "No game folder was given, so it stopped. Nothing was written"
+no_project = "No project.godot in {path}, in its one subfolder or in the folders above (if there are two or more below, give one of them). Nothing was written"
+not_git = "{path} is not in git. NightPlay compares commits, so the game must be kept in git. Nothing was written"
+godot_found = "Godot: {path}"
+ask_godot = "Godot 4 was not found. Type the folder where Godot 4 is, or the path of its console exe (Godot_v4.x-stable_win64_console.exe), and press Enter: "
+no_godot = "No Godot path was given, so it stopped. Nothing was written. Install Godot 4, then run install.ps1 again"
+godot_missing = "No Godot 4 exe at {path}. Nothing was written"
+opening_ui = "Opening the check page. Press \"Check the last commit\" on it to start"
+first = "No NightPlay settings: {path}. Run setup first (it finds the game and Godot and writes the settings): {command}"
+last_stop = "The last setup stopped here: {reason}"
+
+[replay_check.option]
+replay_only = "Only play the tape to the end, with no entry tests (the log is the one frame where it left)"
+perturb = "Play it swayed (makes it --replay-only): shift+1 or shift-1 (input one frame later or earlier), saveload or saveload@N (save and load partway; needs the game's save). The log gets the last state (np.tape.final)"
+
+[replay_check.message]
+perturb_same = "[{name} {index}/{total}] Swayed with {perturb}, the last state is still as recorded: {path}"
+perturb_differs = "[{name} {index}/{total}] Swayed with {perturb}, the last state is not as recorded: {path}"
+run_same = "[{name} {index}/{total}] Went through the same states as the recording up to frame {entry}: {path}"
+run_diverged = "[{name} {index}/{total}] Left the recording at frame {frame}: {path}"
+start = "Replay check: playing {count} tape(s) of plays to the end, {base} time(s) each on the old version and {head} on this one"
+no_tapes = "No tapes of plays, so the replay check was skipped. Record one with \"Record a play\" on the page and the replay check comes in from the next check"
+bad_tape = "Cannot read {tape}: {detail}"
+same = "{tape}: this version too went through the same states as the recording to the end"
+diverged = "{tape}: this version left the recording at frame {frame} ({keys})"
+stale = "{tape}: it left at frame {frame} on the old version too. The tape is old: record it again on this version"
+failed = "{tape}: could not be played (the reason is in the line above)"
+wrote = "Replay check result: {path}"
+
+[record_play.message]
+slow = "Some frames of the recording were slow (loading and the like). Playing it once more to decide whether it can be used"
+started = "Opening the game. Close the window when you are done playing. Then the recorded play is played once more to check it (a few minutes, not on screen)"
+busy = "Already recording. Close the window and wait for it to end"
+running = "Recording (started: {start}). Close the window when you are done playing"
+lost = "Stopped partway through recording. Log: {log}"
+no_tape = "No tape was made (it stopped before the window opened, or the window was closed at once). Record again"
+checking = "Playing {tape} once more to check it goes as recorded"
+kept = "Recorded: {tape}. From the next check, this play is played on both versions too"
+kept_stopped = "{why}Kept it up to where you pressed: {tape}. From the next check, this play is played on both versions too"
+no_play = "{why}No key or click went in at all, so this tape is not kept (moved to tapes\\rejected). Press \"Record a play\" again, get past the menu and play inside the game"
+stop_idle = "Nothing was pressed for {minutes} minutes, so recording was stopped. "
+stop_limit = "The window was not closed for {minutes} minutes, so recording was stopped. "
+again = "The recorded play did not go the same way when played on the same version. This tape is not used (moved to tapes\\rejected). Record again"
+
+[record_play.page]
+heading = "Record a play"
+note = "The game opens from where you chose. Get past the menu, play inside the game, then close the window (about 3 minutes). Do not maximise or resize the window (the replay would go another way). From the next check, your recorded play is played on the old and the new version, and you are told where it went another way. Several plays, played differently, reach more of the game"
+button = "Record a play"
+start = "Start from"
+boot = "The start of the game"
+
+[record_play.option]
+hidden_desktop = "Run a --bot recording on a hidden desktop (no window on the person's screen; no effect on a person's recording)"
+
+[derive]
+help = "Makes tapes with the play changed bit by bit from one tape (from a point on, shifts the input by a few frames and records it played on the same version). Plays each once more on the same version and keeps only those that go the same way"
+
+[derive.option]
+count = "How many to make (the split points are spread evenly through the tape)"
+step = "How many frames to shift the input after a split point (later and earlier in turn)"
+
+[derive.message]
+kept = "Variant {index} (shifted {by} frames from frame {after}): kept {path}"
+unsteady = "Variant {index} (shifted {by} frames from frame {after}): did not go the same way on the same version, so not kept"
+done = "Variant tapes: kept {kept} of {count}"
+
+[progress]
+help = "From the per-frame records (.tm.jsonl) of a tape replayed 3 times on the base and 2 on the change, lists the inputs that answered later or not at all only on the change (freezes are only reported)"
+
+[progress.option]
+base = "A per-frame record of a replay on the base (.tm.jsonl). Can be given more than once"
+head = "A per-frame record of a replay on the change (.tm.jsonl). Can be given more than once"
+out = "Where to put the result JSON (default: .progress.json beside the tape)"
+
+[progress.message]
+needs_both = "Give the per-frame records of both the base and the change (--base and --head)."
+unreadable = "Cannot read a per-frame record: {detail}"
+slow = "Input at frame {frame}: {what} came later (base at most {base} frames, change {head}; - did not come)"
+done = "Compared {inputs} input(s). {slow} answered later, {stalls} frame(s) froze (freezes are not counted). Result: {path}"
+
+[progress.what]
+latency = "the time until the state changed"
+gap = "the time until the next change"
+
+[sweep]
+help = "Opens, one by one, the scenes (.tscn) and scripts (.gd: nodes needing no arguments) of two versions, leaving out the add-on's, runs each a set number of frames, and compares the tree, new kinds of error and whether it crashed with the base (3 runs on the base, 2 on the change)"
+
+[sweep.option]
+base = "The base version (a git ref)"
+head = "The changed version (a git ref)"
+frames = "Frames to run each scene or script (60 frames is 1 second)"
+render = "Run drawing (on a hidden desktop). Without it, no drawing"
+
+[sweep.message]
+no_scenes = "{ref} has no scene (.tscn) or script (.gd) to open (those of add-ons and hidden folders are left out)."
+run = "Opening {scenes} scene(s) and script(s) of {ref} (run {index} of {count})."
+counts = "Scenes: base {base}, change {head}. Scripts: base {base_scripts}, change {head_scripts}. Could not open or make: base {base_not_opened}, change {head_not_opened} (why, on the change: {why}). Ended the game: base {base_crashed}, change {head_crashed}. Took {seconds} s."
+
+[walk]
+help = "From the start of the game, presses buttons chosen by rule and records until it gets past the menu (on a hidden desktop; stops when the scene changes, the buttons run out or the limit is reached). Plays it once on the same version and keeps it only if it goes the same way"
+
+[walk.option]
+limit = "The longest recording (seconds)"
+then = "An action to keep pressing after the menu, with seconds (e.g. move_forward:4). Can be given more than once; pressed in the order given"
+
+[walk.message]
+bad_then = "Write --then as \"action:seconds\" (e.g. move_forward:4): {given}"
+start = "Walking the menu and recording (up to {limit} s): {path}"
+ended = "Stopped: {why}. Pressed: {pressed}"
+kept = "Kept: {path}. It is replayed from the next check"
+deaf = "No button to press could be read, and pressing accept and down did not change the screen. This game seems to work with parts that are not buttons, or with its own keys. Walking cannot record it, so please record by hand with \"Record a play\" on the page (this tape was moved to tapes\\rejected)"
+unsteady = "It did not go the same way on the same version, so this tape is not used (moved to tapes\\rejected)"
+
+[walk.why]
+scene = "the scene changed"
+no_buttons = "no buttons were left to press (play seems to have started)"
+only_quit = "only quitting could be pressed"
+limit = "recorded up to the limit"
+deaf = "pressed up to the limit, and nothing changed"
+
+[tapes_page]
+heading = "Recorded plays"
+col_name = "Tape"
+col_at = "Recorded"
+col_length = "Length"
+col_scenes = "Scenes it went through"
+col_replay = "Replay on the same version"
+delete = "Delete"
+confirm = "Delete {{name}}? A deleted tape goes to nightplay\\tapes\\deleted and can be put back from there."
+none = "No recorded plays yet. Record one with \"Record a play\" above."
+loading = "Loading…"
+no_scenes = "No scenes in the recording (this game's geckotch.yaml keeps none)"
+replay_same = "Matches"
+replay_diverged = "Left it after the change"
+replay_rerecord = "Leaves it on the old version too: record again"
+replay_failed = "Did not run"
+replay_unchecked = "Not checked yet"
+broken = "Unreadable tape"
+deleted = "Moved {name} to {folder}. To put it back, move it from there to the tapes folder."
+few_scenes = "This game has few scene files (it builds its scenes in code), so how far plays reach cannot be told by scenes. Recorded plays: {length} in all, {scenes} scene values seen."
+all_scenes = "Every scene has been gone through by some tape."
+suggest = "Next, play and record {scenes} to reach more ({left} scene(s) no tape has gone through yet)."
+
+[doctor]
+gdext_ok = "{count}, with Windows libraries"
+gdext_missing = "The Windows library {file} points to is missing ({path}). As it is, the game's scenes do not load, and recording and checks run empty"
+gdext_no_windows = "{file} names no Windows library. As it is, the game's scenes do not load, and recording and checks run empty"
+gdext_fix = "Build the library by the game's steps, or put the built .dll where it says, then run nightplay doctor again"
+fix = "To fix: {fix}"
+line = "{sign} {name}: {seen}"
+godot_seen = "{path} ({version})"
+paste = "If you are stuck, paste this output into a DM as it is (nothing has been sent anywhere; your home folder shows as ~)."
+help = "Looks at what on this PC is in the way of a check, one line each (uv, Python, the game folder, git, Godot, settings, tapes, free space, the page's port). Sends nothing anywhere"
+python_fix = "Run install.ps1 again (uv installs Python 3.12 for NightPlay)"
+game = "Game folder"
+no_game = "No project.godot in {path} or above it"
+no_game_fix = "Run it in the game folder (where project.godot is), or give that folder with --project"
+port = "Page port"
+port_ok = "A port can be opened on 127.0.0.1"
+port_no = "No port can be opened on 127.0.0.1"
+port_fix = "See whether something else holds it. If security software blocks it, allow python.exe"
+uv_no = "uv was not found"
+uv_fix = "Run install.ps1 again, then open a new PowerShell window"
+git_owner = "{path} is owned by another Windows user than you (git says dubious ownership)"
+git_owner_fix = "NightPlay's checks work as it is. To use git yourself there: git config --global --add safe.directory {path}"
+git_no = "{path} is not in git"
+git_no_fix = "Run git init in the game folder and commit once (checks compare commits)"
+clone = "Working repo"
+clone_none = "Not yet (the first check makes it)"
+clone_owner_fix = "NightPlay reads it as it is. If it is in the way, delete that folder: the next check makes it again"
+clone_broken = "{path} cannot be read as a git repo"
+clone_broken_fix = "Delete {path}. The next check makes it again"
+setup_stopped = "The last setup had stopped: {reason}"
+setup_fix = "Run nightplay setup again in the game folder"
+settings = "NightPlay settings"
+no_tapes_config = "No geckotch.yaml (plays cannot be recorded)"
+tapes_config_fix = "Fix or delete {path}, then run nightplay setup again"
+tapes = "Recorded plays"
+tapes_none = "None yet"
+tapes_none_fix = "Record 2–3 with \"Record a play\" on the page"
+tapes_count = "{count} ({again} to record again)"
+tapes_again_fix = "Record again the tapes marked \"record again\" under \"Recorded plays\" on the page"
+godot_missing = "No Godot at the place in the settings: {path}"
+godot_fix = "Find Godot 4's console build (Godot_v4.x-stable_win64_console.exe), then run nightplay setup again"
+godot_version = "{path} does not answer as Godot 4 ({version})"
+godot_console_fix = "With the console build (its name ends in _console.exe), what Godot prints is kept in the check. Choose it again with nightplay setup"
+room = "Free space"
+room_seen = "{free} on the drive of the working folder"
+room_fix = "Free 5 GB or more (a check makes copies of the game; 20 GB is comfortable)"
+page_button = "Check this PC"
+page_note = "When a check or a recording does not work: shows what on this PC is in the way, one line each. If you are stuck, paste the lines into a DM as they are (nothing is sent anywhere)"
+
+[report]
+list_sep = ", "
+labelled = "{label}: {text}"
+aside = "{text} ({aside})"
+lines_why = ", {why} {count}"
+
+[ui_consent]
+heading = "Sorting the AI tests' finds"
+note = "When an AI test check finds something, this PC's Claude Code (claude -p, claude-sonnet-5-5) is asked twice whether the change meant it. What is sent: the diff of the two versions, the values that differed, and the tests that put those values out. Where it goes: Anthropic, where Claude Code always sends. It uses your Claude allowance. Until you agree nothing is asked, and the check's result says the numbers measured in v6 do not hold. To stop, delete triage-consent.json in NightPlay's work folder"
+button = "Agree to send finds for sorting"
+given = "Agreed. From the next AI test check, finds are put to the sorting"
+
+[make_tests]
+help = "Make this game's AI tests with the writer and gate measured in v6 (claude -p, opus, up to 60 minutes). The writer gets only the game's tree at that version. Only tests that pass the gate go into nightplay/ai_tests"
+
+[make_tests.option]
+ref = "The version to write the tests on (HEAD by default)"
+minutes = "The writer's time limit (minutes)"
+
+[make_tests.message]
+gate_failed = "The writer's tests did not pass the gate. What failed is in {path}. The game's nightplay/ai_tests was not changed."
+done = "Put {count} test file(s) that passed the gate in {path}. Tests that were there before are kept beside it in ai_tests.before-…."
+
+[geckotch.make]
+first = "Making the tests with make_tests_start first, by the writer and gate measured in v6, is advised (about 60 minutes; the numbers measured in v6 hold only for tests made that way). To write them yourself:"
+started = "Started making the AI tests (version {ref}; the writer measured in v6, claude -p with opus, reads only the game's tree at that version, and the gate checks what it wrote). It takes about 60 minutes. The game's tree is sent to Anthropic for the writer. Ask how it goes with make_tests_status. Log: {log}"
+none = "No test making has been started for this game yet. Start it with make_tests_start."
+
+[fast_check]
+help = "Check that the AI tests show the same values sped up: twice at normal speed, then 2 or more times sped up (4 by default), one run at a time"
+too_few = "Run the tests sped up 2 or more times (one run that agrees decides nothing)."
+normal = "at normal speed"
+fast = "sped up"
+run = "Running {ref} {speed} (run {index} of {count})."
+same = "The same sped up: all {fast} sped-up runs showed the values of the 2 normal runs. Write fast: true under godot: in nightplay.yaml to make checks faster."
+differs = "Different sped up: {differ} of {fast} sped-up runs showed values the normal runs did not. Leave fast off (do not write it)."
+wavers = "Cannot decide: the 2 runs at normal speed did not show the same values (they waver). Leave fast off (do not write it)."
+no_log = "Cannot decide: a run left no log. Leave fast off (do not write it)."
+title = "# Sped-up check ({ref})"
+row_base = "{ref} (at normal speed, {count} runs)"
+row_head = "{ref} (sped up, {count} runs)"
+run_line = "{speed}, run {index}: {lines} values compared (sha {sha})"
+no_log_line = "{speed}, run {index}: no log"
+left_out = "Names left out from the wavering list: {count}"
+differing = "Values that differed from normal speed: {count} ({names})"
+more = "{count} more"
+
+[fast_check.option]
+ref = "The version to check (HEAD by default)"
+runs = "How many sped-up runs (2 or more, 4 by default)"
+
+[ui.summary]
+line = "Test {run}: {count} values changed, e.g. {key} {before} → {after} (new version {head})."
+reruns = "reruns {seen}/{reruns}"
+
+[diff]
+help = "D (preview): for each change an AI reads the diff and writes tests, runs them on the version before and after, and lists where the behaviour changed (ADR-0142)."
+title = "# Change checked (D, preview): {before} → {after}"
+bad_ref = "{ref} cannot be read as a commit of this repository ({detail})."
+no_change = "There is no difference between {before} and {after}."
+writing = "An AI is reading the diff {before} → {after} and writing tests (up to {minutes} minutes)."
+running = "Running the tests on {name} ({ref}) (up to run {count})."
+changed = "The behaviour changed: in all {runs} runs of the after version, a value or result differed from the version before."
+same = "Nothing changed was found (within the tests the AI wrote; values that swayed on the version before, and values the diff explains, are left out)."
+base_did_not_run = "On the version before, {lost} of {runs} runs did not run the tests to the end ({why}), so nothing can be compared and \"nothing changed\" cannot be said."
+gate_failed = "The tests the AI wrote did not pass the gate (they did not run on the version before, they changed a game file, ...), so nothing was compared: {path}"
+preview = "Preview: the AI writes the tests from the diff, so they look only near the diff. Whether a change is a bug or meant is for you to read."
+tests = "AI tests: {files} file(s), {defined} test function(s) ({path})"
+writer = "The AI that wrote them: {minutes} minutes, {cost}"
+cost = "{cost} USD"
+cost_unknown = "cost not known"
+writer_timed_out = " (stopped at its time limit; what it had written was used)"
+base = "Version before: compared {steady} value(s) that were the same in both runs. Left out {unsteady} that swayed from run to run."
+after_run = "After version, run {index}: {differences} value(s) differed, {explained} explained by the diff, tests failed {failed}{ran}"
+not_run = " (did not run to the end)"
+shown = "Values that differed (run 1, the first {count}; before → after):"
+short_title = "## Missing reports (tests written against tests reported)"
+short_run = "{run}: {reported} of {defined} test functions reported. The game may have ended or stopped part way; \"no difference\" in this run cannot be trusted."
+short_none = "Every run reported all {defined} test functions."
+errors_title = "## SCRIPT ERRORs only the after version showed (also under tests that PASS)"
+error = "{text} ({runs}/{total} runs of the after version)"
+errors_none = "None."
+place_inside = "The work folder is inside the repository ({path}). The AI that writes the tests may not read the repository, so nothing is started. Point LOCALAPPDATA outside the repository."
+undecided = "Undecided: {why}. The versions could not be fully compared, so \"nothing changed\" cannot be said."
+why_not_run = "a run of the after version did not run to the end"
+why_short = "a run reported fewer tests than were written"
+why_none_defined = "no test function (func test_...) could be counted"
+why_join = ", "
+no_tests = "The AI wrote no tests, so nothing was compared. What it said last: {why}. Check that Claude Code is signed in and run again (the writer's record: {path})"
+no_tests_silent = "(nothing)"
+writer_error = " (the AI stopped part way: {why}; what it had written was used)"
+game_outside = "The game folder ({game}) cannot be read as inside the git repository ({top}). Run it with the original path, not through a subst drive or a junction."
+base_ended = "ended as it started: {count}"
+base_timed_out = "stopped at the time limit: {count}"
+
+[diff.option]
+before = "The version before (any name git understands; HEAD~1 by default)"
+after = "The version after (HEAD by default)"
+minutes = "How long the AI may take to write the tests (minutes, up to 15)"

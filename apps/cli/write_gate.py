@@ -1,0 +1,97 @@
+"""``nightplay write-gate <writer's folder>``: the gate on what a test writer wrote (ADR-0088).
+
+A writer's tests are kept only when:
+- transcript: it called no tool with a path no writer may name (core/loop/write.py);
+- files: no file of the game changed, outside its tests folder and Godot's own (import
+  cache, .import, .uid), against the manifest taken before it began;
+- paths: no test file names a path outside the game (a drive, or a drive, Users or home
+  folder in Git Bash's form);
+- base: on the base it was given, observe tests (``ai_tests/run.gd``) end within 5 minutes
+  with at least one PASS.
+Each Godot here gets a user:// of the gate's own. ``gate.json`` says what passed. Exit 0 when
+everything passed, 1 when something failed, 2 when the folder is not a writer's, 3 when
+Godot cannot start.
+
+The testers' port of loop-harness 614ef9e: observe tests only (no entry tests, no W2 per-test
+gate), with no measure.lock.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from pathlib import Path
+
+from apps.cli.run import ExitCode
+from apps.cli.write import MANIFEST, REPORT, RUN_FILE, SCRIPT, files_of
+from core.i18n import Msg, t
+from core.loop.codes import TIMED_OUT
+from core.loop.gate import GateCheck
+from core.loop.write import changed_files, outside_paths, writer_deny_hits
+from core.ports import ClockPort
+from core.ports_loop import VersionError, VersionPort
+
+BASE_LIMIT_S = 300.0  # the writer's own rule: everything within 5 minutes
+GATE = "gate.json"
+SHOWN = 5
+
+
+def execute_write_gate(
+    out: Path,
+    *,
+    versions: VersionPort,
+    clock: ClockPort,
+    echo: Callable[[str], None],
+) -> int:
+    try:
+        report = json.loads((out / REPORT).read_text(encoding="utf-8"))
+        before = json.loads((out / MANIFEST).read_text(encoding="utf-8"))
+        game, tests, kind = Path(report["game"]), str(report["tests"]), str(report["kind"])
+    except (OSError, ValueError, KeyError) as error:
+        echo(t(Msg.WRITE_BROKEN, detail=f"{out}: {error}"))
+        return ExitCode.DEFINITION
+    lines = (out / "write.jsonl").read_text("utf-8", "replace").splitlines() if (
+        out / "write.jsonl").is_file() else []  # fmt: skip
+    checks: list[GateCheck] = []
+    hits = writer_deny_hits(lines)
+    checks.append(GateCheck(name="transcript", passed=not hits, detail=(
+        f"{len(hits)}: {', '.join(sorted({h.rule for h in hits}))} (line {hits[0].line})"
+        if hits else "")))  # fmt: skip
+    changed = changed_files(before, files_of(game), tests=tests)
+    checks.append(GateCheck(name="files", passed=not changed,
+                            detail=", ".join(changed[:SHOWN])))  # fmt: skip
+    outside = [f"{p.name}:{n}" for p in sorted((game / tests).rglob("*.gd"))
+               for n in outside_paths(p.read_text("utf-8", "replace"))]  # fmt: skip
+    checks.append(GateCheck(name="paths", passed=not outside, detail=", ".join(outside[:SHOWN])))
+    began = clock.monotonic()
+    try:
+        base = _ai_base(versions, game, out)
+    except VersionError as error:
+        echo(t(Msg.WRITE_CANNOT_RUN, detail=str(error)))
+        return ExitCode.ENVIRONMENT
+    checks.append(base)
+    passed = all(c.passed for c in checks)
+    gate = {"format": "nightplay/write-gate@1", "out": out.as_posix(), "kind": kind,
+            "passed": passed, "checks": [c.model_dump() for c in checks],
+            "seconds": round(clock.monotonic() - began, 1)}  # fmt: skip
+    (out / GATE).write_text(json.dumps(gate, ensure_ascii=False, indent=2) + "\n", "utf-8")
+    failed = ", ".join(c.name for c in checks if not c.passed) or "-"
+    result = t(Msg.WRITE_GATE_PASSED) if passed else t(Msg.WRITE_GATE_FAILED)
+    echo(t(Msg.WRITE_GATE_DONE, result=result, failed=failed, path=str(out / GATE)))
+    return ExitCode.OK if passed else ExitCode.FAILED
+
+
+def _ai_base(versions: VersionPort, game: Path, out: Path) -> GateCheck:
+    if not (game / "ai_tests" / RUN_FILE).is_file():
+        return GateCheck(name="base", passed=False, detail="no ai_tests/run.gd")
+    if not (game / ".godot").is_dir():  # the writer did not import: import once first
+        versions.import_once(game, out / "gate-import.log", out / "gate-appdata", BASE_LIMIT_S)
+    log = out / "gate-run.log"
+    code = versions.run(game, SCRIPT, log, out / "gate-appdata", BASE_LIMIT_S)
+    passes = sum(
+        line.startswith("PASS ") for line in log.read_text("utf-8", "replace").splitlines()
+    )
+    if code == TIMED_OUT:
+        return GateCheck(name="base", passed=False, detail=f"not done in {BASE_LIMIT_S:g} s")
+    return GateCheck(name="base", passed=passes > 0,
+                     detail=f"PASS {passes}, exit {code} ({log.name})")  # fmt: skip

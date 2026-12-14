@@ -1,0 +1,88 @@
+"""D's tests run on one version (ADR-0142), as ``observe-run`` ran them for the measured sets
+(loop-harness f63161a, apps/cli/observe_run.py).
+
+``git archive`` of the commit into a tree, NightPlay's own files taken out, Godot's import once
+(once more when it fails, ADR-0041), the tests put in ``ai_tests/`` beside project.godot, the
+whole tree (``.godot/`` with it) copied once per run, and the runs started together, each in its
+own tree with its own user:// folder, each stopped at 360 s (funnel-v6's limit). Copies and
+removals take Windows' long form of the paths: Godot's import names files after the game's own,
+past 260 characters (plan 3821, ADR-0143). Every run's
+output goes to ``<logs>/<name>-<i>.log``, ending ``NP_EXIT <code>``, the shape observe-judge
+reads. The trees are the caller's to delete."""
+
+from __future__ import annotations
+
+import os
+import shutil
+from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from pathlib import Path
+
+from apps.cli.write import SCRIPT, TAKEN_OUT, TESTS
+from core.ports_loop import VersionError, VersionPort
+
+BEFORE_RUNS = 2  # h2-judge.sh: NP_BASE_RUNS=2
+RUN_LIMIT_S = 360.0  # funnel-v6's TIME_LIMIT_S: the writer is told 2 minutes
+IMPORT_LIMIT_S = 300.0
+IMPORT_TRIES = 2
+
+
+def long_path(path: Path) -> str:
+    """The path in Windows' long form (``\\\\?\\``), which file calls take past 260 characters
+    when LongPathsEnabled is 0, Windows' default (plan 3821, ADR-0143); as it is elsewhere."""
+    full = str(path.resolve())
+    if os.name != "nt" or full.startswith("\\\\?\\"):
+        return full
+    if full.startswith("\\\\"):  # \\server\share
+        return "\\\\?\\UNC\\" + full[2:]
+    return "\\\\?\\" + full
+
+
+@dataclass(frozen=True)
+class Version:
+    repo: Path
+    commit: str
+    project_dir: str  # the project's folder in the tree ("." at the top)
+    name: str  # before, after: the logs' names
+    tests: Path  # the gated ai_tests folder
+    work: Path  # this version's trees
+    logs: Path
+
+
+def prepare(version: Version, versions: VersionPort) -> Path:
+    """The version's tree, imported, with the tests in. Raises VersionError."""
+    shutil.rmtree(long_path(version.work), ignore_errors=True)
+    tree = version.work / "tree"
+    versions.export(version.repo, version.commit, tree)
+    game = tree / version.project_dir
+    for name in TAKEN_OUT:
+        shutil.rmtree(long_path(tree / name), ignore_errors=True)
+        shutil.rmtree(long_path(game / name), ignore_errors=True)
+    log = version.logs / f"{version.name}.import.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    code: int | None = None
+    for _try in range(IMPORT_TRIES):
+        code = versions.import_once(game, log, version.work / "import-appdata", IMPORT_LIMIT_S)
+        if code == 0:
+            break
+    if code != 0:
+        raise VersionError(f"godot --import ({version.name}): {code} ({log})")
+    shutil.rmtree(long_path(game / TESTS), ignore_errors=True)
+    shutil.copytree(long_path(version.tests), long_path(game / TESTS))
+    return tree
+
+
+def run(version: Version, tree: Path, indexes: Sequence[int], versions: VersionPort) -> list[Path]:
+    """Runs ``indexes`` of the version at once, each in a copy of ``tree``: their logs."""
+    for index in indexes:
+        shutil.copytree(long_path(tree), long_path(version.work / f"tree-{index}"))
+
+    def one(index: int) -> Path:
+        game = version.work / f"tree-{index}" / version.project_dir
+        log = version.logs / f"{version.name}-{index}.log"
+        versions.run(game, SCRIPT, log, version.work / f"appdata-{index}", RUN_LIMIT_S)
+        return log
+
+    with ThreadPoolExecutor(max_workers=max(1, len(indexes))) as pool:
+        return list(pool.map(one, indexes))

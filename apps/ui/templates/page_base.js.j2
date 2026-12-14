@@ -1,0 +1,145 @@
+"use strict";
+const W = JSON.parse(document.getElementById("words").textContent);
+const TOKEN = document.querySelector('meta[name="nightplay-token"]').content;
+const button = document.getElementById("check");
+// every button that starts Godot work: one at a time (the make and old-way ones, ADR-0121)
+const godotButtons = [button, document.getElementById("make"), document.getElementById("check-twin")]
+  .filter(Boolean);
+function setGodotButtons(off) {
+  for (const one of godotButtons) one.disabled = off;
+}
+const statusBox = document.getElementById("status");
+let wasRunning = false;
+let checking = false;  // a check runs: no recording (both open Godot)
+let recording = false;  // a recording runs: no check
+const FEEDBACK = {{ "true" if feedback else "false" }};
+const MARKS = [["bug", "UI_MARK_BUG"], ["intended", "UI_MARK_INTENDED"], ["unknown", "UI_MARK_UNKNOWN"]];
+let shown = null;  // the stamp of the check open below
+let shownList = { checks: [] };  // the list as last shown
+let given = { marks: {}, useful: null, remark: "" };
+
+function choices(options, current, onPick) {
+  const box = document.createElement("span");
+  for (const [value, label] of options) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "small" + (current === value ? " on" : "");
+    // said in words too, not by colour alone (atobarai 11/28: chosen answers read as empty)
+    b.setAttribute("aria-pressed", current === value ? "true" : "false");
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      for (const other of box.children) {
+        other.classList.remove("on");
+        other.setAttribute("aria-pressed", "false");
+      }
+      b.classList.add("on");
+      b.setAttribute("aria-pressed", "true");
+      onPick(value);
+    });
+    box.append(b);
+  }
+  return box;
+}
+
+async function send(path, body) {
+  const response = await fetch(path, {
+    method: "POST", headers: { "X-NightPlay-Token": TOKEN, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return [response.ok, await response.json()];
+}
+
+// a page word with {name} places, filled in the page (rc16: the words come in the language
+// of the run; the page itself writes no word of its own)
+function fill(text, values) {
+  return text.replace(/\{(\w+)\}/g, (whole, name) => (name in values ? String(values[name]) : whole));
+}
+
+function cell(text, cls) {
+  const td = document.createElement("td");
+  td.textContent = text;  // values from the game: text only, never markup
+  if (cls) td.className = cls;
+  return td;
+}
+
+// A tab left from an earlier nightplay ui (atobarai 11/27): pressing in it did nothing and
+// said one small line. Once the server is gone or is another one, a big line at the top
+// says so and nothing can be pressed (PM rc6).
+let stale = false;
+function goStale(words) {
+  if (stale) return;
+  stale = true;
+  const line = document.getElementById("stale");
+  line.textContent = words;
+  line.hidden = false;
+  for (const one of document.querySelectorAll("button, input, select, textarea")) {
+    one.disabled = true;
+  }
+  window.scrollTo(0, 0);
+}
+
+// Another nightplay ui answers (opened again on the same port, atobarai 11/28 rc13): this tab
+// is old and nothing in it may be pressed (rc6), so it reads itself anew from the new one,
+// after a second of saying so; but not while the remark box holds text not kept yet, which
+// reading anew would lose: then the line stays and says to copy it first (PM rc14).
+const RELOAD_MS = 1000;
+function renew() {
+  const remark = document.getElementById("remark");
+  const unkept = remark !== null && remark.value.trim() !== "" && remark.value !== (given.remark || "");
+  if (unkept) {
+    goStale(W.UI_STALE_NEW_KEPT);
+    return;
+  }
+  goStale(W.UI_RELOADING);
+  setTimeout(() => window.location.reload(), RELOAD_MS);
+}
+
+// A look that failed (rc11 2D dry run, 11/28): the page said the server was gone and turned
+// everything off for good, though nightplay ui was still there. Now it says it is reconnecting,
+// tries every few seconds, and when its own server answers it turns back on what it turned off
+// and looks again; a server that answers as another nightplay ui makes the tab old (PM rc13).
+const RETRY_MS = 3000;
+let lost = false;
+let held = [];  // what losing contact turned off, to turn on again
+let looks = 0;  // which round of looking is current: an older round stops
+function loseContact() {
+  if (stale || lost) return;
+  lost = true;
+  looks += 1;
+  const line = document.getElementById("stale");
+  line.textContent = W.UI_RECONNECTING;
+  line.hidden = false;
+  held = [...document.querySelectorAll("button, input, select, textarea")].filter((one) => !one.disabled);
+  for (const one of held) one.disabled = true;
+  setTimeout(reconnect, RETRY_MS);
+}
+
+async function reconnect() {
+  if (stale) return;
+  try {
+    const response = await fetch("/api/status", {
+      cache: "no-store", headers: { "X-NightPlay-Token": TOKEN },
+    });
+    if (!response.ok) throw new Error(String(response.status));
+    const data = await response.json();
+    lost = false;
+    if (data.page === false) {  // another nightplay ui on the same port
+      renew();
+      return;
+    }
+    document.getElementById("stale").hidden = true;
+    for (const one of held) one.disabled = false;
+    held = [];
+    looks += 1;
+    poll(looks);
+    if (recordButton) pollRecord(looks);
+  } catch (error) {
+    setTimeout(reconnect, RETRY_MS);
+  }
+}
+
+async function getJson(path) {
+  const response = await fetch(path, { cache: "no-store" });
+  if (!response.ok) throw new Error(String(response.status));
+  return response.json();
+}

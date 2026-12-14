@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="nightplay-token" content="{{ token }}">
+<title>{{ words.UI_TITLE }}</title>
+<style>
+  :root { --fg: #1d1f23; --muted: #5d6470; --bg: #f7f7f5; --card: #ffffff; --line: #dcdcd6;
+          --accent: #2f5fb3; --bad: #b3261e; --ok: #2e7d32; --warn: #8a6d00; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg: #e8e8e4; --muted: #a3a8b0; --bg: #17181b; --card: #202226; --line: #34363b;
+            --accent: #7fa7ec; --bad: #f08a84; --ok: #8fd19a; --warn: #e0c46c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg);
+         font: 15px/1.6 "Yu Gothic UI", "Meiryo", system-ui, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 16px; }
+  #stale { position: sticky; top: 0; z-index: 10; margin: -16px -16px 16px; padding: 16px;
+           background: var(--bad); color: #ffffff; font-size: 20px; font-weight: 700; }
+  h2 { font-size: 16px; margin: 24px 0 8px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+            padding: 12px 16px; margin-bottom: 16px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line);
+           vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  tr.row { cursor: pointer; }
+  tr.row:hover, tr.row.chosen { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  td.num, td.mono { font-variant-numeric: tabular-nums; }
+  td.mono { font-family: Consolas, "Cascadia Mono", monospace; overflow-wrap: anywhere; }
+  #report { white-space: pre-wrap; font-family: Consolas, "Cascadia Mono", monospace; }
+  td.run { white-space: nowrap; max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
+  td.key { min-width: 12em; }
+  details summary { cursor: pointer; margin-top: 16px; color: var(--muted); }
+  .changed, .replay { color: var(--bad); font-weight: 600; }
+  .intended { color: var(--ok); }
+  .tuning { color: var(--warn); }
+  .noise { color: var(--muted); }
+  .muted { color: var(--muted); }
+  button { font: inherit; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--accent);
+           background: var(--accent); color: #fff; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  #status, .said { margin-top: 8px; white-space: pre-wrap; }
+  button.small { padding: 2px 8px; margin: 0 4px 4px 0; font-size: 13px; background: transparent;
+                 color: var(--accent); }
+  button.small.on { background: var(--accent); color: #fff; }
+  pre.file { background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+             padding: 8px; max-height: 18em; overflow: auto; white-space: pre-wrap;
+             font: 12px/1.5 Consolas, "Cascadia Mono", monospace; }
+  textarea { width: 100%; min-height: 4em; font: inherit; color: var(--fg); background: var(--bg);
+             border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+</style>
+</head>
+<body>
+<main>
+<!-- the first thing in main, so a reader of the page as text sees it too (rc14) -->
+<div id="stale" role="alert" hidden>{{ words.UI_STALE_GONE }}</div>
+  <h1>{{ words.UI_TITLE }}</h1>
+  <section>
+    {% if v6 %}
+    <button id="make" type="button">{{ words.UI_MAKE_BUTTON }}</button>
+    <div class="muted">{{ words.UI_MAKE_NOTE }}</div>
+    <button id="check" type="button">{{ words.UI_BUTTON }}</button>
+    <div class="muted">{{ words.UI_CHECK_NOTE }}</div>
+    <button id="check-twin" type="button" class="small">{{ words.UI_OLD_BUTTON }}</button>
+    <div class="muted">{{ words.UI_BUTTON_NOTE }}</div>
+    {% else %}
+    <button id="check" type="button">{{ words.UI_BUTTON }}</button>
+    <div class="muted">{{ words.UI_BUTTON_NOTE }}</div>
+    {% endif %}
+    <div id="status"></div>
+  </section>
+  {% if starts %}
+  <section>
+    <h2>{{ words.UI_RECORD_HEADING }}</h2>
+    <label>{{ words.UI_RECORD_START }}
+      <select id="record-start">
+        {% for name in starts %}<option value="{{ name }}">{{ words.UI_RECORD_BOOT if name == "boot" else name }}</option>{% endfor %}
+      </select>
+    </label>
+    <button id="record" type="button" class="small">{{ words.UI_RECORD_BUTTON }}</button>
+    <div class="muted">{{ words.UI_RECORD_NOTE }}</div>
+    <div id="record-status" class="said"></div>
+  </section>
+  {% endif %}
+  {% if consent %}
+  <section id="consent">
+    <h2>{{ words.UI_CONSENT_HEADING }}</h2>
+    <div class="muted">{{ words.UI_CONSENT_NOTE }}</div>
+    <button id="consent-give" type="button" class="small">{{ words.UI_CONSENT_BUTTON }}</button>
+    <div id="consent-said" class="said"></div>
+  </section>
+  {% endif %}
+  {% if doctor %}
+  <section id="doctor">
+    <button id="doctor-run" type="button" class="small">{{ words.UI_DOCTOR_BUTTON }}</button>
+    <div class="muted">{{ words.UI_DOCTOR_NOTE }}</div>
+    <pre id="doctor-lines" class="said"></pre>
+  </section>
+  {% endif %}
+  {% if tapes %}
+  <section id="tapes">
+    <h2>{{ words.UI_TAPES_HEADING }}</h2>
+    <table>
+      <thead><tr><th>{{ words.UI_TAPE_COL_NAME }}</th><th>{{ words.UI_TAPE_COL_AT }}</th>
+        <th>{{ words.UI_TAPE_COL_LENGTH }}</th><th>{{ words.UI_TAPE_COL_SCENES }}</th>
+        <th>{{ words.UI_TAPE_COL_REPLAY }}</th><th></th></tr></thead>
+      <tbody id="tape-rows"><tr><td colspan="6" class="muted">{{ words.UI_TAPE_LOADING }}</td></tr></tbody>
+    </table>
+    <div id="tape-advice" class="said"></div>
+    <div id="tape-status" class="said"></div>
+  </section>
+  {% endif %}
+  {% if feedback %}
+  <section>
+    <button id="export" type="button" class="small">{{ words.UI_FB_EXPORT }}</button>
+    <span class="muted">{{ words.UI_FB_SEND_HERE }}</span>
+    <div class="muted">{{ words.UI_FB_EXPORT_NOTE }}</div>
+    <div id="preview" hidden>
+      <h2>{{ words.UI_FB_PREVIEW_HEADING }}</h2>
+      <div id="preview-files"></div>
+      <button id="export-go" type="button">{{ words.UI_FB_EXPORT_GO }}</button>
+    </div>
+    <div id="export-said" class="said"></div>
+  </section>
+  {% endif %}
+  <section>
+    <h2>{{ words.UI_LIST_HEADING }}</h2>
+    <table>
+      <thead><tr><th>{{ words.UI_COL_AT }}</th><th>{{ words.UI_COL_COMMITS }}</th>
+        <th>{{ words.UI_COL_CHANGED }}</th><th>{{ words.UI_COL_REPLAY }}</th></tr></thead>
+      <tbody id="checks"></tbody>
+    </table>
+    <div id="unreadable" class="muted"></div>
+  </section>
+  <section id="detail" hidden>
+    <h2 id="detail-heading">{{ words.UI_DETAIL_HEADING }}</h2>
+    <div id="unreached" class="changed" hidden></div>
+    <div id="summaries"></div>
+    {% if v6 %}<pre id="report" hidden></pre>{% endif %}
+    {% if feedback %}
+    <div id="fb">
+      <h2>{{ words.UI_FB_HEADING }}</h2>
+      <div id="fb-kept" class="muted"></div>
+      <div>{{ words.UI_FB_ACTED }}</div>
+      <div id="acted"></div>
+      <label>{{ words.UI_FB_NEXT_CHECK }} <input type="date" id="next-check"></label>
+      <div>{{ words.UI_FB_USEFUL }}</div>
+      <div id="useful"></div>
+      <div>{{ words.UI_FB_REMARK }}</div>
+      <textarea id="remark" maxlength="1000"></textarea>
+      <button id="fb-save" type="button" class="small">{{ words.UI_FB_SAVE }}</button>
+      <div id="fb-said" class="said"></div>
+    </div>
+    {% endif %}
+    <table>
+      <thead><tr><th>{{ words.UI_COL_RUN }}</th><th>{{ words.UI_COL_KEY }}</th>
+        <th>{{ words.UI_COL_BEFORE }}</th><th>{{ words.UI_COL_AFTER }}</th><th>{{ words.UI_COL_RERUNS }}</th>
+        <th>{{ words.UI_COL_ANSWER }}</th><th>{{ words.UI_COL_REASON }}</th>
+        {% if feedback %}<th>{{ words.UI_FB_COL }}</th>{% endif %}</tr></thead>
+      <tbody id="values"></tbody>
+    </table>
+    <div id="notes" class="muted"></div>
+    <details id="uncounted" hidden>
+      <summary id="uncounted-heading"></summary>
+      <table>
+        <thead><tr><th>{{ words.UI_COL_RUN }}</th><th>{{ words.UI_COL_KEY }}</th>
+          <th>{{ words.UI_COL_BEFORE }}</th><th>{{ words.UI_COL_AFTER }}</th><th>{{ words.UI_COL_RERUNS }}</th>
+          <th>{{ words.UI_COL_ANSWER }}</th><th>{{ words.UI_COL_WHY }}</th>
+          {% if feedback %}<th>{{ words.UI_FB_COL }}</th>{% endif %}</tr></thead>
+        <tbody id="uncounted-values"></tbody>
+      </table>
+    </details>
+  </section>
+</main>
+<script type="application/json" id="words">{{ words_json | safe }}</script>
+<script>
+{% include "page_base.js.j2" %}
+
+{% include "page_checks.js.j2" %}
+
+{% include "page_record.js.j2" %}
+</script>
+</body>
+</html>

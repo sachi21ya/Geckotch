@@ -1,0 +1,204 @@
+{#- The Japanese report. Layout only: build_view() in apps/report/view.py prepares the values. -#}
+{% macro badge(test) -%}
+  {%- if test.status == "failed" -%}
+    <span class="badge failed">{{ test.category }}{% if test.confidence %}（確信度：{{ test.confidence }}）{% endif %}</span>
+  {%- elif test.status == "flaky" -%}
+    <span class="badge flaky">フレーキー</span>
+  {%- else -%}
+    <span class="badge passed">合格</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro test_card(test) %}
+<article class="test" id="test-{{ test.id }}">
+  <h3>{{ badge(test) }} {{ test.title }} <code>{{ test.id }}</code></h3>
+  <p class="meta">{{ test.source }}{% if test.tags %} ・ タグ：{{ test.tags | join(", ") }}{% endif %} ・ {{ test.duration }} 秒 ・ 実行 {{ test.attempts | length }} 回</p>
+  {% if test.reasons %}
+  <h4>根拠</h4>
+  <ul class="reasons">{% for reason in test.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if test.suggestions %}
+  <h4>提案</h4>
+  <ul class="suggestions">{% for suggestion in test.suggestions %}<li>{{ suggestion }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% for attempt in test.attempts %}
+  <details class="attempt"{% if loop.last and not attempt.passed %} open{% endif %}>
+    <summary>{{ attempt.number }} 回目の実行：{% if attempt.passed %}合格{% else %}{{ attempt.category }}{% endif %}</summary>
+    {% if test.attempts | length > 1 and attempt.reasons %}
+    <ul class="reasons">{% for reason in attempt.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+    {% endif %}
+    <table class="steps">
+      <thead>
+        <tr><th>#</th><th>ステップ</th><th>意図</th><th>操作</th><th>探し方</th><th>閉じた割り込み</th><th>画面</th><th>時間</th><th>操作の前</th><th>操作の後</th></tr>
+      </thead>
+      <tbody>
+        {% for step in attempt.steps %}
+        <tr class="{{ 'ok' if step.passed else 'ng' }}">
+          <td>{{ step.index }}</td>
+          <td><code>{{ step.id }}</code>{% if step.failure %}<br><span class="kind">{{ step.failure }}</span>{% endif %}</td>
+          <td>{{ step.intent }}</td>
+          <td>{{ step.action }}</td>
+          <td>{{ step.strategy }}</td>
+          <td>{{ step.interrupts }}</td>
+          <td>{{ step.screen_before }} → {{ step.screen_after }}</td>
+          <td>{{ step.duration }} 秒</td>
+          <td>{% if step.before %}<a href="{{ step.before }}"><img src="{{ step.before }}" alt="{{ step.id }} の前" loading="lazy"></a>{% endif %}</td>
+          <td>{% if step.after %}<a href="{{ step.after }}"><img src="{{ step.after }}" alt="{{ step.id }} の後" loading="lazy"></a>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if attempt.video %}
+    <p><video controls preload="none" src="{{ attempt.video }}"></video></p>
+    {% endif %}
+    {% if attempt.logs %}
+    <h4>ログ</h4>
+    <table class="logs">
+      <thead><tr><th>場所</th><th>重さ</th><th>内容</th></tr></thead>
+      <tbody>
+        {% for log in attempt.logs %}
+        <tr class="level-{{ log.level }}"><td>{{ log.where }}</td><td>{{ log.level }}</td><td>{{ log.message }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+    {% if attempt.problems %}
+    <p class="problems">記録できなかった証拠：{{ attempt.problems | join(" / ") }}</p>
+    {% endif %}
+    {% if attempt.result_json %}<p class="raw"><a href="{{ attempt.result_json }}">result.json</a></p>{% endif %}
+  </details>
+  {% endfor %}
+</article>
+{% endmacro %}
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NightPlay 実行レポート {{ view.run.id }}</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --text: #1f2328; --muted: #656d76; --line: #d8dee4;
+    --bug: #c62828; --broken: #b26a00; --review: #6a3fb5; --env: #1f6f8b; --flaky: #8a6d00; --ok: #2e7d32;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15181c; --panel: #1d2127; --text: #e6e8eb; --muted: #9aa4af; --line: #343b44;
+      --bug: #ef6b6b; --broken: #e3a24a; --review: #b694f2; --env: #5fb7d4; --flaky: #d9be45; --ok: #6cc070;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: var(--bg); color: var(--text);
+         font: 14px/1.6 "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; }
+  main { max-width: 1200px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  h2 { font-size: 18px; margin: 32px 0 12px; padding-bottom: 4px; border-bottom: 2px solid var(--line); }
+  h3 { font-size: 15px; margin: 0 0 4px; }
+  h4 { font-size: 13px; margin: 12px 0 4px; color: var(--muted); }
+  code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; color: var(--muted); }
+  dl.run { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 0; color: var(--muted); }
+  dl.run dt { font-weight: bold; }
+  dl.run dd { margin: 0; }
+  .tiles { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; min-width: 110px; }
+  .tile .count { font-size: 24px; font-weight: bold; }
+  .tile.product_bug .count { color: var(--bug); } .tile.test_broken .count { color: var(--broken); }
+  .tile.needs_review .count { color: var(--review); } .tile.environment .count { color: var(--env); }
+  .tile.flaky .count { color: var(--flaky); } .tile.passed .count { color: var(--ok); }
+  .all-clear { font-size: 16px; color: var(--ok); }
+  article.test { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 0 0 14px; }
+  .group.product_bug article.test { border-left: 4px solid var(--bug); }
+  .group.test_broken article.test { border-left: 4px solid var(--broken); }
+  .group.needs_review article.test { border-left: 4px solid var(--review); }
+  .group.environment article.test { border-left: 4px solid var(--env); }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; color: #fff; }
+  .badge.failed { background: var(--bug); } .badge.flaky { background: var(--flaky); } .badge.passed { background: var(--ok); }
+  .group.test_broken .badge.failed { background: var(--broken); }
+  .group.needs_review .badge.failed { background: var(--review); }
+  .group.environment .badge.failed { background: var(--env); }
+  .meta { margin: 0; color: var(--muted); font-size: 12px; }
+  ul.reasons, ul.suggestions { margin: 0; padding-left: 20px; }
+  ul.suggestions li::marker { content: "→ "; }
+  details.attempt { margin-top: 10px; }
+  details.attempt summary { cursor: pointer; color: var(--muted); }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: 12px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: normal; }
+  tr.ng td { background: color-mix(in srgb, var(--bug) 10%, transparent); }
+  tr.level-error td { color: var(--bug); }
+  .kind { color: var(--bug); font-size: 11px; }
+  td img { width: 72px; border: 1px solid var(--line); border-radius: 4px; }
+  video { width: 270px; border-radius: 6px; border: 1px solid var(--line); }
+  .problems, .raw { color: var(--muted); font-size: 12px; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>NightPlay 実行レポート</h1>
+  <dl class="run">
+    <dt>実行 ID</dt><dd>{{ view.run.id }}</dd>
+    <dt>開始</dt><dd>{{ view.run.started }}</dd>
+    <dt>所要時間</dt><dd>{{ view.run.duration }} 秒</dd>
+    <dt>対象</dt><dd>{{ view.run.target }}</dd>
+    {% if view.run.parameters %}<dt>パラメータ</dt><dd>{{ view.run.parameters | join(" ") }}</dd>{% endif %}
+  </dl>
+</header>
+
+<section class="tiles">
+  <div class="tile passed"><div class="count">{{ view.counts.passed }}</div>合格</div>
+  <div class="tile flaky"><div class="count">{{ view.counts.flaky }}</div>フレーキー</div>
+  {% for category in view.counts.categories %}
+  <div class="tile {{ category.key }}"><div class="count">{{ category.count }}</div>{{ category.label }}</div>
+  {% endfor %}
+  <div class="tile"><div class="count">{{ view.counts.total }}</div>全テスト</div>
+</section>
+
+{% if not view.groups and not view.flaky %}
+<p class="all-clear">すべてのテストが合格しました。</p>
+{% endif %}
+
+{% for group in view.groups %}
+<section class="group {{ group.key }}">
+  <h2>{{ group.label }}（{{ group.tests | length }} 本）</h2>
+  {% for test in group.tests %}{{ test_card(test) }}{% endfor %}
+</section>
+{% endfor %}
+
+{% if view.flaky %}
+<section class="group flaky">
+  <h2>フレーキー（{{ view.flaky | length }} 本）</h2>
+  <p class="meta">再試行で通ったテストです。同じビルドで結果が揺れているので、リリースの判断には使わないでください。</p>
+  {% for test in view.flaky %}{{ test_card(test) }}{% endfor %}
+</section>
+{% endif %}
+
+{% if view.heal %}
+<section class="heal">
+  <h2>修復候補（{{ view.heal | length }} 件）</h2>
+  <p class="meta">最上位の探し方では見つからず、下位の探し方で通ったステップです。target を直すと、次の夜から速く確実に走ります。</p>
+  <table>
+    <thead><tr><th>テスト</th><th>ステップ</th><th>見つかった探し方</th><th>実際の UI パス</th></tr></thead>
+    <tbody>
+      {% for item in view.heal %}
+      <tr><td><a href="#test-{{ item.test_id }}"><code>{{ item.test_id }}</code></a></td><td><code>{{ item.step_id }}</code></td><td>{{ item.used }}</td><td><code>{{ item.suggested }}</code></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+{% if view.passed %}
+<section class="group passed">
+  <details>
+    <summary><h2 style="display:inline">合格（{{ view.passed | length }} 本）</h2></summary>
+    {% for test in view.passed %}{{ test_card(test) }}{% endfor %}
+  </details>
+</section>
+{% endif %}
+
+<footer>NightPlay ・ ビルド・スクショ・ログは、このマシンの中だけに保存されています。</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,130 @@
+const recordButton = document.getElementById("record");  // null without geckotch.yaml
+const recordBox = document.getElementById("record-status");
+let wasRecording = false;
+
+async function pollRecord(round = looks) {
+  if (stale || lost || round !== looks) return;
+  try {
+    const data = await getJson("/api/record-status");
+    if (stale) return;  // an old tab: its buttons stay off
+    recording = data.running;
+    recordButton.disabled = data.running || checking;
+    setGodotButtons(data.running || checking);
+    recordBox.textContent = data.text;
+    wasRecording = data.running;
+  } catch (error) {
+    loseContact();
+    return;
+  }
+  setTimeout(() => pollRecord(round), wasRecording ? 2000 : 5000);
+}
+
+if (recordButton) {
+  recordButton.addEventListener("click", async () => {
+    recordButton.disabled = true;
+    const start = document.getElementById("record-start").value;
+    try {
+      const [ok, data] = await send("/api/record", { start });
+      recordBox.textContent = data.text;
+      wasRecording = ok;
+      if (!ok) recordButton.disabled = stale;
+    } catch (error) {
+      recordBox.textContent = W.UI_FAILED;
+    }
+  });
+  pollRecord();
+}
+
+async function showTapes() {
+  const body = document.getElementById("tape-rows");
+  if (!body) return;  // no tapes folder on this page
+  let data;
+  try {
+    data = await getJson("/api/tapes");
+  } catch (error) {  // not left saying it is loading
+    const tr = document.createElement("tr");
+    const td = cell(W.UI_FAILED, "muted");
+    td.colSpan = 6;
+    tr.append(td);
+    body.replaceChildren(tr);
+    return;
+  }
+  body.replaceChildren();
+  if (data.tapes.length === 0) {
+    const tr = document.createElement("tr");
+    const td = cell(W.UI_TAPE_NONE, "muted");
+    td.colSpan = 6;
+    tr.append(td);
+    body.append(tr);
+  }
+  for (const tape of data.tapes) {
+    const tr = document.createElement("tr");
+    // a game built in code: the screens in view instead of its one or two scenes (PM 11/27)
+    const shown = data.advice.few && tape.screens && tape.screens.length > 0 ? tape.screens : tape.scenes;
+    const scenes = tape.broken ? "-" : (tape.scenes_known || shown.length > 0 ? shown.join(" → ") : W.UI_TAPE_NO_SCENES);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "small";
+    button.textContent = W.UI_TAPE_DELETE;
+    button.addEventListener("click", async () => {
+      if (!window.confirm(W.UI_TAPE_CONFIRM.replace("{name}", tape.name))) return;
+      const box = document.getElementById("tape-status");
+      try {
+        const [, said] = await send("/api/tapes/delete", { name: tape.name });
+        box.textContent = said.text;
+      } catch (error) {
+        box.textContent = W.UI_FAILED;
+      }
+      showTapes().catch(() => {});
+    });
+    const act = document.createElement("td");
+    act.append(button);
+    tr.append(cell(tape.name, "mono"), cell(tape.broken ? "-" : tape.at_text),
+              cell(tape.broken ? "-" : tape.length_text), cell(scenes),
+              cell(tape.replay_text, tape.replay === "rerecord" || tape.replay === "diverged" ? "changed" : ""),
+              act);
+    body.append(tr);
+  }
+  document.getElementById("tape-advice").textContent = data.advice_text;
+}
+
+const doctorButton = document.getElementById("doctor-run");
+if (doctorButton) {
+  doctorButton.addEventListener("click", async () => {
+    const box = document.getElementById("doctor-lines");
+    doctorButton.disabled = true;
+    box.textContent = "…";
+    try {
+      const [ok, data] = await send("/api/doctor", {});
+      box.textContent = ok ? data.lines.join("\n") : data.text;  // text only, never markup
+    } catch (error) {
+      box.textContent = W.UI_FAILED;
+    }
+    doctorButton.disabled = stale;
+  });
+}
+
+const consentButton = document.getElementById("consent-give");
+function showConsent(given) {
+  if (!given) return;
+  consentButton.hidden = true;
+  document.getElementById("consent-said").textContent = W.UI_CONSENT_GIVEN;
+}
+if (consentButton) {
+  fetch("/api/triage-consent").then((r) => r.json()).then((d) => showConsent(d.given)).catch(() => {});
+  consentButton.addEventListener("click", async () => {
+    consentButton.disabled = true;
+    try {
+      const [ok, data] = await send("/api/triage-consent", {});
+      if (ok) showConsent(data.given);
+      else document.getElementById("consent-said").textContent = data.text;
+    } catch (error) {
+      document.getElementById("consent-said").textContent = W.UI_FAILED;
+    }
+    consentButton.disabled = stale;
+  });
+}
+
+showList().then(openNewest).catch(() => { statusBox.textContent = W.UI_FAILED; });
+showTapes().catch(() => {});
+poll();

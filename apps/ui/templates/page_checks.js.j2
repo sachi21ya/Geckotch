@@ -1,0 +1,260 @@
+// the newest check, opened without a click, its two questions on top (atobarai 11/27-28)
+async function openNewest() {
+  const rows = document.getElementById("checks").children;
+  if (shownList.checks.length > 0 && rows.length > 0) {
+    rows[0].classList.add("chosen");
+    await showOne(shownList.checks[0].stamp);
+    document.getElementById("detail").scrollIntoView({ block: "start" });
+  }
+}
+
+async function showList() {
+  const data = await getJson("/api/checks");
+  shownList = data;
+  const body = document.getElementById("checks");
+  body.replaceChildren();
+  if (data.checks.length === 0) {
+    const tr = document.createElement("tr");
+    const td = cell(W.UI_NONE_YET, "muted");
+    td.colSpan = 4;
+    tr.append(td);
+    body.append(tr);
+  }
+  for (const check of data.checks) {
+    const tr = document.createElement("tr");
+    tr.className = "row";
+    tr.append(cell(check.at), cell(check.base + " → " + check.head, "mono"),
+              cell(check.changed_text, check.changed > 0 || check.failed ? "changed" : ""),
+              cell(check.replay_text, check.replay_diverged > 0 ? "changed" : ""));
+    tr.addEventListener("click", () => {
+      for (const other of body.children) other.classList.remove("chosen");
+      tr.classList.add("chosen");
+      showOne(check.stamp);
+    });
+    body.append(tr);
+  }
+  document.getElementById("unreadable").textContent = data.unreadable ? data.unreadable_text : "";
+}
+
+function shortRun(run) {
+  // a test's name after its file, cut short: the full name is on hover
+  const name = run.includes("::") ? run.slice(run.lastIndexOf("::") + 2) : run;
+  return name.length > 18 ? name.slice(0, 17) + "…" : name;
+}
+
+function valueRow(v, last) {
+  const tr = document.createElement("tr");
+  const run = cell(shortRun(v.run), "mono run");
+  run.title = v.run;
+  tr.append(run, cell(v.key, "mono key"),
+            cell(v.before_missing ? W.UI_MISSING : v.before, "mono"),
+            cell(v.after_missing ? W.UI_MISSING : v.after, "mono"),
+            // in how many of the reruns it showed again (ADR-0119); empty with none
+            cell(v.reruns ? v.seen + "/" + v.reruns : "", "mono"),
+            cell(v.answer_text, v.answer), cell(last));
+  if (FEEDBACK) {
+    const td = document.createElement("td");
+    td.append(choices(MARKS.map(([m, w]) => [m, W[w]]), given.marks[v.id],
+                      (m) => { given.marks[v.id] = m; }));
+    tr.append(td);
+  }
+  return tr;
+}
+
+async function showOne(stamp) {
+  const data = await getJson("/api/checks/" + encodeURIComponent(stamp));
+  document.getElementById("detail").hidden = false;
+  document.getElementById("detail-heading").textContent =
+    fill(W.UI_DETAIL_LINE, { heading: W.UI_DETAIL_HEADING, found: data.found_text ?? "",
+                            at: data.at, base: data.base, head: data.head });
+  // a check made with the tests (ADR-0121): its report, and none of the twin's tables
+  const observed = data.kind === "observe";
+  const twinOnly = [document.getElementById("values").closest("table"), document.getElementById("fb"),
+                    document.getElementById("notes"), document.getElementById("uncounted")];
+  for (const one of twinOnly.filter(Boolean)) one.hidden = observed;
+  // each warning in one line, as text only (ADR-0119); none for a check made with the tests
+  document.getElementById("summaries").replaceChildren(...(observed ? [] : data.summaries || []).map((text) => {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div;
+  }));
+  const report = document.getElementById("report");
+  if (report) {
+    report.hidden = !observed;
+    report.textContent = observed ? data.report : "";
+  }
+  if (observed) {
+    document.getElementById("unreached").hidden = true;
+    shown = null;
+    return;
+  }
+  // no run passed the changed code: 0 does not mean unchanged (rc12)
+  const unreached = document.getElementById("unreached");
+  unreached.textContent = data.unreached_text || "";
+  unreached.hidden = !data.unreached_text;
+  const body = document.getElementById("values");
+  body.replaceChildren();
+  const counted = data.values.filter((v) => v.counted);
+  const uncounted = data.values.filter((v) => !v.counted);
+  if (counted.length === 0) {
+    const tr = document.createElement("tr");
+    const td = cell(W.UI_NO_VALUES, "muted");
+    td.colSpan = 7;
+    tr.append(td);
+    body.append(tr);
+  }
+  const notes = document.getElementById("notes");
+  notes.replaceChildren(...(data.notes || []).map((text) => {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div;
+  }));
+  shown = stamp;
+  if (FEEDBACK) {
+    given = await getJson("/api/feedback/" + encodeURIComponent(stamp));
+    document.getElementById("fb-said").textContent = "";
+  }
+  for (const v of counted) body.append(valueRow(v, v.reason_text));
+  // what the list does not count, folded, each with why (PM 11/27)
+  const fold = document.getElementById("uncounted");
+  const below = document.getElementById("uncounted-values");
+  below.replaceChildren(...uncounted.map((v) => valueRow(v, v.why)));
+  document.getElementById("uncounted-heading").textContent =
+    fill(W.UI_UNCOUNTED_LINE, { heading: W.UI_UNCOUNTED_HEADING, count: uncounted.length });
+  fold.hidden = uncounted.length === 0;
+  // nothing counted but something explained: shown open, so the person sees their change (rc11)
+  fold.open = counted.length === 0 && uncounted.length > 0;
+  if (FEEDBACK) {
+    const useful = document.getElementById("useful");
+    useful.replaceChildren(choices([1, 2, 3, 4, 5].map((n) => [n, String(n)]), given.useful,
+                                   (n) => { given.useful = n; }));
+    // what counts (the strategy role, PM 11/27): a change not known of, and what was done
+    const acted = [["fixed", W.UI_FB_ACTED_FIXED], ["checked", W.UI_FB_ACTED_CHECKED],
+                   ["left", W.UI_FB_ACTED_LEFT], ["none", W.UI_FB_ACTED_NONE]];
+    document.getElementById("acted").replaceChildren(
+      choices(acted, given.acted, (a) => { given.acted = a; }));
+    document.getElementById("next-check").value = given.next_check || "";
+    // what was kept, in words too: a page read as text sees no colours or field contents
+    const said = [];
+    for (const [value, label] of acted) if (given.acted === value) said.push(label);
+    if (given.useful) said.push(W.UI_FB_KEPT_USEFUL + given.useful);
+    if (given.next_check) said.push(W.UI_FB_KEPT_NEXT + given.next_check);
+    if (given.remark) said.push(W.UI_FB_KEPT_REMARK);
+    document.getElementById("fb-kept").textContent = given.updated_at
+      ? W.UI_FB_KEPT + given.updated_at
+        + (said.length ? fill(W.UI_FB_KEPT_SAID, { said: said.join(W.UI_FB_KEPT_SEP) }) : "")
+      : "";
+    document.getElementById("remark").value = given.remark || "";
+  }
+}
+
+if (FEEDBACK) {
+  document.getElementById("fb-save").addEventListener("click", async () => {
+    if (shown === null) return;
+    given.remark = document.getElementById("remark").value;
+    given.next_check = document.getElementById("next-check").value;
+    try {
+      // only what the person gives: updated_at (from GET) is the server's, and a save with it
+      // was refused (rc8b-rc10, every tester's FB lost)
+      const sent = { marks: given.marks || {}, useful: given.useful ?? null,
+                     remark: given.remark || "", acted: given.acted ?? null,
+                     next_check: given.next_check || "" };
+      const [, data] = await send("/api/feedback/" + encodeURIComponent(shown), sent);
+      document.getElementById("fb-said").textContent = data.text;
+    } catch (error) {
+      document.getElementById("fb-said").textContent = W.UI_FAILED;
+    }
+  });
+  // First what would be written, exactly; the zip only after the person has seen it.
+  document.getElementById("export").addEventListener("click", async () => {
+    const said = document.getElementById("export-said");
+    const preview = document.getElementById("preview");
+    try {
+      const data = await getJson("/api/feedback-preview");
+      const names = Object.keys(data.files);
+      said.textContent = names.length ? "" : W.UI_FB_NOTHING;
+      preview.hidden = names.length === 0;
+      // in sight even when the page was scrolled down (atobarai 11/27: it opened above)
+      (preview.hidden ? document.getElementById("export-said") : preview)
+        .scrollIntoView({ block: "start" });
+      const box = document.getElementById("preview-files");
+      box.replaceChildren();
+      for (const name of names) {
+        const title = document.createElement("div");
+        title.className = "mono";
+        title.textContent = name;
+        const body = document.createElement("pre");
+        body.className = "file";
+        body.textContent = data.files[name];  // text only, never markup
+        box.append(title, body);
+      }
+    } catch (error) {
+      said.textContent = W.UI_FAILED;
+    }
+  });
+  document.getElementById("export-go").addEventListener("click", async () => {
+    try {
+      const [, data] = await send("/api/feedback-export", {});
+      const said = document.getElementById("export-said");
+      said.textContent = data.text;  // where the zip is (atobarai 11/27: not seen)
+      said.classList.add("changed");
+      document.getElementById("preview").hidden = true;
+      said.scrollIntoView({ block: "center" });
+    } catch (error) {
+      document.getElementById("export-said").textContent = W.UI_FAILED;
+    }
+  });
+}
+
+async function poll(round = looks) {
+  if (stale || lost || round !== looks) return;
+  try {
+    const response = await fetch("/api/status", {
+      cache: "no-store", headers: { "X-NightPlay-Token": TOKEN },
+    });
+    if (!response.ok) throw new Error(String(response.status));
+    const data = await response.json();
+    if (stale) return;
+    if (data.page === false) {  // another nightplay ui on the same port: read the page anew
+      renew();
+      return;
+    }
+    checking = data.running;
+    setGodotButtons(data.running || recording);
+    if (recordButton) recordButton.disabled = data.running || recording;
+    // the page's own words: how long it runs, then done or why it stopped (PM 11/27)
+    if (data.running || wasRunning) statusBox.textContent = data.text;
+    if (wasRunning && !data.running) {
+      await showList();
+      await openNewest();
+    }
+    wasRunning = data.running;
+  } catch (error) {
+    loseContact();  // tries again by itself (rc13)
+    return;
+  }
+  setTimeout(() => poll(round), wasRunning ? 2000 : 5000);
+}
+
+// the check (with the tests made, ADR-0121), the old way (twin), and making the tests
+for (const [id, path, body] of [["check", "/api/check", "{}"],
+                                ["check-twin", "/api/check", '{"way": "twin"}'],
+                                ["make", "/api/make", "{}"]]) {
+  const pressed = document.getElementById(id);
+  if (!pressed) continue;
+  pressed.addEventListener("click", async () => {
+    setGodotButtons(true);
+    try {
+      const response = await fetch(path, {
+        method: "POST", headers: { "X-NightPlay-Token": TOKEN, "Content-Type": "application/json" },
+        body,
+      });
+      const data = await response.json();
+      statusBox.textContent = data.text;
+      wasRunning = response.ok;
+      if (!response.ok) setGodotButtons(stale);
+    } catch (error) {
+      statusBox.textContent = W.UI_FAILED;
+    }
+  });
+}

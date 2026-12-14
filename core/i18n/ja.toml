@@ -1,0 +1,1354 @@
+# User-facing Japanese messages. Keys are listed in core/i18n/keys.py.
+# Placeholders are {name} only; values are formatted before they are passed in.
+
+[definition]
+summary = "{source} に {count} 件の誤りがあります。"
+summary_files = "{files} 個のファイルに、合わせて {count} 件の誤りがあります。"
+
+[yaml]
+syntax = "YAML の書き方に誤りがあります。（詳細: {detail}）"
+empty = "ファイルが空です。"
+multiple_documents = "1つのファイルに書ける定義は1つだけです。「---」の後に2つ目の定義があります。"
+anchor = "アンカーとエイリアス（& と *）は使えません。同じ内容をもう一度書いてください。"
+tag = "タグ「{tag}」は使えません。"
+key_not_string = "キーは文字列で書いてください。"
+duplicate_key = "「{key}」が2回書かれています（最初は {first_line} 行目）。"
+root_not_mapping = "ファイルの一番外側は「キー: 値」の形で書いてください。"
+
+[schema]
+missing = "schema がありません。先頭に「schema: {example}」と書いてください。"
+invalid = "schema の書き方が違います。例: {example}"
+unknown_kind = "「{kind}」という種類の定義はありません。使える種類: {kinds}"
+wrong_kind = "このファイルは{actual}の定義です。ここで読めるのは{expected}の定義です。"
+too_new = "{schema} は、この NightPlay より新しい版です（対応しているのは @{current} まで）。NightPlay を更新してください。"
+no_migration = "{schema} から現在の版（@{current}）へ自動移行できません。"
+
+[schema.kind]
+test = "テスト"
+interrupt = "割り込み"
+project = "プロジェクト設定"
+scenario = "シナリオ"
+
+[field]
+missing = "「{field}」がありません。"
+unknown = "「{field}」は使えない項目です。"
+unknown_suggest = "「{field}」は使えない項目です。もしかして: {suggestion}"
+unknown_place = "「{field}」はここには書けない。{place} の下に書く。"
+place_join = " の "
+unknown_top = "「{field}」はここには書けない。いちばん外側（字下げなし）に書く。"
+
+[value]
+not_allowed = "「{value}」は使えません。使える値: {expected}"
+invalid = "値が正しくありません。（詳細: {detail}）"
+
+[type]
+string = "文字列で書いてください。"
+integer = "整数で書いてください。"
+number = "数値で書いてください。"
+bool = "true か false で書いてください。"
+list = "リスト（「- 」で始まる行か [ ] ）で書いてください。"
+mapping = "「キー: 値」の形で書いてください。"
+scalar = "数値・文字列・true/false・null のどれかで書いてください。"
+
+[number]
+greater_than = "{limit} より大きい値にしてください。"
+greater_equal = "{limit} 以上の値にしてください。"
+finite = "有限の数値で書いてください。"
+
+[list]
+too_short = "{min} 個以上書いてください。"
+
+[string]
+empty = "空にはできません。"
+
+[identifier]
+invalid = "「{value}」は ID に使えません。英数字・「_」・「-」の64文字以内で、英数字から始めてください。"
+
+[state_path]
+invalid = "「{value}」は状態のパスに使えません。「user.currency.gem」のように、英数字・「_」・「-」を「.」でつないでください。"
+
+[command]
+invalid = "「{value}」はコマンド名に使えません。「user.grant_currency」のように、英字で始まる名前を「.」でつないでください。"
+
+[regex]
+invalid = "正規表現「{pattern}」に誤りがあります。（詳細: {detail}）"
+
+[ui_path]
+invalid = "UI パス「{path}」の {column} 文字目: {reason}"
+
+[ui_path.reason]
+empty = "UI パスが空です。"
+empty_segment = "「/」の前後に名前がありません。"
+unclosed_bracket = "「[」が閉じていません。"
+unexpected_bracket = "対応する「[」のない「]」があります。"
+predicate_format = "「[キー=値]」の形で書いてください。"
+predicate_key = "属性の名前は英字か「_」で始め、英数字と「_」で書いてください。"
+after_predicate = "「]」の後には「[」か「/」しか書けません。"
+
+[target]
+empty = "ui・text・image のどれか1つ以上を書いてください。"
+
+[expect]
+empty = "screen・ui・text・state のどれか1つ以上を書いてください。"
+
+[scenario]
+until_empty = "until には screen・state・expr のどれか1つ以上を書いてください。決まった長さだけ待つ書き方はできません。"
+until_missing = "このステップには until が要ります。until を省けるのは、入力がなく do だけをするステップです。"
+input_beyond_limit = "入力のフレーム {frame} が、このステップの上限 max_frames（{max_frames}）を超えています。"
+
+[step]
+field_required = "action が {action} のときは「{field}」が必要です。"
+field_not_allowed = "action が {action} のときは「{field}」を書けません。"
+duplicate_id = "ステップ ID「{value}」が重複しています（最初は {first} 番目）。"
+
+[state]
+value_required = "op が {op} のときは value が必要です。"
+value_not_allowed = "op が exists のときは value を書けません。"
+value_not_number = "op が {op} のときは value に数値を書いてください。"
+
+[assert]
+exactly_one = "1つの assert には state か log のどちらか1つだけを書いてください。"
+
+[timeouts]
+step_exceeds_total = "step_s（{step_s} 秒）が total_s（{total_s} 秒）を超えています。"
+
+[interrupts]
+duplicate = "割り込み「{value}」が重複しています。"
+
+[verify.category]
+product_bug = "製品バグ"
+test_broken = "テスト破損"
+environment = "環境"
+flaky = "フレーキー"
+needs_review = "要確認"
+
+[verify.confidence]
+high = "高"
+medium = "中"
+low = "低"
+
+[verify.phase]
+launch = "起動"
+fixture = "フィクスチャ"
+steps = "ステップ"
+
+[verify.where]
+step = "ステップ {step}"
+finish = "終了処理"
+
+[verify.value]
+none = "（値なし）"
+
+[verify.text]
+separator = "、"
+quoted = "「{text}」"
+
+[verify.op]
+equals = "{value} と等しい"
+not_equals = "{value} と等しくない"
+increased_by = "{value} 増える"
+decreased_by = "{value} 減る"
+gt = "{value} より大きい"
+gte = "{value} 以上"
+lt = "{value} より小さい"
+lte = "{value} 以下"
+exists = "存在する"
+
+[verify.assert]
+state_failed = "asserts の {index} 番目：{path} は「{condition}」はずでしたが、実際は {actual} でした（フィクスチャの後は {baseline}）。"
+log_failed = "asserts の {index} 番目：{level} 以上のログが {count} 件ありました（上限は {max} 件）。最初の1件：{first}"
+
+[verify.reason]
+crash = "アプリがクラッシュしました（{where}）。"
+uncaught = "未処理の例外が記録されました（{where}）：{message}"
+environment = "テスト環境の問題で止まりました（{phase}）：{detail}"
+probe_not_ready = "ゲーム内の Probe が、起動の後に応答しませんでした。SDK の組み込みと接続を確かめてください。"
+probe_version = "ゲーム内の Probe のプロトコルの版（v{version}）に対応していません。"
+fixture_failed = "フィクスチャの {index} 番目（{command}）が失敗しました：{detail}"
+target_ambiguous = "ステップ {step}（{intent}）の対象に当てはまる要素が {count} 個あり、どれを押すか決められませんでした。"
+target_not_found_same_screen = "ステップ {step}（{intent}）の対象が見つかりませんでした。画面は想定どおり {screen} です。"
+target_not_found_other_screen = "ステップ {step}（{intent}）の対象が見つかりませんでした。画面が想定の {expected} ではなく {screen} です。"
+target_not_found = "ステップ {step}（{intent}）の対象が見つかりませんでした（画面：{screen}）。"
+target_blocked = "ステップ {step}（{intent}）の対象が「{blocker}」に覆われていて押せませんでした。"
+interrupt_not_allowed = "ステップ {step}（{intent}）で、このテストでは許可されていない割り込み「{interrupt}」が出ました。"
+interrupt_not_dismissed = "ステップ {step}（{intent}）で、割り込み「{interrupt}」を閉じられませんでした。"
+too_many_interrupts = "ステップ {step}（{intent}）で、割り込みが続けて {count} 回出ました。"
+total_timeout = "テスト全体の制限時間（total_s）を、ステップ {step}（{intent}）で使い切りました。"
+expect_state = "ステップ {step}（{intent}）の後、状態値の条件が成り立ちませんでした。"
+expect_unchanged = "ステップ {step}（{intent}）で対象を押しても画面が {screen} のまま変わらず、期待した {expected} になりませんでした。"
+expect_moved_unknown = "ステップ {step}（{intent}）の後、テストのどこにも出てこない画面 {screen} に移りました（期待：{expected}）。"
+expect_moved_known = "ステップ {step}（{intent}）の後、別の画面 {screen} に移りました（期待：{expected}）。"
+expect_lower_strategy = "ステップ {step}（{intent}）の対象は下位の探し方（{strategy}）でしか見つからず、期待した {expected} になりませんでした。押した要素が違う可能性があります。"
+expect_not_met = "ステップ {step}（{intent}）の後、期待した {expected} になりませんでした（画面：{screen}）。"
+both_hypotheses = "仕様の変更か不具合のどちらかです。前回の成功時の画面と比べて判断してください。"
+flaky = "{attempt} 回目の実行で通りました。最初の失敗：{first}"
+different_failures = "再試行で違う失敗になりました。1 回目：{first} {attempt} 回目：{second}"
+unconfirmed = "再試行が環境の問題で終わり、同じ失敗が起きるかを確かめられませんでした。"
+environment_retried = "環境の問題のため {count} 回再試行し、通りました。"
+watcher = "{watcher}の見張りが「{name}」を見つけました（{where}）：{detail}"
+more_findings = "ほかに {count} 件あります。証拠のファイルを見てください。"
+scenario_timeout = "シナリオ全体の制限時間（total_s）を、{step} で使い切りました。ゲームは応答していたので、遅いだけかもしれません。"
+
+[verify.watch]
+where = "場面 {scene}、{frame} フレーム目、{step}"
+error = "エラー"
+missing = "欠落"
+stall = "進行不能"
+invariant = "不変条件"
+screen = "画面"
+crash = "異常終了"
+
+[verify.suggest]
+allow_interrupt = "割り込み「{interrupt}」を、このテストの interrupts か nightplay.yaml の interrupts.always に追加しますか。"
+define_interrupt = "「{blocker}」を閉じる割り込みの定義を作り、許可リストに追加しますか。"
+fix_target = "ステップ {step} の target の探し方を見直してください。"
+fix_fixture = "フィクスチャのコマンドと引数を、ゲームが公開しているコマンドの一覧（command.list）と見比べてください。"
+heal = "ステップ {step} の target.ui を「{suggested}」に直しますか（今回は {used} で見つかりました）。"
+invariant = "不変条件「{name}」が崩れたフレームの状態を、証拠のフォルダで確かめてください。直すのはゲームのコードで、rules.gd ではありません。"
+stall = "「{name}」で止まりました。証拠のログの最後と、止まったときの場面を確かめてください。"
+screen = "画面「{name}」が暗すぎるか一様すぎます。証拠の画像を確かめてください。"
+
+[cli]
+help = "NightPlay：Unity 製モバイルゲーム向けの AI リグレッションテストツール"
+
+[cli.run]
+help = "テストを実行し、HTML レポートを作ります。"
+project = "テストを置いたプロジェクトのフォルダ（nightplay.yaml、interrupts/、tests/ がある場所）"
+web = "Web 版のゲームの URL（Phase 0）"
+test = "このテスト ID だけを実行する。何度でも指定できる"
+tag = "このタグのどれかを持つテストだけを実行する。何度でも指定できる"
+param = "起動のときにゲームへ渡す値（キー=値）。何度でも指定できる"
+out = "実行結果を置くフォルダ。既定は <プロジェクト>/.nightplay/runs"
+headed = "ブラウザの画面を表示して実行する"
+
+[cli.message]
+starting = "{count} 本のテストを実行します（対象：{target}）。"
+progress = "[{index}/{total}] {test} … {result}（{seconds} 秒）"
+passed = "合格"
+retried = "合格（環境のため再試行あり）"
+flaky = "フレーキー"
+failed = "{category}"
+failed_confidence = "{category}（確信度：{confidence}）"
+summary = "合格 {passed} 本、フレーキー {flaky} 本、失敗 {failed} 本（全 {total} 本）"
+report = "レポート：{path}"
+no_tests = "条件に合うテストがありません。"
+unknown_test = "テスト ID「{test}」は見つかりません。"
+bad_param = "--param は「キー=値」の形で指定してください：{value}"
+browser_failed = "ブラウザを起動できませんでした。Claude の外のターミナルで「uv run playwright install chromium」を実行してください。（詳細：{detail}）"
+
+[selftest]
+help = "検証用ゲームで NightPlay 自身を試し、誤報と仕込みバグの検出を測ります（Phase 0 の受け入れ判定）。"
+
+[selftest.option]
+project = "検証用ゲームの NightPlay プロジェクト（selftest.yaml がある場所）"
+web = "検証用ゲームの URL。省略するとプロジェクトの隣の index.html"
+repeat = "バグなしの実行を繰り返す回数（受け入れ判定は 20）"
+
+[selftest.message]
+starting = "バグなしで {repeat} 回、仕込みバグ {bugs} 種で各 1 回、テスト {tests} 本を実行します。"
+clean_run = "[バグなし {number}/{total}] seed={seed} ポップアップ：{popups} … {passed}/{count} 本合格（{seconds} 秒）"
+popups_default = "既定"
+popups_forced = "すぐ出す"
+bug_detected = "[バグあり {bug}] … 検出（{tests}）"
+bug_missed = "[バグあり {bug}] … 見逃し"
+totals = "誤報 {false_alarms} 件（{false_alarm_rate}%）、不安定 {unstable} 件、検出 {detected}/{bugs} 種（{detection_rate}%）"
+false_alarm = "誤報：{run} の {test}（{result}）"
+unstable = "不安定：{run} の {test}（{result}）"
+missed = "見逃し：{bug}（期待したテスト：{tests}）"
+accepted = "受け入れ基準を満たしました。"
+rejected = "受け入れ基準を満たしていません。"
+result = "結果：{path}"
+unknown_test = "selftest.yaml にあるテスト「{test}」が、テスト一式にありません。"
+
+[suite]
+unknown_interrupt = "割り込み「{value}」の定義が見つかりません。割り込みの定義ファイルを足すか、名前を確かめてください。"
+duplicate_test = "テスト ID「{value}」は {other} でも使われています。"
+duplicate_interrupt = "割り込み ID「{value}」は {other} でも使われています。"
+
+[secret]
+value = "秘密情報のような値があります（{kind}: {preview}…）。秘密情報は YAML に書かず、環境変数か OS の資格情報ストアに置いてください。"
+key = "「{key}」という名前の項目には秘密情報を書けません。環境変数か OS の資格情報ストアに置いてください。"
+
+[secret.kind]
+api_key = "API キー"
+github_token = "GitHub のトークン"
+aws_key = "AWS のアクセスキー"
+slack_token = "Slack のトークン"
+private_key = "秘密鍵"
+random_string = "長いランダムな文字列"
+
+[verify]
+help = "Godot のゲームで、決めた道（シナリオ）を通り、見張りで壊れていないかを確かめます。"
+
+[observe]
+help = "期待値を書かない AI のテスト（observe で値を出す）の、ブランチの実行を土台の実行と比べる（ADR-0059）。結果は JSON で出す"
+
+[observe.option]
+base = "土台の実行の出力（最後の行が NP_EXIT <終了コード>）。3 回分を渡す"
+branch = "ブランチの実行の出力。全部で見つけたときだけ「見つけた」"
+repo = "差分を読むリポジトリ（数だけ・文字だけの変更を見分ける）"
+refs = "差分を読む土台とブランチの参照"
+tests_only = "値を見ず、テストの通った・落ちただけで比べる（assert する AI のテストを同じ決まりで数える）"
+triage_dir = "見つけたときに仕分け（ADR-0061）の依頼の文を書き、そこにある答えを読むフォルダ"
+triage_template = "仕分けの依頼の文のひな形"
+tests_dir = "値を出したテストのフォルダ（ai_tests）。仕分けの依頼の文に入れる"
+unsteady_list = "そのゲームの、これまでの土台の回で一度でも揺れたキーの一覧（1 行 1 キー、observe-unsteady で作る）。土台の 3 回で揺れたキーと同じに、名前ごと外す"
+
+[observe_unsteady]
+help = "ゲームの揺れるキーの一覧に、土台の回で揺れたキーを足す。数だけを出す"
+
+[observe_unsteady.option]
+list = "ゲームの揺れるキーの一覧のファイル（無ければ作る）"
+
+[observe_unsteady.message]
+done = "土台の {runs} 回で揺れたキー {wavering}（新しく足した {added}）。一覧は全部で {total}"
+
+[observe.triage]
+not_text = "（テキストでないファイル。中身は省いた）"
+gone = "(出ない)"
+none = "(なし)"
+more = "- ほか {count} 個"
+cut = "（長いので {limit} 字で切った）"
+
+[verify.option]
+project = "ゲームのリポジトリのフォルダ（nightplay/ がある場所）"
+render = "画面を描画して実行する（画面の見張りが動く）。既定は描画なし（headless）"
+scenario = "このシナリオ ID だけを実行する。何度でも指定できる"
+scenarios_dir = "ゲームの nightplay/scenarios ではなく、このフォルダのシナリオを実行する（土台だけを見て書いた筋書き、ADR-0058）"
+repeat = "全シナリオを続けて何回実行するか"
+seed = "乱数の種（nightplay.yaml の godot.seed より優先）"
+
+[verify.message]
+starting = "シナリオ {count} 本を実行します（{game}、{mode}）。"
+mode_headless = "描画なし"
+mode_render = "描画あり"
+repeat_line = "[{index}/{total}] 合格 {passed} 本、不合格 {failed} 本（{seconds} 秒）"
+detail = "  {scenario}：{reason}"
+evidence = "  証拠：{path}"
+more = "  ほかに {count} 本の不合格があります。レポートを見てください。"
+unknown_scenario = "シナリオ ID「{scenario}」は見つかりません。"
+no_scenarios = "{path} の scenarios/ にシナリオがありません。"
+no_glue = "{path} がありません。ゲームのリポジトリに nightplay/nightplay.yaml を置いてください。"
+no_godot_section = "{path} に godot: の節がありません（ADR-0015）。"
+no_executable = "Godot の実行ファイルが決まっていません。nightplay.yaml の godot.executable か、環境変数 {env} で指定してください。"
+executable_missing = "Godot の実行ファイル {path} が見つかりません（nightplay.yaml の godot.executable か、環境変数 {env}）。"
+
+[godot]
+help = "Godot のゲームにアドオンを入れる・書き出しを確かめる"
+
+[godot.install]
+help = "NightPlay のアドオンをゲームに写し、export_presets.cfg の除外に足します（project.godot には触れません）。比べるだけなら要りません（twin が作業コピーごとに写します）。"
+
+[godot.check]
+help = "リリース版を書き出し、アドオンが入っていないことと、起動してエラーが出ないことを確かめます。"
+
+[godot.option]
+project = "ゲームのリポジトリのフォルダ（nightplay/ がある場所）か、project.godot のあるフォルダ"
+preset = "書き出しのプリセットの名前"
+
+[godot.message]
+no_project = "{path} に project.godot がありません。"
+installed = "アドオンのファイル {count} 個を {path} に写しました。"
+install_unchanged = "  設定はすでに登録済みでした。"
+addon_stale = "{path} のアドオン（addons/nightplay）が、動かしている NightPlay の版と違います（違うファイル：{files}）。古い版は NightPlay が渡す設定を読まないので、このままでは動かせません。`nightplay godot install --project {path}` で入れ直してください。"
+export_failed = "書き出しに失敗しました：{detail}"
+marker = "  書き出した {file} に addons/nightplay の文字列があります。"
+error = "  起動時のエラー：{line}"
+port = "  書き出した版が --np-port の受け口を開きました。"
+ok = "合格：リリース版にアドオンは入っていません（{path}）。"
+ng = "不合格：リリース版にアドオンの名残があります（{path}）。"
+
+[checkpoint]
+help = "ゲームのある瞬間の状態に名前を付けて保存します（nightplay/checkpoints/<名前>）。"
+
+[checkpoint.option]
+name = "チェックポイントの名前"
+at = "ゲーム側のチェックポイントの ID（checkpoint.jump コマンドで飛ぶ）"
+scenario = "このシナリオを通った後の状態を保存する"
+step = "--scenario のこのステップまで通る（既定は最後のステップ）"
+frames = "保存する前に進めるフレーム数（既定 0）"
+
+[checkpoint.message]
+need_source = "--at か --scenario のどちらか一方を指定してください。"
+failed = "チェックポイントを保存できませんでした：{detail}"
+saved = "チェックポイント「{name}」を保存しました（場面 {scene}、状態 {count} 項目）：{path}"
+unknown_step = "シナリオ {scenario} にステップ「{step}」はありません。"
+scenario_failed = "シナリオ {scenario} が途中で止まったので保存しませんでした：{detail}"
+
+[jump]
+help = "保存したチェックポイントからゲームを始めます。既定では画面を描画し、着いたらそのまま遊べるようにします。"
+
+[jump.option]
+check = "着いた状態を確かめるだけで、遊ばずに閉じる"
+repeat = "何回続けて確かめるか（--check と一緒に使う）"
+headless = "画面を描画しない"
+
+[jump.message]
+no_checkpoint = "チェックポイント「{name}」がありません（{path}）。先に nightplay checkpoint で保存してください。"
+bad_meta = "{path} を読めません：{detail}"
+other_commit = "注意：このチェックポイントはゲームのコミット {saved} で保存しました。今は {now} です。"
+failed = "チェックポイントから始められませんでした：{detail}"
+arrived = "[{index}/{total}] {seconds} 秒で {scene} に着きました。状態は {all} 項目中 {count} 項目が一致しました。"
+diff = "  違い：{path} 保存時 {saved} → 今 {now}"
+summary = "{total} 回中 {matched} 回、状態がすべて一致しました（最も遅い回 {seconds} 秒）。"
+play_on = "ゲームはそのまま動いています。遊び終わったら窓を閉じてください。"
+
+[mcp]
+instructions = "Godot のゲームが壊れていないかを確かめる NightPlay の道具です。ゲームのコードを変えたら verify を呼び、不合格なら直してから終えてください。結果は20行以内で、証拠のフォルダの場所を含みます。"
+
+[mcp.tool]
+verify = "ゲームのシナリオ（nightplay/scenarios）を通し、エラー・欠落・進行不能・不変条件・画面の見張りで確かめる。project はゲームのリポジトリ（nightplay/ がある場所）。省くと環境変数 NIGHTPLAY_PROJECT。scenario で ID を絞れる。render=true で画面も見る。30〜60秒かかる。"
+checkpoint = "ゲームのある瞬間を name で保存する。at にゲームのチェックポイント ID、または scenario（と step）のどちらかを指定する。frames で保存前に進めるフレーム数。"
+explore = "開始の状態から操作をでたらめに変えて runs 回まで回し、壊れたら最小の手順に縮めて nightplay/repro に書く。数分かかる。"
+replay = "explore が書いた再現の手順のファイルを repeat 回再生し、同じように壊れるかを返す。"
+classify = "見つけたもの（observation の文章か、repro のファイル）を、バグ・仕様の抜け・意図どおりに分け、ゲームの文書からの引用を根拠に返す。仕様の抜けは決めずに、人への質問として返す。"
+answer = "仕様の抜けへの人の答えを nightplay/decisions.md に足す。classify は次からそれも材料にする。"
+jump = "保存したチェックポイント name から始める。既定は窓を開いて、人がそのまま遊べるようにする。check=true は状態が保存時と一致するかを確かめるだけ。"
+
+[mcp.result]
+passed = "合格"
+failed = "不合格（終了コード {code}）"
+definition = "定義かプロジェクトの誤り（終了コード {code}）"
+environment = "環境の問題（終了コード {code}）"
+no_project = "project を指定するか、環境変数 {env} にゲームのリポジトリの場所を入れてください。"
+
+[explore]
+start_source = "explore の開始の状態には checkpoint か at のどちらか一方を書いてください。"
+vary_seed_needs_at = "vary_seed は at（ゲーム側のチェックポイント）と一緒にしか使えません。"
+move_frames = "min_move_frames が max_move_frames より大きくなっています。"
+
+[explore.cli]
+help = "開始の状態から操作をでたらめに変えて大量に回し、壊れたら最小の再現手順に縮めます。"
+runs = "最大で何回回すか"
+seed = "でたらめの元になる種（同じ種なら同じ回し方になる）"
+parallel = "同時に動かすゲームの数（既定は nightplay.yaml の explore.parallel）"
+keep_going = "見つかっても止めずに、決めた回数まで回す（誤報の確認用）"
+
+[explore.message]
+starting = "explore：最大 {runs} 回、同時に {parallel} 本（開始：{starts}）"
+all_environment = "{runs} 回とも、ゲームを起動できませんでした（{detail}）。"
+nothing = "{runs} 回回して、何も見つかりませんでした（起動できなかった回 {environment}）。"
+found = "{runs} 回のうち {count} 回で見つかりました。最初は {index} 回目：{detail}"
+shrunk = "縮めました：{before} 手 → {after} 手（縮めるのに {runs} 回）"
+repro = "再現の手順：{path}（nightplay replay で何度でも再生できる）"
+no_actions = "押せる操作がありません。{project} の [input] に操作を足すか、{path} の godot.explore.actions に書いてください。"
+built_in_actions = "このゲームは入力の操作を 1 つも定義していないので、Godot の組み込みの操作とよく使うキーを押します（ADR-0044）：{actions}"
+no_checkpoint = "開始の状態のチェックポイント「{name}」がありません（{path}）。先に nightplay checkpoint で作ってください。"
+
+[replay]
+help = "explore が書いた再現の手順を、もう一度再生します。"
+
+[replay.option]
+file = "再現の手順のファイル（nightplay/repro/*.json）"
+repeat = "何回続けて再生するか"
+
+[replay.message]
+bad_file = "{path} を読めません：{detail}"
+missed = "[{index}/{total}] 同じようには壊れませんでした：{detail}"
+summary = "{total} 回中 {same} 回、同じように壊れました（{moves} 手、{name}）。"
+
+[classify]
+help = "見つけたものを、バグ・仕様の抜け・意図どおりに分けます（根拠はゲームの文書からの引用）。"
+
+[classify.option]
+observation = "見たことを文章で渡す"
+repro = "explore が書いた再現の手順のファイル"
+cases = "正解つきの事例集（YAML）で分け方を評価する"
+
+[classify.label]
+bug = "バグ"
+spec_gap = "仕様の抜け"
+intended = "意図どおり"
+needs_review = "要確認"
+
+[classify.message]
+result = "{label}：{reason}"
+quote = "  根拠（{source}）：{text}"
+question = "  人への質問：{question}（答えは nightplay answer で残す）"
+problem = "  要確認の理由：{problem}"
+need_input = "--observation、--repro、--cases のどれかを指定してください。"
+no_settings = "{path} に godot.classify の節がありません。"
+case_wrong = "  × {case}：正解 {expected}、答え {got}"
+cases_summary = "{total} 件中 {right} 件を正しく分けました（仕様の抜けを自分で決めた件：{decided}）。表：{path}"
+decisions_head = "# NightPlay への答え（仕様の判断。classify が材料にする）"
+answer_saved = "答えを {path} に足しました。次の classify から材料になります。"
+results_title = "# classify {stamp}（{model}）"
+results_head = "| 事例 | 正解 | 答え | 合否 | 根拠 | 質問・問題 |"
+
+[answer]
+help = "仕様の抜けへの人の答えを nightplay/decisions.md に足します。"
+
+[answer.option]
+question = "classify が返した質問"
+answer = "人の答え"
+
+[eval]
+help = "評価セットの各ブランチ（バグ入り）と土台で verify と explore を回し、見つけたかを表にします。"
+
+[eval.option]
+set = "評価セットのファイル（既定は eval/set.yaml）"
+branch = "このブランチだけを測る（何度でも指定できる）"
+runs = "explore の回数（ブランチごと。既定は評価セットの runs）"
+parallel = "explore で同時に動かすゲームの数"
+jobs = "同時に測るブランチの数（既定は評価セットの jobs、なければ 1）。結果は変わらず、かかる時間だけが変わる"
+
+[eval.message]
+title = "# NightPlay の評価 {stamp}"
+meta_nightplay = "- NightPlay：{commit}"
+meta_base = "- 土台（表の main）：{branch}（{commit}）"
+meta_explore = "- explore：ブランチごとに {runs} 回、計画の種 {seed}（どのブランチも同じ計画）"
+meta_previous = "- 前回：{name}"
+changes_head = "## 前回からの変化"
+no_previous = "前回の結果はありません（初回）。"
+no_change = "変化はありません。"
+change_regressed = "⚠ **退行**：{branch} を見つけられなくなった（前回：{detail}）"
+change_weaker = "⚠ **弱くなった**：{branch} を {detail} で見つけられなくなった"
+change_improved = "改善：{branch} を見つけるようになった（{detail}）"
+change_stronger = "改善：{branch} を {detail} でも見つけるようになった"
+change_new_alarm = "⚠ **main で新しく出たもの**：{detail}"
+change_alarm_gone = "main で出なくなったもの：{detail}"
+change_settings = "測り方が前回と違う：{detail}（違いの一部は、このせいかもしれない）"
+results_head = "## 結果"
+table_head = "| ブランチ | 見つけたか | 見張り | 方法 | 再現の長さ | 時間 | main での誤報 | 測ったコミット |"
+base_name = "main（{branch}）"
+regressed_name = "⚠ **{branch}**"
+found_yes = "○"
+found_no = "×"
+method_verify = "verify：{scenario}"
+method_explore = "explore：{runs} 回中 {trial} 回目"
+method_setup = "準備：開始の状態 {name} を作る途中"
+note_checkpoint_flaky = "開始の状態 {name} は1回目に失敗し、2回目に作れた（揺れ：{detail}）"
+length_moves = "{before} → {after} 手"
+length_scenario = "シナリオ"
+length_not_shrunk = "{before} 手（縮めていない）"
+seconds = "{seconds} 秒"
+alarm_none = "なし"
+alarm_count = "{count} 件（メモ）"
+alarm_same = "同じものが main の {count} 回で出る"
+expectation = "シナリオの期待"
+summary = "{total} 本中 {found} 本を見つけた。main で出たもの {alarms} 件。"
+notes_head = "## メモ"
+main_alarm_explore = "main で出たもの（ブランチでは、同じ回の同じものは数えない）：explore {watcher} {name}（{scene}）、{runs} 回中 {count} 回（{trials} 回目）"
+main_alarm_verify = "main で落ちたシナリオ（ブランチでは数えない）：{scenario}（{watcher}：{name}）"
+note_repro = "{branch}：再現 {path}"
+note_checkpoint_copied = "開始の状態 {name} をこのブランチのコードで2回とも作れなかったので、main のものを使った（{detail}）"
+note_verify_environment = "verify の {scenario} は環境の問題で測れなかった"
+note_verify_timeout = "verify の {scenario} はシナリオの制限時間を使い切った（ゲームは応答していた）。PC が忙しいだけでも起きるので、見つけたとは数えない"
+note_verify_excluded = "verify の {scenario} は main でも落ちるので数えない"
+note_explore_environment = "explore は環境の問題で測れなかった"
+note_prepare_failed = "準備できなかった：{detail}"
+starting = "評価を始めます：土台 {base}、ブランチ {count} 本、explore はブランチごとに {runs} 回。"
+progress_base = "main（{branch}）：出たもの {alarms} 件（{seconds} 秒）"
+progress_branch = "{branch}：{found}（{detail}、{seconds} 秒）"
+progress_failed = "{branch}：測れませんでした（{detail}）"
+saved = "表：{path}"
+log = "細かい記録：{path}"
+regressions = "⚠ 前回からの退行が {count} 件あります。"
+bad_set = "{path} を読めません：{detail}"
+unknown_branch = "{branch} は評価セットにありません。"
+base_failed = "土台を測れませんでした：{detail}"
+
+[twin]
+help = "土台と各ブランチを同じ計画で動かし、手書きの不変条件なしで、振る舞いの食い違いを表にします（双子実行）。"
+
+[twin.option]
+reruns = "振る舞いが変わった版の見つけの回を、確かめのあとでさらに N 回回し、値ごとに何回出たかを数える（0〜5、既定 0。数えるだけで、見つけは落とさない。ADR-0119）"
+tests = "ゲーム自身のテストも、観測しながら回す（既定：回す）"
+check = "土台を3回目も回し、土台どうしで食い違いが出ないことを確かめる（既定：確かめる）"
+explain = "差分を読み、差分が自分で言っている違い（書いた文字、数値の調整）を「バグの疑い」から外す（既定：外す）"
+confirm = "強い食い違いの出た実行をもう一度動かし、また出たものだけを数える（既定）。--no-confirm で、1回目の結果のまま数える"
+base = "比べる相手の版（git のコミット、ブランチ、HEAD~1 など）。付けると評価セットのファイルは使わず、ゲームの 2 つの版をそのまま比べる"
+head = "比べる版（既定：HEAD）。--base と使う"
+project = "ゲームのフォルダ（project.godot のある所。既定：今のフォルダ）。--base と使う"
+work = "NightPlay の作業フォルダ（既定：ゲームの外の、NightPlay 用のフォルダ）。--base と使う"
+
+[twin.message]
+title = "# NightPlay の双子実行 {stamp}"
+meta_base = "- 土台：{branch}（{commit}）。2回回し、食い違った項目は雑音として除く"
+meta_runs = "- どの版も同じ計画：開始の状態づくり、explore {runs} 回、ゲーム自身のテスト"
+self_check = "- 土台どうし（3回目の実行）：強い食い違い {strong} 件、弱い食い違い {weak} 件"
+noise = "- 雑音として除いた項目：{keys}"
+keys = "- 比べた項目：{compared} 件（土台が記録した {observed} 件のうち、雑音として外したのは {noise} 件、{ratio}%）"
+unsteady = "- 土台でも揺れるので、どのブランチでも比べなかった実行：{count} 件（{runs}）"
+reach = "- 土台の実行が通った場面：{scenes}。始めた場面から出た実行：{left}/{runs}"
+reach_scene = "{scene}（{count}/{runs} 回）"
+reach_more = "ほか {count} 場面"
+reach_stuck = "- **操作を変えても、どの実行もほとんど同じに動いた（ほかの実行と違った項目は最大 {spread} 件、始めた場面は {scene}）。** 遊びが操作の届く所まで入っていない見込み（読み込みの画面やメニューのまま）。見つけた数は当てにならない。"
+reach_findings = "- 土台の実行で見張りが見たもの（多い順。ゲームの読み込みの失敗などが、届かない理由のことがある）：{findings}"
+quick_no_config = "NightPlay の設定がありません：{path}。次の 3 行を書いてください：schema: nightplay/project@1、godot:、  project: ..（Godot の場所は環境変数 NIGHTPLAY_GODOT か、godot: の下の executable:）"
+quick_not_git = "{path} は git のリポジトリの中にありません。2 つの版を比べるには、ゲームが git で管理されている必要があります"
+quick_bad_ref = "版 {ref} が {path} のリポジトリにありません（git のコミット、ブランチ、HEAD~1 などを指定してください）"
+quick_work = "{base} と {head} を比べます。作業フォルダ：{path}（ゲームのリポジトリには何も足しません）"
+table_head = "| ブランチ | 判定 | 差分の形 | 結果の違い | うち、テストが落ちた以外 | 手書きでない見張り | いちばん強い形 | 食い違った実行 / 比べた実行 | 最初の食い違い | 時間 | 測ったコミット |"
+shape_outcome = "結果が違う"
+shape_stalled = "進まない"
+shape_drift = "ずれ"
+first = "{run}、{frame} フレーム目、{key}：{base} → {other}"
+value_missing = "（なし）"
+summary = "{total} 本中 {found} 本で、結果の違いを見つけた。"
+summary_unasserted = "うち {found} 本は、ゲームのテストが1件も落ちていない実行で見つけた。"
+summary_no_tests = "ゲームのテストの合否を使わずに（テストが落ちていない実行の食い違いか、手書きでない見張りで）見つけたのは {found} 本。"
+note_generic = "{branch}：手書きでない見張りの発見（土台のどの実行にも出ていない）：{detail}"
+note_later = "{branch}：同じテストのスクリプトの中で、先に食い違ったテストの後に食い違ったテスト {count} 件は数えていない"
+note_unpaired = "{branch}：比べられなかった実行 {count} 件（{runs}）"
+note_also = "{branch}：ほかに {shape}（{detail}）"
+note_watcher = "見張りの発見（土台では出ていないもの）：{detail}"
+note_tests_failed = "ゲームのテストで落ちたもの（土台では通る）：{count} 件（{tests}）"
+note_step_failed = "{step} を回せなかった：{detail}"
+starting = "双子実行を始めます：土台 {base}、ブランチ {count} 本、explore はどの版も {runs} 回。"
+progress_base = "土台（{branch}）：{passes} 回目が終わった（{seconds} 秒）"
+progress_branch = "{branch}：{verdict}、{shape}（食い違った実行 {differing} / {compared}、{seconds} 秒）"
+verdict_suspect = "バグの疑い"
+verdict_intended = "意図した変更らしい"
+verdict_tuning = "数値の調整らしい"
+note_boot = "土台が起動しただけで出た見張りの発見。どの版の自動の遊びも、これでは止めず、数えない（ADR-0043）：{detail}"
+note_tuned = "{branch}：数値の調整（{values}）。数だけを書き換えた変更なので、バグの疑いに数えない（ADR-0042）"
+note_hits = "{branch}：変えた関数 {total} 個のうち {passed} 個を、遊びの再生で通った（{functions}）。比べた実行と同じ道をたどった再生 {same}/{planned}（道が違った {differed}、記録が出なかった {lost}）。関数の外の変更 {outside} 行、スクリプトでない変更 {other} ファイル（ADR-0056。判定には使わない）"
+hits_item = "{name}（{file}）{runs}/{same} 回"
+hits_unknown = "{name}（{file}）分からない：{why}"
+hits_more = "ほか {count} 個"
+hits_why_lambda = "変えたのがラムダの中だけ"
+hits_why_one_line = "1 行の関数"
+hits_why_no_body = "本体がない"
+hits_why_not_found = "関数が見つからない"
+hits_why_source_invalid = "もとのファイルが構文の確かめを通らない"
+hits_why_mark_invalid = "印を入れたファイルが構文の確かめを通らない"
+hits_lines = "。変えた行 {total} 個のうち {passed} 個を、遊びの再生で通った（消しただけの塊 {deleted} 個を含む。分からない {unknown}{whys}。ADR-0057）"
+lines_why_outside = "関数の外"
+lines_why_func_line = "func の行"
+lines_why_lambda = "ラムダの中"
+lines_why_branch_head = "elif・else・match の型の行"
+lines_why_no_entry = "関数の入口に印がない"
+lines_why_mark_invalid = "行の印を入れたファイルが構文の確かめを通らない"
+change_silent = "コメントだけ"
+change_revalue = "値の置き換えだけ"
+change_structural = "構造の変更"
+summary_verdict = "「バグの疑い」は {total} 本中 {suspect} 本（ゲームのテストの合否を使わない数え方では {no_tests} 本）。「意図した変更らしい」は {intended} 本。「数値の調整らしい」は {tuning} 本。"
+note_explained = "{branch}：強い食い違いの項目のうち、差分に書いた文字のこだまで {echoed} 件、対照の双子で {controlled} 件に説明がついた。説明のつかない項目が残った実行は {open} 件"
+note_open = "{branch}：説明のつかない強い食い違い（{run}）：{keys}"
+note_control = "対照の双子：土台の {edits} を書き換えた版を {runs} 実行で動かした（{seconds} 秒）。土台との強い食い違いは {keys} 項目"
+note_control_failed = "対照の双子を動かせなかった：{detail}"
+note_change_unread = "差分を読めなかった：{detail}"
+note_unrepeated = "強い食い違いか見張りの発見の出た {asked} 実行をもう一度動かした（{seconds} 秒）。{count} 実行では同じものが出なかったので、数えない：{runs}"
+
+[check]
+help = "双子実行の測定の記録を、ベンチマーク仕様 v2 の数え方で集計して、1 つの表にします。記録は読むだけです。"
+
+[check.option]
+record = "測定の記録のフォルダ（<ゲーム>/<bugs か benign>/ に set.yaml と twin/*.json）"
+remeasured = "最初の回で実行できなかったブランチを測り直した記録のフォルダ"
+baseline = "今までのやり方がバグごとに見つけたかの記録（JSON の bugs.<ブランチ>.B）"
+cores = "記録にコアの扱いがないときに使う（p：P コアに限った、all：限らない）"
+rows = "ブランチごとの行を書き出す JSON ファイル（既にあるファイルには書かない）"
+
+[check.message]
+bad_record = "記録を読めません：{path}（{detail}）"
+no_sets = "{path} に、集合（<ゲーム>/<bugs か benign>/set.yaml）がありません。"
+bad_baseline = "今までのやり方の記録を読めません：{path}（{detail}）"
+bad_cores = "--cores は p か all です：{value}"
+rows_exists = "{path} は既にあります。上書きしません。"
+rows_written = "ブランチごとの行を書きました：{path}"
+cores_from_record = "記録の {text}"
+cores_from_option = "引数で指定"
+title = "# 確かめ：{label}"
+meta_code = "- 測ったコミット：{commits}"
+meta_cores_p = "- コア：P コアに限る（{source}）"
+meta_cores_all = "- コア：限らない（{source}）。時間は参考"
+meta_cores_unknown = "- コア：記録にない（--cores で指定する）。時間は参考"
+meta_plan = "- verification-plan.md の sha1：{sha1}（測り始め {started}）"
+meta_plan_missing = "- verification-plan.md の sha1：記録にない"
+meta_remeasured = "- 測り直し：{label}（最初の回で実行できなかった {count} 本）"
+table_head = "| 項目 | 値 | 基準 | 合否 |"
+row_ran_bugs = "実行できたバグ"
+row_ran_benign = "実行できた害のない変更"
+row_found = "見つけたバグ"
+row_intended = "「意図した変更らしい」"
+row_tuning = "「数値の調整らしい」"
+row_miss_ratio = "見逃しの比（双子実行の見逃し ÷ 今までのやり方の見逃し）"
+row_false_alarms = "害のない変更の誤報"
+row_false_reports = "報告のうち誤報の割合（変更の {bugs}% がバグと置く）"
+row_branch_time = "ブランチ 1 本を判定する時間（最長）"
+row_base_time = "土台を用意する時間（最長）"
+ran_value = "{ran}/{total}（実行できない {lost} 本、{share}%）"
+ran_again = "。測り直しを入れて {ran}/{total}"
+ran_retried = "。取り込みのやり直し {count} 回"
+ran_limit = "実行できないものが {limit}% 以下（測り直す前の本数）"
+miss_ratio_value = "{misses} ÷ {baseline} ＝ {ratio}"
+miss_ratio_unknown = "出せない（双子実行の見逃しは {misses} 本）"
+at_most = "{limit} 以下"
+time_value = "{seconds} 秒（{game}、{name}）"
+time_limit = "{seconds} 秒以下（P コアに限って判定する）"
+count = "{count} 本"
+count_names = "{count} 本（{names}）"
+pass = "合格"
+fail = "不合格"
+reference = "参考"
+note_baseline = "- 今までのやり方の見逃し {misses} 本の出どころ：{source} の、同じバグ {total} 本のうち、今までのやり方（B）が見つけていないもの。"
+note_baseline_unknown = "- 今までのやり方の記録（{source}）にないバグがあるので、見逃しの比は出せない：{names}"
+note_no_baseline = "- 今までのやり方の記録が渡されていない（--baseline）。見逃しの比は出せない。"
+not_run_none = "- 実行できなかったブランチ：なし"
+not_run_head = "- 実行できなかったブランチ（測り直す前）：{count} 本。「発見なし」には数えない。"
+not_run_group = "- {game}/{kind} の {count} 本（{names}）：{reason}"
+base_gaps = "- 土台の確かめで比べられなかった実行：{sets}"
+base_gap = "{game}/{kind} {count} 件（{runs}）"
+reason_no_result = "結果の JSON がない（{detail}）"
+reason_no_row = "結果に、このブランチの行がない"
+reason_few = "比べた実行 {compared}／予定 {planned}（{note}）"
+
+[init]
+help = "初めてのゲームに NightPlay の設定（nightplay/nightplay.yaml）を書き、比べる準備ができているかを確かめます。ゲーム自身のファイルは変えません。"
+
+[init.option]
+project = "ゲームのフォルダ（project.godot のある所。既定：今のフォルダ）"
+godot = "Godot の実行ファイル（既定：環境変数 NIGHTPLAY_GODOT か、PATH にある godot）"
+
+[init.message]
+no_project = "{path} に project.godot が無い。Godot のゲームのフォルダ（project.godot のある所）で打って"
+kept = "設定はすでにあるので、そのままにした：{path}"
+written = "設定を書いた：{path}"
+no_godot = "Godot が見つからなかった。環境変数 {env} に Godot の実行ファイルの場所を入れるか、{path} の godot: の下に executable: を書いて"
+actions = "Geckotch は、ゲームの入力の操作 {count} 個を押す：{actions}"
+built_in = "ゲームに入力の操作がないので、Geckotch は組み込みの操作とよく使うキーを押す：{actions}"
+not_git = "このゲームは git で管理されていない。2 つの版を比べるには、git のリポジトリが要る"
+one_commit = "コミットが 1 つしかない。変えた版をコミットしてから確かめて"
+next = "次は、このフォルダ（{path}）で次を打つと、1 つ前のコミットと今のコミットを比べる：{command}"
+more = "、ほか {count} 個"
+
+[geckotch]
+help = "Geckotch：人の遊びを記録用の起動で記録し、同じ版で再生して確かめます。"
+
+[geckotch.record]
+help = "ゲームを記録用に起動します。遊び終えたら窓を閉じると、テープ（nightplay/tapes/*.jsonl）が残ります。"
+
+[geckotch.replay]
+help = "テープを同じ版で再生し、指紋が記録と最後まで一致するかを確かめます。"
+
+[hidden_desktop]
+option = "描画ありのゲームを、見えない別のデスクトップで起こす（既定。ユーザーの画面に出すなら --on-screen、ADR-0087）。窓はユーザーの画面に出ず、ゲームのマウスの捕まえはユーザーのカーソルに効かない。デスクトップは回す間だけ作り、終わったら閉じる（Windows の設定は変えない）"
+
+[write]
+help = "テストの書き手を 1 体、自分だけの場所で回す（ADR-0088）。版を git archive した木（NightPlay のファイルは除く）、自分の user:// を持つ Godot、依頼の文を渡し、終わったら自分の起こした Godot だけを止める。書けたかは write-gate で確かめる"
+gate_help = "書き手の書いたテストの門（ADR-0088）：記録に拒むパスがない、ゲームのファイルを変えていない、テストに外のパスがない、土台で 5 分以内に PASS が出る"
+
+[write.option]
+repo = "ゲームのリポジトリ"
+ref = "書き手に渡す版（土台）"
+out = "この書き手だけの場所（新しいフォルダ。ノートの外）"
+request = "依頼の文の型（@GAME@・@TOOL@・@TMP@ を埋める）。省くと v6 の書き手の依頼（apps/cli/templates/writer-obs.md）"
+godot = "書き手が使う Godot（console 版）"
+project_dir = "木の中のプロジェクトのフォルダ。省くと project.godot がちょうど 1 つの場所"
+minutes = "書き手の時間の上限（分）。過ぎたら止めて、書いた物を残す"
+model = "書き手のモデル"
+folder = "write で作った書き手の場所"
+
+[write.message]
+broken = "書く段を始められない：{detail}"
+cannot_run = "書き手か Godot を起こせない：{detail}"
+start = "書き手を起こします（{out}、{minutes} 分まで）"
+done = "書き手が終わりました：テストのファイル {files} 本、{minutes} 分。止めた Godot {killed} 個。{path}"
+gate_done = "書いたテストの門：{result}（落ちた門：{failed}）。{path}"
+gate_passed = "通った"
+gate_failed = "落ちた"
+
+[watch_front]
+help = "前にある窓のプロセスの名前とカーソルの位置を、1 秒ごとに TSV に書く（ADR-0087）。窓の題名は書かない。Godot が前に出た回数と、カーソルが動いた回数を最後に出す"
+
+[watch_front.option]
+out = "書き先の TSV"
+seconds = "見張る長さ（秒）"
+stop = "このファイルができたら止める"
+
+[watch_front.message]
+done = "見張り {rows} 回：Godot が前に出たのは {godot} 回、カーソルが動いたのは {moved} 回。{path}"
+
+[geckotch.enter]
+help = "テープを入口にして observe のテストを回す（ADR-0086）。テープを記録と同じ形で再生してフレーム N で止め、N まで記録と同じ状態を通ったら、その場面から入口のテスト（test_*.gd）を同じゲームの中で回す。ログは observe-judge がそのまま読む形。回は 1 つずつ（描画ありは窓とマウスを取る）"
+
+[geckotch.option]
+entry_parallel = "同時に回す回の数。見えないデスクトップ（既定）か --headless のときだけ効く（3 本同時で一致を確かめた）"
+start = "始める場面の名前（geckotch.yaml の starts）"
+seed = "乱数の種（省くと nightplay.yaml の seed）"
+bot = "人の代わりにボットが遊ぶ（決まった種のでたらめな手）"
+frames = "このフレーム数で記録を終える（0 は窓を閉じるまで。ボットの既定は 9000）"
+minutes = "記録を待つ長さの上限（分）"
+out = "テープの書き先"
+tape = "再生するテープ（nightplay/tapes/*.jsonl）"
+repeat = "何回再生するか"
+headless = "描画なしで再生する（副の測り）"
+entry_frame = "テープを止めて入口のテストを始めるフレーム N"
+entry_tests = "入口のテストのフォルダ（test_*.gd。func run(tree) を持つ）"
+entry_out = "ログの書き先のフォルダ（<名前>-<i>.log）"
+entry_name = "ログの名前（base、hb-ngt03 など）"
+entry_runs = "何回回すか（土台は 3、ブランチは 2）"
+snapshot = "1 回だけ回し、N の時点の場面の木を <名前>.snapshot.txt に書く（入口のテストの書き手に渡す物）"
+entry_limit = "入口のテストのフレームの上限（秒。ゲームの fps で数える）"
+entry_godot = "nightplay.yaml とは別の Godot を使う"
+
+[geckotch.message]
+no_config = "{path} がありません。指紋の値と始める場面を書いてください（docs/adr/0064 を参照）。"
+bad_tape = "{path} を読めません：{detail}"
+failed = "記録か再生ができませんでした：{detail}"
+record_start = "記録用に起動します（場面 {start}＝{checkpoint}、seed {seed}）。遊び終えたら窓を閉じてください。テープ：{path}"
+record_done = "記録しました：{path}（{frames} フレーム、{seconds} 秒、ゲームの時間÷実時間 {ratio}、25 ms を超えたフレーム {slow}（{share}）、最長 {max_ms} ms、フォーカスの出入り {focus} 回、イベント {events}）"
+pace_bad = "実時間に合っていません（線：比 0.97〜1.03、25 ms を超えたフレーム 1% 以下）。"
+settings_changed = "ゲームの設定が記録のときと違うので、再生しません：{detail}"
+window_changed = "ゲームの窓の大きさか倍率が記録のときと違うので、再生しません（マウスの動きの効き方が変わるため）：{detail}。窓を最大化したり大きさを変えたりせずに、記録と同じ起動の形で再生してください。"
+replay_same = "[{index}/{total} {mode}] 記録と一致（指紋 {count} 個、最後まで）"
+replay_differs = "[{index}/{total} {mode}] フレーム {frame} からずれました（{reason}：{keys}）。その前のイベント：{events}"
+replay_value = "  {key}：録った時 {old} → 再生 {new}"
+replay_dirty = "[{index}/{total} {mode}] 入れたイベント {injected} と届いたイベント {dispatched} が合いません（フレーム {frames}）。この再生は測りに使えません。"
+enter_no_tests = "{path} に入口のテスト（test_*.gd）がありません"
+enter_ran = "[{name} {index}/{total}] フレーム {entry} まで記録と同じ状態を通り、入口のテストを回しました：{path}"
+enter_timeout = "[{name} {index}/{total}] フレーム {entry} から入口のテストを回しましたが、時間内に終わりませんでした（NP_EXIT 124）：{path}"
+enter_diverged = "[{name} {index}/{total}] テープがフレーム {frame} でずれたので（入口は {entry}）、入口のテストは回していません。ずれを 1 つの値として書きました：{path}"
+enter_one_at_a_time = "ユーザーの画面で描画ありの回は 1 本ずつ回す（--parallel {parallel} は使わない。並べるなら見えないデスクトップか --headless で）"
+enter_import = "このゲームの複製はまだ Godot に取り込まれていない。取り込みを 1 回してから始める：{path}（ログ：{log}）"
+enter_snapshot = "フレーム {frame} の場面の写しを書きました（{count} 行）：{path}"
+replay_summary = "{total} 回中 {same} 回が記録と一致、{agree} 回が 1 回目の再生と一致しました。結果：{path}"
+
+[geckotch.mcp]
+instructions = "Geckotch：Godot のゲームの変更のたびに、テストの答えを書かずに、振る舞いの変わった所を自動で出す道具です。2 つの版（既定は 1 つ前のコミットと今のコミット）を同じ手順で動かし、食い違った所を表にします。check_start で始め、check_status で状態を聞いてください。1 回に 1〜15 分ほどかかります（ゲームによる。小さな 3D ゲームで 1 分半、ホラーゲームで 6 分）。表に出た違いが意図どおりかどうかは、変更の中身と照らして決めてください。"
+
+[geckotch.mcp.tool]
+make_start = "このゲームの AI のテストを、v6 で測った書き手と門で作り始める（後ろで回る。60 分ほど）。門を通ったテストだけが nightplay/ai_tests に入り、前のテストは横に残す。この形で作ったテストでだけ、確かめの結果に v6 の数が当てはまる"
+make_status = "make_tests_start で始めたテスト作りの状態（回っている・終わった・止まった）とログの終わりを返す"
+check_start = "ゲームの 2 つの版を同じ手順で動かし、振る舞いの変わった所を出す確かめを、裏で始める。すぐ返る。project はゲームのリポジトリの、nightplay/nightplay.yaml がある場所。省くと環境変数 NIGHTPLAY_PROJECT。base は比べる相手の版（既定 HEAD~1）、head は比べる版（既定 HEAD）。git のコミット・ブランチ・HEAD~1 などが使える。同じゲームで走っている間は、新しく始めずに今の状態を返す。"
+check_status = "check_start で始めた確かめの状態を返す。走っている間は経った時間とログの最後の行を、終わったら表のファイルのパスと表の初めを返す。数分おきに聞けばよい。"
+observe_setup = "AI のテスト（期待する値を書かないテスト）の書き方を返し、値を出す補助（np_observe.gd）を置く。check_start の表だけでは届かない所を確かめたいとき、まずこれを呼ぶ。project は check_start と同じ。"
+observe_start = "nightplay/ai_tests/ に書いた AI のテストを、2 つの版（既定は HEAD~1 と HEAD）でそれぞれ回し、値や結果が変わった所を出す確かめを、裏で始める。すぐ返る。15〜30 分ほどかかる。"
+observe_status = "observe_start で始めた確かめの状態を返す。終わったら、変わった値の一覧（土台 → 変更後）を返す。数分おきに聞けばよい。"
+
+[geckotch.check]
+started = "確かめを始めました（{base} と {head} を比べる）。1〜15 分ほどかかります（ゲームによる）。状態は check_status で聞いてください。ログ：{log}"
+already = "このゲームの確かめはもう走っています。新しくは始めていません。"
+running = "走っています（{base} と {head}、始めてから {minutes} 分）。ログの最後："
+done = "終わりました（{base} と {head}、終了コード {code}）。表：{table}"
+done_no_table = "終わりましたが、表はできませんでした（{base} と {head}、終了コード {code}）。ログ：{log}。最後の行："
+lost = "確かめのプロセスが、終わりを書かずに止まりました（止められたか、落ちた）。ログ：{log}。最後の行："
+none = "このゲームでは、まだ確かめを始めていません。check_start で始めてください。"
+start_failed = "確かめを始められませんでした：{detail}"
+verdict_changed = "振る舞いが変わった（意図かどうかは未確認）"
+summary_verdict = "「振る舞いが変わった」は {total} 本中 {suspect} 本（ゲームのテストの合否を使わない数え方では {no_tests} 本）。「意図した変更らしい」は {intended} 本。「数値の調整らしい」は {tuning} 本。"
+note_tuned = "{branch}：数値の調整（{values}）。数だけを書き換えた変更なので、「振る舞いが変わった」に数えない（ADR-0042）"
+bad_state = "状態のファイル {path} を読めません：{detail}。消してから check_start で始め直してください。"
+
+[observe_quick]
+no_tests = "AI のテストがありません：{path}。observe_setup の決まりで、ゲームのフォルダの ai_tests/ にテストと run.gd を書いてください。"
+import = "{ref} を取り込んでいます。"
+run = "{ref} で AI のテストを回しています（{index}/{count} 回目）。"
+title = "# 振る舞いの比べ（AI のテスト、{base} と {head}）"
+base_did_not_run = "土台（{base}）で、AI のテストが 3 回とも最後まで動かなかったので、比べられません。テストを直してから、もう一度始めてください。"
+changed = "変わった所あり：2 回とも、土台と違う値か結果が出た。"
+same = "変わった所なし：土台と違う値・結果は出なかった（土台で揺れた値と、差分で説明がつく値は除く）。"
+base = "土台：3 回とも同じだった値 {steady} 個を比べた。回ごとに揺れたので外した値 {unsteady} 個。"
+head_run = "{head} の {index} 回目：違った値 {differences} 個、差分で説明がついた値 {explained} 個、落ちたテスト {failed}{ran}"
+not_run = "（最後まで動かなかった）"
+shown = "違った値（1 回目、最初の {count} 個。土台 → 変更後）："
+triage_dropped = "変わった所はありましたが、仕分けが 2 回とも「変更の狙いどおり」と答えたので、見つけにしません。"
+fast = "nightplay.yaml の fast: true により、AI のテストを速めて回しました（--fixed-fps 60 --disable-vsync）。揺れる値の一覧は、速めた回の物を別に持ちます。"
+triage_kept = "仕分けで落ちなかったので、見つけのままです。"
+triage_off = "仕分けを聞いていません。この結果には、v6 で測った数は当てはまりません。"
+not_v6_tests = "このテストは「テストを作る」（v6 で測った書き手と門）で作った物ではないか、作った後に変わっています。この結果には、v6 で測った数は当てはまりません。"
+tests_outside = "テストがゲームの外の道を指しているので回しません（門の決まり）：{files}"
+cannot_ask = "仕分けを聞けませんでした（{detail}）。見つけは判定のままです。"
+
+[geckotch.observe]
+no_triage = "見つけの仕分けは聞きません（nightplay ui の画面で、仕分けに送る物への同意がまだありません）。この確かめに、v6 で測った数は当てはまりません。"
+started = "AI のテストの確かめを始めました（{base} と {head}。土台で 3 回、変更後で 2 回回す）。15〜30 分ほどかかります。状態は observe_status で聞いてください。ログ：{log}"
+none = "このゲームでは、まだ AI のテストの確かめを始めていません。observe_setup で書き方を見て、テストを書いてから observe_start で始めてください。"
+rules = """AI のテストの書き方（{folder} に置く。値を出す補助 np_observe.gd は置いた）：
+- 期待する値を書かない（assert しない）。確かめたい値を np_observe.gd の observe(名前, 値) で出す。observe_tree(名前, ノード) は、そのノードの下の木をまとめて出す。読み込みは preload(\"res://nightplay/ai_tests/np_observe.gd\")。
+- 回し方は 1 つ：godot --headless --path {game} --script res://nightplay/ai_tests/run.gd。テスト 1 本ごとに PASS <名前> か FAIL <名前>: <理由> を 1 行出し、最後に quit() する。全部で 5 分以内。
+- 素の GDScript で書く。GUT などの外のコードは入れない。ゲームの元からあるファイルは変えない（足すのは nightplay/ai_tests/ の中だけ）。
+- 書いたら自分で 1 回回し、PASS と OBSERVE の行が出ることを確かめる。
+- コミットはしなくてよい。observe_start は、今の nightplay/ai_tests/ を 2 つの版（既定は HEAD~1 と HEAD）に写して回し、値や結果が変わった所を出す。比べるのはコミットどうしなので、ゲームの変更はコミットしておく。
+- 土台で回ごとに揺れる値（時刻、乱数）は比べから外れる。"""
+
+[bisect]
+help = "G2：害のない変更 7 本とバグ 1 本の鎖を作り、再現の再生で二分探索します（ADR-0067）。"
+
+[bisect.chain]
+help = "鎖を、NightPlay の私用の複製の中に作ります。ゲームのリポジトリにも、害のない変更のリポジトリにも、枝を足しません。"
+
+[bisect.run]
+help = "鎖の先で explore を回して再現を作り、両端を確かめてから、二分探索します。"
+
+[bisect.option]
+bug = "バグの枝（ゲームのリポジトリの中。1 コミット）"
+harmless = "害のない変更（benign/*）のあるリポジトリ"
+base = "鎖の土台のコミット"
+seed = "鎖の並びを決める種"
+chain = "bisect chain が書いた chain.json"
+runs = "鎖の先で回す explore の回数"
+explore_seed = "explore の種（省くと nightplay.yaml の seed）"
+repeat = "各版で再現を再生する回数。毎回同じ失敗が出たら「再現する」"
+
+[bisect.message]
+chain_failed = "鎖を作れませんでした：{detail}"
+chain_done = "鎖を作りました（{count} コミット、バグは {at} 番目）：{path}"
+explore = "鎖の先（{name} のあと）で explore を回しています（土台の同じ回で出た失敗 {known} 個は数えない）。"
+explore_base = "土台で explore を全部回し、土台でも出る失敗を控えています（G7 と同じ）。"
+step = "{index} 番目（{name}）：{answer}"
+title = "# 二分探索（{bug}、種 {seed}）"
+explore_broken = "鎖の先で explore を回せなかった：{detail}。二分探索はしていない。"
+no_repro = "鎖の先の explore で、新しい失敗が出なかった。"
+scenario_try = "シナリオ {scenario} を、鎖の先で 2 回、土台で 2 回回しています。"
+scenario_tried = "- シナリオ {scenario}：鎖の先で失敗 {tip_failed}/2、土台で通った {base_passed}/2"
+no_oracle = "オラクルなし：explore の再現も、鎖の先で 2 回とも失敗して土台で 2 回とも通るシナリオもなかった。二分探索はしていない（G2 では外れとして数える）。"
+oracle = "- オラクル：{kind}"
+oracle_explore = "explore の再現"
+oracle_scenario = "シナリオ {scenario}"
+step_line = "- {index} 番目（{name}）：{answer}（{seconds} 秒）"
+found = "- 絞った先：{index} 番目（{name}）"
+stopped = "- 止めた：{why}"
+stop_tip_clean = "鎖の先で、再現の再生が同じ失敗を出さなかった"
+stop_base_fails = "土台でも同じ失敗が出た"
+stop_unplayable = "その版を回せなかった（取り込みかゲームの起動の問題）"
+lines = "- 絞った先のコミットで変えた行 {changed} 個のうち、印を入れた {marked} 個、再現の再生で通った {passed} 個"
+base = "土台"
+shows = "再現した"
+clean = "再現しなかった"
+unplayable = "回せなかった"
+
+[dist.message]
+no_marks = "README.md に、配る部分の印（{start} と {end}）がない。"
+leak = "決め打ちのパスか名前：{where}  {text}"
+refused = "配る物の中に、決め打ちのパスか名前が {count} 行ある。zip は書いていない。"
+written = "配る物を書いた：{path}（{count} ファイル）"
+
+[ui]
+help = "確かめの結果をブラウザの画面で見る。この PC の中（127.0.0.1）だけに小さな画面を立て、既定のブラウザで開く。外からは繋げない（ADR-0090）"
+
+[ui.option]
+project = "ゲームのフォルダ（nightplay init をしたところ）。省くと、いまのフォルダ"
+no_open = "ブラウザを開かない（画面の場所だけを出す）"
+port = "使う口の番号。省くと空いている物"
+
+[ui.message]
+serving = "画面：{url}（止めるには Ctrl+C）"
+open_failed = "ブラウザを開けなかった。上の場所を自分で開いて"
+bind_failed = "画面を立てられなかった：{detail}"
+stopped = "画面を止めた"
+
+[ui.page]
+title = "Geckotch の確かめ"
+list_heading = "今までの確かめ"
+col_at = "日時"
+col_commits = "比べたコミット"
+col_changed = "「振る舞いが変わった」"
+changed_count = "{total} 本中 {changed} 本"
+none_yet = "まだ確かめがない。上のボタンで最後のコミットを確かめる"
+unreadable = "読めなかった結果のファイル：{count} 個"
+detail_heading = "変わった値"
+detail_line = "{{heading}}（{{found}}、{{at}}、{{base}} → {{head}}）"
+uncounted_line = "{{heading}}（{{count}} 行）"
+list_sep = "、"
+col_run = "回"
+col_key = "名前"
+col_before = "前の値"
+col_after = "今の値"
+col_reruns = "回し直し"
+col_answer = "仕分けの答え"
+col_reason = "理由"
+no_values = "説明のない変化はない"
+missing = "（無い）"
+button = "最後のコミットを確かめる"
+button_note = "ひとつ前のコミット（HEAD~1）と今（HEAD）を比べる。1〜15 分（ゲームによる。小さな 3D ゲームで 1 分半）。録った遊びがあれば、続けてそれを両方の版で再生する（テープ 1 本で数分）。ゲームの窓は出ない"
+make_button = "テストを作る"
+make_note = "v6 で測った書き手（claude -p・opus）が、今（HEAD）のゲームの木を読んでテストを書き、門で確かめる。60 分ほど。門を通ったテストだけを nightplay/ai_tests に入れ、前のテストは横に残す。ゲームの木の中身は Anthropic に送られる"
+check_note = "作ったテストで、ひとつ前のコミット（HEAD~1）と今（HEAD）を比べる。土台で 3 回、今で 2 回回す。15〜30 分。ゲームの窓は出ない"
+old_button = "前の方法で確かめる"
+make_first = "まだテストが無い。先に「テストを作る」を押して（60 分ほど）"
+make_started = "テストを作り始めた。60 分ほどかかる。このページを開いたままにしておくと、終わったら言う"
+make_running_for = "テストを作っている（{minutes} 分たった）"
+make_done = "テストを作り終えた。「最後のコミットを確かめる」で使える"
+make_failed = "テストを作れなかった（門を通らなかったか、書き手が止まった）。前のテストはそのまま。続くなら、このログを DM で送って：{log}"
+col_replay = "再生でずれた"
+found_count = "{found} 件"
+found_explained = "{found}・説明のつく違い {explained} 件（値 {keys} 個）"
+found_values = "{found} 件（値 {keys} 個）"
+unreached_short = "（変えた所は通っていない）"
+unreached = "変えた所（{names}）は、探索の {runs} 回のどれも通っていない。0 件は、変わっていないという意味ではない。"
+unreached_some = "変えた所（{names}）は、探索の {runs} 回のどれも通っていない。"
+unreached_item = "{file} の {name}"
+unreached_line_item = "{file} の {name} の中の {count} 行"
+unreached_line_outside = "{file} の関数の外の {count} 行"
+unreached_record = "変えた所を通る場面まで遊んでテープを録ると、次の確かめで見える（上の「遊びを録る」）"
+not_counted_verdict = "この版の比べは、全体として「{verdict}」と出たので数えていない"
+uncounted_heading = "数えていない違い"
+col_why = "数えなかった理由"
+started = "確かめを始めた。1〜15 分かかる（ゲームによる）。ゲームの窓は出ない。このページを開いたままにしておくと、終わったら一覧に出る"
+running_for = "確かめている（{minutes} 分たった）"
+lock_wait = "この PC のほかの測りが終わるのを待っている（{holder}）。終われば自動で始まる"
+check_lost = "確かめが途中で止まった（終わりを書かずに消えた）。もう一度押して。続くなら、このログを DM で送って：{log}"
+check_failed = "確かめが止まった：{reason}\nもう一度押しても止まるなら、このログを DM で送って：{log}"
+failed_row = "止まった"
+failed_note = "この確かめは、表を作る前に止まった：{reason}"
+failed_next = "もう一度押しても止まるなら、このログを DM で送って：{log}"
+replay_count = "テープ {total} 本中 {diverged} 本"
+replay_stale_count = "（録り直し {stale} 本）"
+replay_not_run = "－"
+replay_no_tapes_short = "テープなし"
+replay_no_tapes = "遊びを録ると、再生の確かめも入る（上の「遊びを録る」）"
+replay_record_again = "{tape} は前の版でもコマ {frame} でずれた。テープが古いので、今の版で録り直して"
+replay_before = "前の版：最後まで記録と同じ"
+replay_after = "今の版：コマ {frame} で記録からずれた"
+replay_before_values = "前の版：最後まで記録と同じ（録った値：{values}）"
+replay_after_values = "今の版：コマ {frame} で記録からずれた（再生の値：{values}）"
+running = "確かめている…"
+done = "確かめが終わった"
+refused = "このページからでないと押せない。ページを開き直して"
+busy = "もう確かめが走っている"
+failed = "画面とのやり取りが切れた。nightplay ui が動いているか見て"
+stale_gone = "このタブは古い（この画面の nightplay ui はもう動いていない）。nightplay ui を開き直して、新しいタブを使って"
+reconnecting = "画面とのやり取りが切れた。数秒ごとにつなぎ直している（戻ればボタンがまた使える。nightplay ui を止めていたら、開き直して）"
+reloading = "新しい nightplay ui につながったので、読み直す"
+stale_new_kept = "このタブは古い（nightplay ui が開き直された）。ひとことの欄にまだ残していない文字があるので、読み直さずにおいた。文字を写してから、このタブを読み直して（F5）"
+stale_new = "このタブは古い（nightplay ui が開き直された）。このタブを読み直して（F5）、新しい画面を使って"
+
+[ui.answer]
+changed = "説明のない変化"
+intended = "コミットの説明どおりらしい"
+tuning = "数値の調整らしい"
+controlled = "数値の調整らしい（逆に動かした版でも同じ所が動く）"
+replay = "録った遊びが、今の版でずれた"
+
+[ui.reason]
+changed = "変わったことを説明する物が、コミットの中にない"
+intended = "コミットが、この値の変わりを言っている"
+tuning = "コミットは数だけを書き換えていて、この値はそれに合わせて動く"
+controlled = "コミットが変えた数を逆向きに同じだけ動かした版でも、この値が同じように変わった"
+replay = "前の版では 3 回とも最後まで記録と同じだった遊びが、今の版では途中からずれた。名前の欄は、ずれた所で違った値"
+
+[setup]
+help = "install.ps1 の後半：ゲームと Godot を探し（見つからなければ 1 回だけ聞く）、設定を書き（ゲームに増えるのは nightplay フォルダだけ）、確かめの画面を開く（ADR-0091）"
+
+[setup.option]
+game = "ゲームのフォルダ（project.godot のある所か、その 1 つ上）。省くと聞く"
+
+[setup.message]
+ask_game = "ゲームのフォルダ（project.godot のある所）を入れて Enter："
+no_game = "ゲームのフォルダが入らなかったので止めた。何も書いていない"
+no_project = "{path} にも、その 1 つ下にも、上のフォルダにも project.godot が無い（下に 2 つ以上あるときは、その 1 つを渡して）。何も書いていない"
+not_git = "{path} は git の中にない。NightPlay はコミットどうしを比べるので、git で管理しているゲームが要る。何も書いていない"
+godot_found = "Godot：{path}"
+ask_godot = "Godot 4 が見つからなかった。Godot 4 を置いたフォルダか、その中の console 版の exe（Godot_v4.x-stable_win64_console.exe）のパスを入れて Enter："
+no_godot = "Godot のパスが入らなかったので止めた。何も書いていない。Godot 4 を入れてから、もう一度 install.ps1 を回して"
+godot_missing = "{path} に Godot 4 の exe が無い。何も書いていない"
+opening_ui = "確かめの画面を開く。画面の「最後のコミットを確かめる」を押すと始まる"
+first = "NightPlay の設定が無い：{path}。先に setup を回して（ゲームと Godot を探して設定を書く）：{command}"
+last_stop = "前の setup はここで止まった：{reason}"
+
+[ui.feedback]
+heading = "この確かめへの FB"
+col = "あなたの見立て"
+mark_bug = "本当のバグ"
+mark_intended = "意図した変更"
+mark_unknown = "分からない"
+useful = "この報告は役に立ったか（1：立たない〜5：とても）"
+acted = "この中に、知らなかった変化はあった？ それを見て何をした？"
+acted_fixed = "直した"
+acted_checked = "確かめた"
+acted_left = "放っておいた"
+acted_none = "知らなかった変化は無かった"
+next_check = "次に確かめるコミットはいつ？（空でもよい）"
+remark = "ひとこと（任意、1000 字まで）"
+save = "FB を残す"
+saved = "残した（このゲームの nightplay\\feedback の中）"
+bad = "FB を読めなかった：{detail}"
+export = "FB を書き出す"
+send_here = "← FB を送るにはここ"
+kept = "前に残した FB を出している。もう一度「FB を残す」を押すと、この確かめの FB を書き直す（上書き。2 本にはならない）。残した日時："
+kept_said = "（{{said}}）"
+kept_sep = "・"
+kept_useful = "役に立った度 "
+kept_remark = "ひとことあり"
+kept_next = "次に確かめる日 "
+export_note = "残した FB を 1 つの zip にまとめる。入るのは、確かめの日時、比べたコミットの短い印、変わった値の名前（ゲームの中の場面やノードの名前を含む。例：menu/credits/CreditsLabel。ゲームの画面の文字も名前に入ることがある）、仕分けの答え、あなたの見立て、知らなかった変化を見て何をしたか、次に確かめる日、役に立った度、ひとことだけ。前後の値、ゲームのコード、ファイルのパスは入れない。どこにも送らない。押すと、まず中身を下に出す。見てよければ「この中身で書き出す」を押し、できた zip を DM で送ってもらえると助かる"
+exported = "書き出した：{path}　このファイルを DM で送って"
+nothing = "まだ FB が無い。確かめを開いて、見立てか役に立った度を残してから書き出して"
+readme = "NightPlay（Geckotch）の FB。確かめごとの JSON に、確かめの日時、比べたコミットの短い印（7 字）、変わった値の名前（ゲームの中の場面やノードの名前を含む）、NightPlay の仕分けの答え、試した人の見立て（本当のバグ／意図した変更／分からない）、知らなかった変化を見て何をしたか（acted：fixed 直した／checked 確かめた／left 放っておいた／none 無かった）、次に確かめる日（next_check）、役に立った度（1〜5）、ひとことが入っている。前後の値、ゲームのコード、ファイルのパスは入っていない。"
+export_go = "この中身で書き出す"
+preview_heading = "書き出す中身（このまま zip に入る）"
+
+[replay_check.option]
+replay_only = "入口のテストなしに、テープを最後まで再生するだけ（ログはずれたコマ 1 つ）"
+perturb = "揺らして再生する（--replay-only になる）：shift+1・shift-1（入力を 1 フレーム遅く・早く）、saveload か saveload@N（途中でセーブとロード。ゲームのセーブが要る）。ログに最後の状態（np.tape.final）が入る"
+
+[replay_check.message]
+perturb_same = "[{name} {index}/{total}] {perturb} で揺らしても、最後の状態は記録と同じ：{path}"
+perturb_differs = "[{name} {index}/{total}] {perturb} で揺らすと、最後の状態が記録と違う：{path}"
+run_same = "[{name} {index}/{total}] フレーム {entry} まで、記録と同じ状態を通った：{path}"
+run_diverged = "[{name} {index}/{total}] フレーム {frame} で記録からずれた：{path}"
+start = "再生の確かめ：遊びのテープ {count} 本を、前の版で {base} 回、今の版で {head} 回ずつ最後まで再生する"
+no_tapes = "遊びのテープが無いので、再生の確かめは飛ばした。画面の「遊びを録る」で録ると、次から再生の確かめも入る"
+bad_tape = "{tape} を読めない：{detail}"
+same = "{tape}：今の版も、最後まで記録と同じ状態を通った"
+diverged = "{tape}：今の版は、コマ {frame} で記録からずれた（{keys}）"
+stale = "{tape}：前の版でもコマ {frame} でずれた。テープが古いので、今の版で録り直して"
+failed = "{tape}：再生できなかった（理由は上の行）"
+wrote = "再生の確かめの結果：{path}"
+
+[record_play.message]
+slow = "録りの途中に遅いコマがあった（読み込みなど）。もう 1 回再生して、使えるかを決める"
+started = "ゲームを開く。遊び終えたら窓を閉じる。そのあと、録った遊びをもう 1 回再生して確かめる（数分、画面には出ない）"
+busy = "もう録っている。窓を閉じて終わるのを待って"
+running = "録っている（始まり：{start}）。遊び終えたら窓を閉じる"
+lost = "録る途中で止まった。ログ：{log}"
+no_tape = "テープができなかった（窓を開く前に止まったか、すぐ閉じた）。もう一度録って"
+checking = "{tape} をもう 1 回再生して、録ったとおりに進むか確かめる"
+kept = "録れた：{tape}。次の確かめから、この遊びも両方の版で再生する"
+kept_stopped = "{why}押したところまでを残した：{tape}。次の確かめから、この遊びも両方の版で再生する"
+no_play = "{why}キーもクリックも 1 度も入っていなかったので、このテープは残さない（tapes\\rejected に移した）。もう一度「遊びを録る」を押して、メニューを抜けてゲームの中まで遊んで"
+stop_idle = "{minutes} 分のあいだ何も押されなかったので、録りを止めた。"
+stop_limit = "窓が閉じられないまま {minutes} 分たったので、録りを止めた。"
+again = "録った遊びが、同じ版の再生でも同じに進まなかった。このテープは使わない（tapes\\rejected に移した）。もう一度録って"
+
+[record_play.page]
+heading = "遊びを録る"
+note = "選んだ所からゲームが開く。メニューを抜けて、ゲームの中まで遊んでから窓を閉じる（3 分ほど）。窓を最大化したり大きさを変えたりしない（再生がずれる）。録った遊びは、次の確かめから前と今の版で再生され、途中からずれたら知らせる。遊びを何本も（違う遊び方で）録ると、届く所が増える"
+button = "遊びを録る"
+start = "始める所"
+boot = "ゲームの始まりから"
+
+[record_play.option]
+hidden_desktop = "--bot の録りを、見えないデスクトップで回す（人の画面に窓を出さない。人の録りには効かない）"
+
+[derive]
+help = "1 本のテープから、遊びを少しずつ替えたテープを作る（途中から入力を数フレームずらし、同じ版で遊ばせて録る）。同じ版でもう 1 回再生して、同じに進んだ物だけ残す"
+
+[derive.option]
+count = "作る本数（テープの中に等間隔に分かれ目を置く）"
+step = "分かれ目から先の入力を何フレームずらすか（遅く・早くを交互に）"
+
+[derive.message]
+kept = "派生 {index}（フレーム {after} から {by} フレームずらした）：残した {path}"
+unsteady = "派生 {index}（フレーム {after} から {by} フレームずらした）：同じ版でも同じに進まなかったので残さない"
+done = "派生のテープ：{count} 本中 {kept} 本を残した"
+
+[progress]
+help = "テープを土台で 3 回、変更後で 2 回再生した毎コマの記録（.tm.jsonl）から、変更後だけ反応が遅れた・返らなくなった入力を出す（固まりは報告だけ）"
+
+[progress.option]
+base = "土台の再生の毎コマの記録（.tm.jsonl）。何度でも書ける"
+head = "変更後の再生の毎コマの記録（.tm.jsonl）。何度でも書ける"
+out = "結果の JSON の置き場（既定はテープの横の .progress.json）"
+
+[progress.message]
+needs_both = "土台と変更後の、両方の毎コマの記録を渡してください（--base と --head）。"
+unreadable = "毎コマの記録が読めません：{detail}"
+slow = "フレーム {frame} の入力：{what}が遅れた（土台の最大 {base} コマ、変更後 {head}。- は返らなかった）"
+done = "入力 {inputs} 個を比べた。遅れた入力 {slow} 個、固まったコマ {stalls} 個（固まりは数えない）。結果：{path}"
+
+[progress.what]
+latency = "状態が変わるまで"
+gap = "次の変わりまで"
+
+[sweep]
+help = "2 つの版の場面（.tscn）とスクリプト（.gd、ノードで引数の要らない物）を、アドオンの物を除いて 1 つずつ開いて、決まったコマ数だけ進め、木・新しいエラーの種類・落ちたかを土台と比べる（土台 3 回、変更後 2 回）"
+
+[sweep.option]
+base = "土台の版（git の参照）"
+head = "変更後の版（git の参照）"
+frames = "1 つの場面・スクリプトで進めるコマ数（60 コマで 1 秒）"
+render = "描画して回す（見えないデスクトップ）。付けなければ描画なし"
+
+[sweep.message]
+no_scenes = "{ref} に開ける場面（.tscn）もスクリプト（.gd）もありません（アドオンと隠しフォルダの物は除く）。"
+run = "{ref} の場面とスクリプト {scenes} 個を開いています（{index}/{count} 回目）。"
+counts = "場面：土台 {base} 個・変更後 {head} 個。スクリプト：土台 {base_scripts} 本・変更後 {head_scripts} 本。開けなかった・作れなかった物：土台 {base_not_opened}・変更後 {head_not_opened}（変更後の理由：{why}）。ゲームを終わらせた物：土台 {base_crashed}・変更後 {head_crashed}。かかった時間 {seconds} 秒。"
+
+[walk]
+help = "ゲームの始まりから、押せるボタンを決まりで選んで押し、メニューを抜けるまでを録る（見えないデスクトップ。場面が変わる・ボタンが無くなる・上限で止まる）。同じ版で 1 回再生して同じに進んだ物だけ残す"
+
+[walk.option]
+limit = "録る上限（秒）"
+then = "メニューを抜けたあと押し続ける操作と秒数（例 move_forward:4）。何度でも書け、書いた順に押す"
+
+[walk.message]
+bad_then = "--then は「操作:秒数」で書いてください（例 move_forward:4）：{given}"
+start = "メニューを歩いて録る（{limit} 秒まで）：{path}"
+ended = "止まった：{why}。押した物：{pressed}"
+kept = "残した：{path}。次の確かめから再生に入る"
+deaf = "押せるボタンを 1 つも読めず、決定・下のキーを押しても画面が変わらなかった。このゲームはボタンでない部品か、ゲーム独自のキーで動かす作りらしい。歩いては録れないので、画面の「遊びを録る」で手で録ってほしい（このテープは tapes\\rejected に移した）"
+unsteady = "同じ版でも同じに進まなかったので、このテープは使わない（tapes\\rejected に移した）"
+
+[walk.why]
+scene = "場面が変わった"
+no_buttons = "押せるボタンが無くなった（遊びが始まったらしい）"
+only_quit = "やめる物しか押せなかった"
+limit = "上限まで録った"
+deaf = "上限まで押したが、何も変わらなかった"
+
+[tapes_page]
+heading = "録った遊び"
+col_name = "テープ"
+col_at = "録った日"
+col_length = "長さ"
+col_scenes = "通った場面"
+col_replay = "同じ版での再生"
+delete = "消す"
+confirm = "{{name}} を消します。消したテープは nightplay\\tapes\\deleted に移り、そこから戻せます。"
+none = "まだ録った遊びはない。上の「遊びを録る」から録れる。"
+loading = "読み込み中…"
+no_scenes = "場面は記録に無い（このゲームの geckotch.yaml が場面を残していない）"
+replay_same = "揃う"
+replay_diverged = "変更でずれた"
+replay_rerecord = "前の版でもずれる：録り直して"
+replay_failed = "回らなかった"
+replay_unchecked = "まだ確かめていない"
+broken = "読めないテープ"
+deleted = "{name} を {folder} に移した。戻すときは、そこからテープの置き場に戻して。"
+few_scenes = "このゲームは場面のファイルが少ない（コードで場面を組んでいる）ので、場面の数では届く所を測れない。録った遊びは合わせて {length}、通った場面の値は {scenes} 個。"
+all_scenes = "どの場面も、どれかのテープが通っている。"
+suggest = "次は {scenes} を遊んで録ると、届く所が増える（まだどのテープも通っていない場面が {left} 個）。"
+
+[doctor]
+gdext_ok = "{count} 本、Windows 用のライブラリがある"
+gdext_missing = "{file} が指す Windows 用のライブラリが無い（{path}）。このままでは、ゲームの場面が読み込まれず、録りも確かめも空回りする"
+gdext_no_windows = "{file} に Windows 用のライブラリが書かれていない。このままでは、ゲームの場面が読み込まれず、録りも確かめも空回りする"
+gdext_fix = "ゲームの手順でライブラリをビルドするか、作った .dll を書かれた場所に置いてから、もう一度 nightplay doctor"
+fix = "直し方：{fix}"
+line = "{sign} {name}：{seen}"
+godot_seen = "{path}（{version}）"
+paste = "困ったときは、この出力をそのまま DM に貼って（どこにも送っていない。ホームのフォルダは ~ に替えてある）。"
+help = "この PC で確かめの邪魔になっている物を 1 行ずつ見る（uv・Python・ゲームのフォルダ・git・Godot・設定・テープ・空き容量・画面の口）。どこにも送らない"
+python_fix = "install.ps1 をもう一度回す（uv が NightPlay 用の Python 3.12 を入れる）"
+game = "ゲームのフォルダ"
+no_game = "{path} にも、その上にも project.godot が無い"
+no_game_fix = "ゲームのフォルダ（project.godot のある所）で回すか、--project でそのフォルダを渡す"
+port = "画面の口"
+port_ok = "127.0.0.1 で口を開けられる"
+port_no = "127.0.0.1 で口を開けられない"
+port_fix = "ほかの物がふさいでいないか確かめる。セキュリティのソフトが止めているなら、python.exe を許す"
+uv_no = "uv が見つからない"
+uv_fix = "install.ps1 をもう一度回し、新しい PowerShell の窓を開き直す"
+git_owner = "{path} の持ち主が、今の Windows のユーザーと違う（git が dubious ownership と言う）"
+git_owner_fix = "NightPlay の確かめはこのままでも動く。自分で git を使うなら：git config --global --add safe.directory {path}"
+git_no = "{path} は git の中に無い"
+git_no_fix = "ゲームのフォルダで git init し、1 回コミットする（確かめはコミットどうしを比べる）"
+clone = "作業用の repo"
+clone_none = "まだ無い（最初の確かめで作る）"
+clone_owner_fix = "NightPlay はこのままでも読める。困るなら、そのフォルダを消すと次の確かめで作り直す"
+clone_broken = "{path} が git の repo として読めない"
+clone_broken_fix = "{path} を消す。次の確かめで作り直す"
+setup_stopped = "前の setup が止まっていた：{reason}"
+setup_fix = "ゲームのフォルダで nightplay setup をもう一度回す"
+settings = "NightPlay の設定"
+no_tapes_config = "geckotch.yaml が無い（遊びを録れない）"
+tapes_config_fix = "{path} を直すか消して、nightplay setup をもう一度回す"
+tapes = "録った遊び"
+tapes_none = "まだ無い"
+tapes_none_fix = "画面の「遊びを録る」で 2〜3 本録る"
+tapes_count = "{count} 本（録り直しが要る物 {again} 本）"
+tapes_again_fix = "画面の「録った遊び」で「録り直して」と出たテープを録り直す"
+godot_missing = "設定の場所 {path} に Godot が無い"
+godot_fix = "Godot 4 の console 版（Godot_v4.x-stable_win64_console.exe）の場所を確かめて、nightplay setup をもう一度回す"
+godot_version = "{path} が Godot 4 と答えない（{version}）"
+godot_console_fix = "console 版（名前が _console.exe で終わる物）にすると、Godot の出す文が確かめに残る。nightplay setup で選び直す"
+room = "空き容量"
+room_seen = "作業用のフォルダの入れ物に {free}"
+room_fix = "5 GB 以上空ける（確かめはゲームの写しを作る。20 GB あると安心）"
+page_button = "この PC を確かめる"
+page_note = "確かめや録りがうまくいかないとき：この PC で邪魔になっている物を 1 行ずつ出す。困ったときは、出た行をそのまま DM に貼って（どこにも送らない）"
+
+# The joins of the reports and logs (rc17: what was written in the code)
+[report]
+list_sep = "、"
+labelled = "{label}：{text}"
+aside = "{text}（{aside}）"
+lines_why = "、{why} {count}"
+
+[ui_consent]
+heading = "AI のテストの見つけの仕分け"
+note = "AI のテストの確かめで見つけが出たとき、それが変更の狙いどおりかを、この PC の Claude Code（claude -p、claude-sonnet-5-5）に 2 回聞く。送る物は、2 つの版の差分、違った値、その値を出したテストの中身。送り先は、Claude Code がいつも送っている Anthropic。あなたの Claude の枠を使う。同意するまでは聞かず、確かめの結果に「v6 で測った数は当てはまらない」と出る。やめるときは、NightPlay の作業フォルダの triage-consent.json を消す"
+button = "仕分けに送ることに同意する"
+given = "同意済み。次の AI のテストの確かめから、見つけを仕分けに聞く"
+
+[make_tests]
+help = "このゲームの AI のテストを、v6 で測った書き手（claude -p、opus、60 分まで）と門で作る。書き手にはゲームのその版の木だけを渡す。門を通ったテストだけを nightplay/ai_tests に置く"
+
+[make_tests.option]
+ref = "テストを書く版（既定は HEAD）"
+minutes = "書き手の時間の上限（分）"
+
+[make_tests.message]
+gate_failed = "書き手のテストは門を通らなかった。何が落ちたかは {path} にある。ゲームの nightplay/ai_tests は変えていない。"
+done = "門を通ったテスト {count} 本を {path} に置いた。前にあったテストは、その横の ai_tests.before-… に残してある。"
+
+[geckotch.make]
+first = "先に make_tests_start で、v6 で測った書き手と門にテストを作らせるのを勧める（60 分ほど。v6 の数が当てはまるのはこの形だけ）。自分で書く時の書き方は次の通り。"
+started = "AI のテストを作り始めた（{ref} の版。v6 で測った書き手 claude -p・opus が、ゲームのその版の木だけを読んで書き、門で確かめる）。60 分ほどかかる。書き手には、ゲームの木の中身が Anthropic に送られる。状態は make_tests_status で聞く。ログ：{log}"
+none = "このゲームでは、まだテストを作り始めていない。make_tests_start で始める。"
+
+[fast_check]
+help = "AI のテストを速めても同じ値が出るか確かめる。普通の速さで 2 回、速めて 2 回以上（既定 4 回）、1 本ずつ回す"
+too_few = "速めて回す数は 2 回以上にしてください（1 回だけ合っても決められないため）。"
+normal = "普通の速さで"
+fast = "速めて"
+run = "{ref} を{speed}回しています（{index}/{count} 回目）。"
+same = "速めても同じ：速めた {fast} 回とも、普通の速さの 2 回と同じ値が出た。nightplay.yaml の godot: に fast: true と書くと、確かめが速くなります。"
+differs = "速めると違う：速めた {fast} 回のうち {differ} 回で、普通の速さと違う値が出た。fast は切のまま（書かない）にしてください。"
+wavers = "決められない：普通の速さの 2 回で、値が揃わなかった（揺れる）。fast は切のまま（書かない）にしてください。"
+no_log = "決められない：記録が残らなかった回があった。fast は切のまま（書かない）にしてください。"
+title = "# 速めて回す確かめ（{ref}）"
+row_base = "{ref}（普通の速さで {count} 回）"
+row_head = "{ref}（速めて {count} 回）"
+run_line = "{speed} {index} 回目：比べた値 {lines} 個（sha {sha}）"
+no_log_line = "{speed} {index} 回目：記録が無い"
+left_out = "揺れる値の一覧から外した名前：{count} 個"
+differing = "普通の速さと違った値：{count} 個（{names}）"
+more = "ほか {count} 個"
+
+[fast_check.option]
+ref = "確かめる版（既定は HEAD）"
+runs = "速めて回す数（2 以上、既定 4）"
+
+[ui.summary]
+line = "テスト {run}：{count} 個の値が変わった。たとえば {key} が {before} → {after}（新しい版 {head}）。"
+reruns = "回し直し {seen}/{reruns}"
+
+[diff]
+help = "D（試験版）：変更ごとに AI が差分を読んでテストを書き、前の版と後の版で回して、振る舞いが変わった所を知らせる（ADR-0142）。"
+title = "# 変更の確かめ（D・試験版）：{before} → {after}"
+bad_ref = "{ref} は、このリポジトリのコミットとして読めません（{detail}）。"
+no_change = "{before} と {after} の間に差分がありません。"
+writing = "AI が {before} → {after} の差分を読んで、テストを書いています（{minutes} 分まで）。"
+running = "{name}（{ref}）でテストを回しています（{count} 回目まで）。"
+changed = "振る舞いが変わった：後の版の {runs} 回とも、前の版と違う値か結果が出た。"
+same = "変わった所は見つからなかった（AI が書いたテストの範囲で。前の版で揺れた値と、差分で説明がつく値は除く）。"
+base_did_not_run = "前の版の {runs} 回のうち {lost} 回で、テストが最後まで動かなかった（{why}）ので、比べられない。「変わった所は無い」とは言えない。"
+gate_failed = "AI が書いたテストが門を通らなかったので、比べていない（前の版で動かない、ゲームのファイルを変えた、など）：{path}"
+preview = "試験版：テストは AI が差分を読んで書くので、差分の近くしか見ない。変わった所がバグか、狙いどおりかは人が読む。"
+tests = "AI のテスト：{files} ファイル、テストの関数 {defined} 本（{path}）"
+writer = "テストを書いた AI：{minutes} 分、{cost}"
+cost = "{cost} ドル"
+cost_unknown = "費用は分からない"
+writer_timed_out = "（時間切れで止め、それまでに書いた分を使った）"
+base = "前の版：2 回とも同じだった値 {steady} 個を比べた。回ごとに揺れたので外した値 {unsteady} 個。"
+after_run = "後の版の {index} 回目：違った値 {differences} 個、差分で説明がついた値 {explained} 個、落ちたテスト {failed}{ran}"
+not_run = "（最後まで動かなかった）"
+shown = "違った値（1 回目、最初の {count} 個。前 → 後）："
+short_title = "## 報告の欠け（書かれたテストの本数と、報告された本数）"
+short_run = "{run}：テストの関数 {defined} 本のうち、報告は {reported} 本。ゲームが途中で終わったか止まった恐れがあり、この回の「違いなし」は当てにならない。"
+short_none = "どの回も、テストの関数 {defined} 本をすべて報告した。"
+errors_title = "## 後の版だけに出た SCRIPT ERROR（テストが PASS でも出る物）"
+error = "{text}（後の版の {runs}/{total} 回）"
+errors_none = "無し。"
+place_inside = "作業の場所がリポジトリ（{path}）の中にあります。テストを書く AI はリポジトリを読まない決まりなので、始めません。LOCALAPPDATA がリポジトリの外を指すようにしてください。"
+undecided = "決められない：{why}。前の版と後の版を比べきれていないので、「変わった所は無い」とは言えない。"
+why_not_run = "後の版で最後まで動かなかった回がある"
+why_short = "書かれたテストの本数より報告が少ない回がある"
+why_none_defined = "テストの関数（func test_…）を 1 本も数えられなかった"
+why_join = "、"
+no_tests = "AI がテストを 1 本も書かなかったので、比べていない。AI の最後の言葉：{why}。Claude Code にサインインしているかを確かめて、もう一度回してください（書き手の記録：{path}）"
+no_tests_silent = "（言葉なし）"
+writer_error = "（AI は途中で止まった：{why}。それまでに書いた分を使った）"
+game_outside = "ゲームのフォルダ（{game}）を、git のリポジトリ（{top}）の中として読めません。subst のドライブやジャンクションを通さない、元のパスで回してください。"
+base_ended = "起動で終わる {count} 回"
+base_timed_out = "時間切れ {count} 回"
+
+[diff.option]
+before = "前の版（git が分かる名前。既定は HEAD~1）"
+after = "後の版（既定は HEAD）"
+minutes = "AI がテストを書く時間の上限（分、15 まで）"

@@ -1,0 +1,288 @@
+# Geckotch
+
+**A regression check for Godot 4 games, where an AI writes the tests.**
+For one commit, Geckotch has an AI write a few tests on the version before the change, runs them on the version before and the version after, and lists the values that differ. You write no tests and no expected answers.
+
+Preview (rc19-d3). Windows only. Works through Claude Code; AI tools other than Claude are not supported yet.
+
+日本語は下にあります（[日本語](#日本語)）。
+
+## What it does
+
+1. Reads the diff between two commits (`HEAD~1` and `HEAD` by default).
+2. An AI (Claude Code's `claude -p`) writes 2–5 tests on the older version. The tests assert nothing: they print the values the change touches.
+3. A gate keeps a test only if it runs on the older version and changes no game file.
+4. The older version is run twice. Only the values that came out the same both times are compared, so a value that wavers by itself is not reported as a change.
+5. The same tests run on the newer version, headless. `report.md` lists the values that differ.
+
+Whether a difference was meant or is a bug is for you to decide. The list is not a verdict on bugs: a change you intended shows up too.
+
+## Quick start
+
+You need:
+
+- Windows 10 or 11
+- A Godot 4 game kept in git, with at least two commits
+- The console build of Godot 4 (`Godot_v4.x-stable_win64_console.exe`, in the same download as the normal one)
+- git on the PATH
+- Claude Code, signed in
+
+```powershell
+git clone https://github.com/sachi21ya/geckotch $HOME\geckotch
+powershell -ExecutionPolicy Bypass -File $HOME\geckotch\install.ps1 <your game folder>
+cd <your game folder>
+uv run --no-dev --project $HOME\geckotch nightplay diff HEAD~1 HEAD
+```
+
+The last line it prints is the path of `report.md`.
+
+- `install.ps1` looks for the console build of Godot 4 and asks once if it cannot find one. If uv is missing it asks before installing it from astral.sh; Python 3.12 and the packages then come from PyPI. The first time takes 1–5 minutes. It also opens a page in your browser, which this quick start does not use.
+- It writes `nightplay\nightplay.yaml`, `nightplay\geckotch.yaml` and `nightplay\.gitignore` beside your `project.godot`. Nothing else in your game folder or git history is changed.
+
+### Or let Claude Code do it
+
+Open Claude Code in your game folder and paste this:
+
+```text
+Please install Geckotch (a preview of a testing tool for Godot 4) for the game in this folder and run it once. Use Windows PowerShell.
+
+Check first (if something is missing, stop and tell me):
+- This folder is a Godot 4 project kept in git, with at least two commits
+- git is on the PATH
+- The console build of Godot 4 (for example Godot_v4.x-stable_win64_console.exe) is on this PC
+
+Steps:
+1. git clone https://github.com/sachi21ya/geckotch into $HOME\geckotch.
+2. If uv is missing, ask me first, then install it the official way (https://astral.sh/uv/install.ps1). install.ps1 stops with a question when uv is missing, so do this before it.
+3. Run: powershell -ExecutionPolicy Bypass -File $HOME\geckotch\install.ps1 <this game folder>. If it stops because it cannot find Godot, point the environment variable NIGHTPLAY_GODOT, or godot.executable in nightplay\nightplay.yaml, to the console build and run it again. It opens a page in the browser; that page is not used this time.
+4. Before the next step, check with me: an AI writes the tests, which costs about 0.7-0.8 USD (up to about 1.4) on my Claude account and takes 5-15 minutes. The committed files of the earlier version and the diff are sent to the AI.
+5. In the game folder run: uv run --no-dev --project $HOME\geckotch nightplay diff HEAD~1 HEAD. It takes a while, so use a 20-minute timeout or run it in the background.
+6. Read the report.md named on the last line. Compare each value marked as changed with what the HEAD commit did, sort them into looks intended / may be a bug / cannot tell, and report briefly. If the report has a "missing reports" section, say so too. Whether something is a bug is my call.
+
+Rules:
+- Do not change the game's code or git history.
+- If the exit code is not 0, show me the output and the exit code as they are.
+```
+
+## What it costs
+
+Measured per commit:
+
+- AI: about 0.7–0.8 USD, up to about 1.4 USD, on the Claude account your Claude Code is signed in to. It stops at 3 USD or 15 minutes. An `ANTHROPIC_API_KEY` you have set is not used.
+- Godot: 4–5 minutes.
+
+Not measured: how many commits a flat-rate Claude plan covers, and the cost on a large game.
+
+## How well it works
+
+These are our own measurements. Your game may differ.
+
+| What | Result | Where it was measured |
+| --- | --- | --- |
+| Real bugs found | 47 of 60 | A held-out set: real commits of 15 public Godot games, one set. The pass line was fixed before measuring. |
+| Real bugs found | 82 of 95 | Our in-house trial set (the set the method was developed on) |
+| Rename-only commits reported as a change | 1 of 30 | In-house trial |
+| Verdict changed when the AI wrote the tests again | 2 of 40 | In-house trial. Both were bugs; one was found the first time and missed the second. |
+| Same tests run again, same verdict | 215 of 215 | In-house trial |
+
+## What it does not do
+
+- It does not say how many of *your* bugs it finds.
+- It is not quiet: intended changes are reported too, so there is reading to do.
+- Bugs that show only on screen are not seen.
+- Changes far from the diff are not seen: the tests look near the diff.
+- A test can pass while a script error is printed. Script errors that only the newer version shows are listed apart.
+- A game that quits by itself as it starts (for example without Steam) loses tests, or does not pass the gate.
+- Windows only. Measured with Godot 4.7.2.
+- It compares commits. Changes you have not committed are not seen.
+
+## What is sent to an AI
+
+- The AI reads a copy of every committed file of the older version, and the diff between the two commits, through your Claude Code login. A secret you committed is in that copy: do not use Geckotch on a repository with committed secrets.
+- We do not claim that nothing else can be read: your home folder is not in the deny list.
+- Geckotch itself sends nothing anywhere. It has no telemetry and no update check.
+
+## Where things go
+
+| Where | What |
+| --- | --- |
+| `%LOCALAPPDATA%\NightPlay\twin\<repo>-<8 characters>\diff\<date>\` | the tests, the logs, `report.md` |
+| `<your game folder>\nightplay\` | the settings files |
+| `$HOME\geckotch\.venv\` | Python and the packages |
+
+To remove Geckotch, delete these three folders. Stopping with Ctrl+C leaves the working copies behind.
+
+## Exit codes
+
+| Code | Meaning | What to do |
+| --- | --- | --- |
+| 0 | Changed, or nothing changed | Read `report.md`. If it has a "missing reports" section, "nothing found" does not mean "nothing changed". |
+| 1 | The tests did not pass the gate | A game that quits as it starts stops here. |
+| 2 | A ref or folder that cannot be used | Check that there are two commits and the names are right. |
+| 3 | git, Godot or Claude Code could not start | git on the PATH; Claude Code signed in; `godot.executable` in `nightplay\nightplay.yaml` or `NIGHTPLAY_GODOT` pointing at the console build. |
+| 4 | Undecided: a run lost tests or did not finish | Do not read it as "nothing changed". |
+| 5 | The AI wrote no tests | Check that Claude Code is signed in and run again. |
+
+## Questions
+
+**Do I have to write tests?**
+No. The AI writes them for each commit. The tests it wrote are kept beside `report.md`, so you can read them.
+
+**Does it tell me whether a change is a bug?**
+No. It tells you what changed between two commits. You compare that with what you meant to change.
+
+**Does it work with Godot 3, C#, or other engines?**
+It was built and measured on Godot 4 with GDScript. Nothing else has been tried.
+
+**Does it work with AI tools other than Claude Code?**
+Not yet.
+
+**Does it work on macOS or Linux?**
+Not yet. Windows only.
+
+**Is there a hosted version?**
+No. Everything runs on your PC; the only outside party is the AI you are signed in to.
+
+## More
+
+- The full manual, including the browser page and recorded plays: [docs/GUIDE.md](docs/GUIDE.md)
+- What changed in each version: [CHANGES.md](CHANGES.md)
+- Licences of the packages it installs: [THIRD-PARTY.md](THIRD-PARTY.md)
+
+## Feedback
+
+Please open an issue. Most useful: how many commits you checked, how many of the reported changes were real bugs, intended changes, or unclear, how long it took and what it cost, and where you got stuck. You do not need to attach `report.md`: it contains names from your game.
+
+## Licence
+
+Apache License 2.0. See [LICENSE](LICENSE).
+
+---
+
+## 日本語
+
+**Godot 4 のゲーム向けの、AI がテストを書く回帰チェックです。**
+コミット 1 つにつき、AI が変更前の版にテストを数本書き、変更前と変更後の両方で実行して、値が違った所を一覧にします。テストも、テストの答えも書きません。
+
+試験版（rc19-d3）です。Windows のみ。Claude Code を通して動きます。Claude 以外の AI ツールは未対応です。
+
+### 何をするか
+
+1. 2 つのコミット（既定は `HEAD~1` と `HEAD`）の差分を読みます。
+2. AI（Claude Code の `claude -p`）が、古い版にテストを 2〜5 本書きます。テストは合否を決めず、変更が触る所の値を出すだけです。
+3. 古い版で動き、ゲームのファイルを変えないテストだけを残します。
+4. 古い版を 2 回実行し、2 回とも同じだった値だけを比べます。ひとりでに揺れる値を「変化」と報告しないためです。
+5. 同じテストを新しい版で（画面を出さずに）実行し、違った値を `report.md` に並べます。
+
+違いが意図どおりか、バグかは、使う人が決めます。一覧はバグの判定ではありません。意図した変更も出ます。
+
+### 始め方
+
+用意する物：
+
+- Windows 10 か 11
+- git で管理している Godot 4 のゲーム（コミットが 2 つ以上）
+- Godot 4 の console 版（`Godot_v4.x-stable_win64_console.exe`。通常版と同じダウンロードに入っています）
+- PATH の通った git
+- サインイン済みの Claude Code
+
+```powershell
+git clone https://github.com/sachi21ya/geckotch $HOME\geckotch
+powershell -ExecutionPolicy Bypass -File $HOME\geckotch\install.ps1 <ゲームのフォルダ>
+cd <ゲームのフォルダ>
+uv run --no-dev --project $HOME\geckotch nightplay diff HEAD~1 HEAD
+```
+
+最後の行に `report.md` の場所が出ます。
+
+- `install.ps1` は Godot 4 の console 版を探し、見つからなければ 1 回だけ聞きます。uv が無ければ、確認のうえ astral.sh から入れ、Python 3.12 と部品は PyPI から取ります。初回は 1〜5 分です。ブラウザで画面も開きますが、この手順では使いません。
+- `project.godot` の隣に `nightplay\nightplay.yaml`、`nightplay\geckotch.yaml`、`nightplay\.gitignore` を書きます。ゲームのフォルダと git の履歴は、ほかには変えません。
+
+Claude Code に任せる場合は、ゲームのフォルダで Claude Code を開き、上の英語の依頼文（[Or let Claude Code do it](#or-let-claude-code-do-it)）を貼り付けてください。日本語で「この文のとおりに進めて」と添えれば、日本語で報告します。
+
+### 費用
+
+1 コミットあたりの実測です。
+
+- AI：0.7〜0.8 ドルほど、多い時で 1.4 ドルほど。Claude Code でサインインしているアカウントにかかります。3 ドルか 15 分で止まります。`ANTHROPIC_API_KEY` を設定していても使いません。
+- Godot：4〜5 分。
+
+測っていない事：定額の契約で何コミット回せるか。大きいゲームでの費用。
+
+### どれだけ見つけるか
+
+私たちが測った値です。あなたのゲームで同じになるとは限りません。
+
+| 何を | 結果 | どこで測ったか |
+| --- | --- | --- |
+| 見つけた本物のバグ | 60 件中 47 件 | 別に取っておいたデータ（公開されている Godot ゲーム 15 本の実コミット、1 セット）。合格の線は測る前に決めました。 |
+| 見つけた本物のバグ | 95 件中 82 件 | 社内の試し（方法を作るのに使ったデータ） |
+| 名前の付け替えだけのコミットを「変化」と通知 | 30 件中 1 件 | 社内の試し |
+| AI がテストを書き直すと判定が変わった | 40 件中 2 件 | 社内の試し。どちらもバグで、1 件は 1 回目に見つけて 2 回目に見落としました。 |
+| 同じテストを回し直して同じ判定 | 215 件中 215 件 | 社内の試し |
+
+### できない事
+
+- あなたのゲームのバグを何割見つけるかは言えません。
+- 静かではありません。意図した変更も通知するので、読む量があります。
+- 画面にだけ出るバグは見えません。
+- 差分から離れた所の変化は見えません（テストは差分の近くを見ます）。
+- スクリプトのエラーが出てもテストが PASS する事があります。新しい版だけに出たエラーは別欄に出します。
+- 起動時に自分で終わるゲーム（Steam につながらないと終わる物など）は、テストが欠けるか、検査を通りません。
+- Windows のみ。測ったのは Godot 4.7.2 です。
+- 比べるのはコミットどうしです。コミットしていない変更は見ません。
+
+### AI に送られる物
+
+- AI は、古い版のコミット済みファイル全部の写しと、2 つのコミットの差分を、あなたの Claude Code のアカウントで読みます。コミットした秘密（鍵、パスワードなど）もその写しに入ります。秘密をコミットしたリポジトリでは使わないでください。
+- これ以外が読まれない事は言い切りません（ホームのフォルダは禁止の設定に入っていません）。
+- Geckotch 自身はどこにも何も送りません。利用状況の送信も、更新の確認もありません。
+
+### 置き場
+
+- `%LOCALAPPDATA%\NightPlay\twin\<リポジトリ名>-<8 文字>\diff\<日時>\`：テスト、ログ、`report.md`
+- `<ゲームのフォルダ>\nightplay\`：設定のファイル
+- `$HOME\geckotch\.venv\`：Python と部品
+
+消す時は、この 3 つのフォルダを消します。Ctrl+C で止めると、作業用の写しが残ります。
+
+### 終了コード
+
+| 番号 | 意味 | 次の手 |
+| --- | --- | --- |
+| 0 | 変わった、または同じ | `report.md` を読みます。「報告の欠け」があるなら、「見つからなかった」は「変わっていない」ではありません。 |
+| 1 | テストが検査を通らなかった | 起動ですぐ終わるゲームはここで止まります。 |
+| 2 | 使えない ref かフォルダ | コミットが 2 つ以上あるか、名前を確かめます。 |
+| 3 | git、Godot、Claude Code のどれかが始まらなかった | git は PATH、Claude Code はサインイン、Godot は `nightplay\nightplay.yaml` の `godot.executable` か `NIGHTPLAY_GODOT` に console 版の場所を指します。 |
+| 4 | 決められない（テストが欠けた回か、最後まで動かなかった回がある） | 「同じ」と読まないでください。 |
+| 5 | AI がテストを書かなかった | サインインを確かめて回し直します。 |
+
+### よくある質問
+
+**テストを書く必要はありますか。**
+ありません。コミットごとに AI が書きます。書かれたテストは `report.md` の隣に残るので、読めます。
+
+**変化がバグかどうかを教えてくれますか。**
+いいえ。2 つのコミットの間で何が変わったかを知らせます。意図した変更と照らすのは、使う人です。
+
+**Godot 3、C#、ほかのエンジンで動きますか。**
+作って測ったのは Godot 4 と GDScript です。ほかは試していません。
+
+**Claude Code 以外の AI ツールで動きますか。**
+まだです。
+
+**macOS や Linux で動きますか。**
+まだです。Windows のみです。
+
+### もっと詳しく
+
+- 全部の説明（ブラウザの画面、遊びの録りを含む）：[docs/GUIDE.md](docs/GUIDE.md)
+- 版ごとの変更：[CHANGES.md](CHANGES.md)
+
+### 感想・不具合
+
+issue に書いてください。助かるのは、回したコミットの数、「変わった」と出た物のうち本当のバグ・意図した変更・分からない物の数、かかった時間と費用、困った所です。`report.md` は付けなくて構いません（ゲームの中の名前が入ります）。
+
+### ライセンス
+
+Apache License 2.0（[LICENSE](LICENSE)）。
