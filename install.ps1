@@ -6,7 +6,7 @@
 # game; removed first, so a second run replaces it), then `nightplay setup --install`: it finds
 # Godot (the second word first; none: it says to give it so), writes nightplay\ beside
 # project.godot and ends, so PowerShell comes back. The page is `nightplay ui`.
-# Plan 3984: its words come from core\i18n (English on an English Windows, as nightplay says
+# Its words come from core\i18n (English on an English Windows, as nightplay says
 # it); a uv this window cannot find by name (just installed, or put in before) is used by its
 # full path, said at the end; where nobody can answer the question, it stops with code 2.
 param([string]$Game = '', [string]$Godot = '')

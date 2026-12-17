@@ -172,7 +172,7 @@ def judge(
     ]
     if base.ran and _diverged(branch.values) and not _shaken(branch.values):
         # Its tests ran in another state than the base's: the divergence is the one
-        # difference (ADR-0086, PM 11/26 verification-plan.md 2612-2617).
+        # difference (ADR-0086, PM 11/26).
         failed = ()
         differences = [Difference(TAPE_KEY, base.values.get(TAPE_KEY, "null"),
                                   branch.values[TAPE_KEY])]  # fmt: skip

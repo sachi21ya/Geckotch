@@ -1,5 +1,5 @@
 """``nightplay observe-unsteady``: a game's list of keys that ever wavered in a base (PM np-pm-3
-11/30, verification-plan.md 2765, Q11; ADR-0115).
+11/30; ADR-0115).
 
 par6 showed one version's base wavering in one set of 3 runs and not in another. So the keys a
 base's runs do not show alike are added to the game's list (one key a line, kept once, sorted),
