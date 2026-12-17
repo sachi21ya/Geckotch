@@ -8,14 +8,17 @@ paths, a budget of 3 USD, the person's repository refused to it, and no ANTHROPI
 from __future__ import annotations
 
 import os
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Annotated
 
 import typer
 
 from apps.cli.diff import WRITER_MINUTES, DiffOptions, execute_diff
+from apps.cli.fail_note import STOPPED, facts_note, said_error, stage_of, warned_of
 from apps.cli.write_cli import WRITER_MODEL, WRITER_NOTE
 from core.i18n import Msg, t
+from core.ports import DoctorPort
 from core.ports_loop import AgentPort, VersionPort
 
 WRITER_BUDGET_USD = 3.0  # writer_s1c.py's --max-budget-usd
@@ -39,11 +42,55 @@ def diff_command(
         float, typer.Option("--minutes", min=1, max=WRITER_MINUTES, help=t(Msg.DIFF_OPT_MINUTES))
     ] = WRITER_MINUTES,
     model: Annotated[str, typer.Option("--model", help=t(Msg.WRITE_OPT_MODEL))] = WRITER_MODEL,
+    twice: Annotated[bool, typer.Option("--twice", help=t(Msg.DIFF_OPT_TWICE))] = False,
+    retry_gate: Annotated[
+        bool, typer.Option("--retry-on-gate-fail", help=t(Msg.DIFF_OPT_RETRY_GATE))
+    ] = False,
 ) -> None:
+    options = DiffOptions(
+        project, before, after, minutes=minutes, twice=twice, retry_gate=retry_gate
+    )
+    said: list[str] = []
+
+    def echo(line: str) -> None:
+        said.append(line)
+        typer.echo(line)
+
+    try:
+        code = run_diff(options, echo=echo, model=model)
+        stage, error = said_error(said, code)
+    except KeyboardInterrupt:  # the copies are gone already (diff.py's finally)
+        code, stage, error = STOPPED, stage_of(said, None), t(Msg.FAIL_NOTE_STOPPED)
+    if code != 0:  # the note to paste (ADR-0148); where the report is, said above
+        for line in facts_note(project.resolve(), code=code, stage=stage, error=error,
+                               port=_probe(), warned=warned_of(said)):  # fmt: skip
+            typer.echo(line)
+    raise typer.Exit(code)
+
+
+def _probe() -> DoctorPort:
+    from adapters.host_system.doctor import SystemDoctor
+
+    return SystemDoctor()
+
+
+def versions_for(godot: Path, environ: Mapping[str, str]) -> VersionPort:
+    """Godot with this process's environment, as every Godot of NightPlay (write_cli.py), less
+    the names the writer is refused: it runs the game's code and the tests the AI wrote, and a
+    test may print what it reads (ADR-0142 addendum)."""
+    from adapters.tests_ai import GodotVersions
+
+    return GodotVersions(godot, {k: v for k, v in environ.items() if k not in DROPPED_ENV})
+
+
+def run_diff(
+    options: DiffOptions, *, echo: Callable[[str], None], model: str = WRITER_MODEL
+) -> int:
+    """``nightplay diff`` with the real git, Godot and writer: the command's body, and the body
+    of the MCP tool diff_start's background run (apps/cli/check_run.py, ADR-0146)."""
     from adapters.clock_system import SystemClock
     from adapters.host_system.procs import SystemSweeper
     from adapters.llm_claude_cli.writer import ClaudeCliWriter
-    from adapters.tests_ai import GodotVersions
     from adapters.vcs_git.diff_text import GitDiffText
 
     note = WRITER_NOTE.read_text(encoding="utf-8").strip()
@@ -53,18 +100,13 @@ def diff_command(
                                model=model, note=note, bash=False, budget_usd=WRITER_BUDGET_USD,
                                deny=[repository], drop_env=DROPPED_ENV)  # fmt: skip
 
-    def versions_for(godot: Path) -> VersionPort:
-        # this process's environment, as every Godot of NightPlay (write_cli.py)
-        return GodotVersions(godot, os.environ)
-
-    code = execute_diff(
-        DiffOptions(project, before, after, minutes=minutes),
-        echo=typer.echo,
+    return execute_diff(
+        options,
+        echo=echo,
         environ=os.environ,
-        versions_for=versions_for,
+        versions_for=lambda godot: versions_for(godot, os.environ),
         changes=GitDiffText(),
         agent_for=agent_for,
         sweeper=SystemSweeper(),
         clock=SystemClock(),
     )
-    raise typer.Exit(code)

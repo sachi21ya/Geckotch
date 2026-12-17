@@ -14,6 +14,7 @@ from pathlib import Path
 from apps.cli.checkpoint import CheckpointOptions, JumpOptions, execute_checkpoint, execute_jump
 from apps.cli.classify import ClassifyOptions, execute_answer, execute_classify
 from apps.cli.explore import ExploreOptions, execute_explore, execute_replay
+from apps.cli.godot_project import project_folder
 from apps.cli.run import ExitCode
 from apps.cli.verify import GameFactory, VerifyOptions, execute_verify
 from core.i18n import Msg, t
@@ -147,6 +148,7 @@ def _with_project(
     if not chosen:
         return t(Msg.MCP_NO_PROJECT, env=PROJECT_ENV)
     lines: list[str] = []
-    code = run(Path(chosen), lines.append)
+    # game/ below the top of the repository is found, as init does (ADR-0156)
+    code = run(project_folder(Path(chosen)), lines.append)
     head = t(_HEADS.get(ExitCode(code), Msg.MCP_RESULT_FAILED), code=code)
     return "\n".join([head, *lines][:MAX_LINES])

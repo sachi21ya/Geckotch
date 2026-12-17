@@ -1,5 +1,7 @@
-"""The Geckotch MCP server: check_start and check_status (ADR-0065); observe_setup,
-observe_start and observe_status (ADR-0066).
+"""The Geckotch MCP server: diff_start, diff_status and diff_result, D's ``nightplay diff``
+(ADR-0146). The old way's tools, check_start and check_status (ADR-0065), observe_setup,
+observe_start and observe_status (ADR-0066), make_tests_start and make_tests_status (ADR-0121),
+only with GECKOTCH_LEGACY_TOOLS=1.
 
 Run with ``uv run geckotch-mcp`` (stdio). Nothing but the protocol may reach stdout:
 the check runs in a process of its own and writes to its log file.
@@ -9,13 +11,18 @@ from __future__ import annotations
 
 import asyncio
 import os
+from collections.abc import Callable, Coroutine, Mapping
+from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 
 from adapters.host_system import SystemBackground
+from apps.mcp.diff_result import diff_result
 from apps.mcp.geckotch_tools import (
     check_start,
     check_status,
+    diff_start,
+    diff_status,
     make_tests_start,
     make_tests_status,
     observe_setup,
@@ -24,45 +31,97 @@ from apps.mcp.geckotch_tools import (
 )
 from core.i18n import Msg, t
 
-server = MCPServer(name="geckotch", instructions=t(Msg.GECKOTCH_MCP_INSTRUCTIONS))
+Tool = tuple[str, Callable[..., Coroutine[Any, Any, str]], Msg]
+
+LEGACY_ENV = "GECKOTCH_LEGACY_TOOLS"  # "1": the old way's tools too
 _BACKGROUND = SystemBackground()
 
 
-@server.tool(name="check_start", description=t(Msg.GECKOTCH_MCP_TOOL_START))
 async def check_start_tool(project: str = "", base: str = "HEAD~1", head: str = "HEAD") -> str:
     return await asyncio.to_thread(check_start, project or None, base, head, background=_BACKGROUND)
 
 
-@server.tool(name="check_status", description=t(Msg.GECKOTCH_MCP_TOOL_STATUS))
 async def check_status_tool(project: str = "") -> str:
     return await asyncio.to_thread(check_status, project or None, background=_BACKGROUND)
 
 
-@server.tool(name="observe_setup", description=t(Msg.GECKOTCH_MCP_TOOL_OBSERVE_SETUP))
 async def observe_setup_tool(project: str = "") -> str:
     return await asyncio.to_thread(observe_setup, project or None)
 
 
-@server.tool(name="observe_start", description=t(Msg.GECKOTCH_MCP_TOOL_OBSERVE_START))
 async def observe_start_tool(project: str = "", base: str = "HEAD~1", head: str = "HEAD") -> str:
     return await asyncio.to_thread(
         observe_start, project or None, base, head, background=_BACKGROUND
     )
 
 
-@server.tool(name="observe_status", description=t(Msg.GECKOTCH_MCP_TOOL_OBSERVE_STATUS))
 async def observe_status_tool(project: str = "") -> str:
     return await asyncio.to_thread(observe_status, project or None, background=_BACKGROUND)
 
 
-@server.tool(name="make_tests_start", description=t(Msg.GECKOTCH_MCP_TOOL_MAKE_START))
 async def make_tests_start_tool(project: str = "", ref: str = "HEAD") -> str:
     return await asyncio.to_thread(make_tests_start, project or None, ref, background=_BACKGROUND)
 
 
-@server.tool(name="make_tests_status", description=t(Msg.GECKOTCH_MCP_TOOL_MAKE_STATUS))
 async def make_tests_status_tool(project: str = "") -> str:
     return await asyncio.to_thread(make_tests_status, project or None, background=_BACKGROUND)
+
+
+async def diff_start_tool(
+    project: str = "",
+    before: str = "HEAD~1",
+    after: str = "HEAD",
+    twice: bool = False,
+    retry_on_gate_fail: bool = False,
+) -> str:
+    return await asyncio.to_thread(diff_start, project or None, before, after,
+                                   background=_BACKGROUND, twice=twice,
+                                   retry_gate=retry_on_gate_fail)  # fmt: skip
+
+
+async def diff_status_tool(project: str = "") -> str:
+    return await asyncio.to_thread(diff_status, project or None, background=_BACKGROUND)
+
+
+async def diff_result_tool(project: str = "") -> str:
+    return await asyncio.to_thread(diff_result, project or None, background=_BACKGROUND)
+
+
+def _tools() -> tuple[list[Tool], list[Tool]]:
+    """D's tools, and the old way's (check, observe, make_tests)."""
+    d = [
+        ("diff_start", diff_start_tool, Msg.GECKOTCH_MCP_TOOL_DIFF_START),
+        ("diff_status", diff_status_tool, Msg.GECKOTCH_MCP_TOOL_DIFF_STATUS),
+        ("diff_result", diff_result_tool, Msg.GECKOTCH_MCP_TOOL_DIFF_RESULT),
+    ]
+    legacy = [
+        ("check_start", check_start_tool, Msg.GECKOTCH_MCP_TOOL_START),
+        ("check_status", check_status_tool, Msg.GECKOTCH_MCP_TOOL_STATUS),
+        ("observe_setup", observe_setup_tool, Msg.GECKOTCH_MCP_TOOL_OBSERVE_SETUP),
+        ("observe_start", observe_start_tool, Msg.GECKOTCH_MCP_TOOL_OBSERVE_START),
+        ("observe_status", observe_status_tool, Msg.GECKOTCH_MCP_TOOL_OBSERVE_STATUS),
+        ("make_tests_start", make_tests_start_tool, Msg.GECKOTCH_MCP_TOOL_MAKE_START),
+        ("make_tests_status", make_tests_status_tool, Msg.GECKOTCH_MCP_TOOL_MAKE_STATUS),
+    ]
+    return d, legacy
+
+
+def build_server(environ: Mapping[str, str]) -> MCPServer:
+    """D's three tools and their instructions; the old way's seven and theirs only with
+    GECKOTCH_LEGACY_TOOLS=1 (asked to check the last commit, Claude Code chose
+    check_start while the instructions named it first, 3867)."""
+    legacy = environ.get(LEGACY_ENV, "").strip() == "1"
+    instructions = t(Msg.GECKOTCH_MCP_INSTRUCTIONS_DIFF)
+    if legacy:
+        instructions += "\n" + t(Msg.GECKOTCH_MCP_INSTRUCTIONS)
+    built = MCPServer(name="geckotch", instructions=instructions)
+    d, old = _tools()
+    for name, function, key in d + (old if legacy else []):
+        built.add_tool(function, name=name, description=t(key))
+    return built
+
+
+server = build_server(os.environ)
 
 
 def main() -> None:

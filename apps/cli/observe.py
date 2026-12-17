@@ -27,6 +27,7 @@ from core.observe import (
     judge,
     parse_run,
 )
+from core.observe.shape import RED, red_first
 from core.observe.sweep import new_errors_only
 from core.ports import WorkspaceError
 from core.tape.entry import VALUE_SHOWN, cut_value
@@ -120,6 +121,7 @@ def _files(options: ObserveOptions) -> tuple[FileChange, ...] | None:
 
 
 def _run_json(verdict: ObservedVerdict) -> dict[str, object]:
+    ordered = red_first((d.key, d.base, d.branch) for d in verdict.differences)
     return {
         "found": verdict.found,
         "not_run": verdict.not_run,
@@ -127,6 +129,9 @@ def _run_json(verdict: ObservedVerdict) -> dict[str, object]:
         "differences": len(verdict.differences),
         "explained": len(verdict.explained),
         "shown": [[d.key, d.base, d.branch] for d in _first(verdict.differences)],
+        # every difference's kind counted, and the first ones with red values first (ADR-0158)
+        "red": _red_counts(ordered),
+        "red_first": [list(v) for v in ordered[:SHOWN]],
         # it only lost its last values, and how it ended (ADR-0132)
         "cut": verdict.cut,
         "ending": verdict.ending,
@@ -136,6 +141,11 @@ def _run_json(verdict: ObservedVerdict) -> dict[str, object]:
             for key, recorded, replayed in verdict.tape_values[:SHOWN]
         ],
     }
+
+
+def _red_counts(ordered: Sequence[tuple[str, str, str | None, str]]) -> dict[str, int]:
+    counts = {name: sum(v[3] == name for v in ordered) for name in RED}
+    return {name: count for name, count in counts.items() if count}
 
 
 def _first(items: Sequence[Difference]) -> Sequence[Difference]:

@@ -3,7 +3,7 @@
 **A regression check for Godot 4 games, where an AI writes the tests.**
 For one commit, Geckotch has an AI write a few tests on the version before the change, runs them on the version before and the version after, and lists the values that differ. You write no tests and no expected answers.
 
-Preview (rc19-d3). Windows only. Works through Claude Code; AI tools other than Claude are not supported yet.
+Preview (rc19-d4). Windows only. Works through Claude Code; AI tools other than Claude are not supported yet.
 
 日本語は下にあります（[日本語](#日本語)）。
 
@@ -36,7 +36,8 @@ uv run --no-dev --project $HOME\geckotch nightplay diff HEAD~1 HEAD
 
 The last line it prints is the path of `report.md`.
 
-- `install.ps1` looks for the console build of Godot 4 and asks once if it cannot find one. If uv is missing it asks before installing it from astral.sh; Python 3.12 and the packages then come from PyPI. The first time takes 1–5 minutes. It also opens a page in your browser, which this quick start does not use.
+- `install.ps1` stops and says so when Claude Code is missing. If uv is missing it asks before installing it from astral.sh; Python 3.12 and the packages then come from PyPI. The first time takes 1–5 minutes. It looks for the console build of Godot 4; if it cannot find one, it stops and says to run the line again with the console exe as a second word: `... install.ps1 <your game folder> <Godot's console exe>`.
+- It adds an MCP server named `geckotch` to Claude Code, for your user. After restarting Claude Code you can also ask it "check what changed in the last commit with Geckotch".
 - It writes `nightplay\nightplay.yaml`, `nightplay\geckotch.yaml` and `nightplay\.gitignore` beside your `project.godot`. Nothing else in your game folder or git history is changed.
 
 ### Or let Claude Code do it
@@ -53,8 +54,8 @@ Check first (if something is missing, stop and tell me):
 
 Steps:
 1. git clone https://github.com/sachi21ya/geckotch into $HOME\geckotch.
-2. If uv is missing, ask me first, then install it the official way (https://astral.sh/uv/install.ps1). install.ps1 stops with a question when uv is missing, so do this before it.
-3. Run: powershell -ExecutionPolicy Bypass -File $HOME\geckotch\install.ps1 <this game folder>. If it stops because it cannot find Godot, point the environment variable NIGHTPLAY_GODOT, or godot.executable in nightplay\nightplay.yaml, to the console build and run it again. It opens a page in the browser; that page is not used this time.
+2. If uv is missing, ask me first, then install it the official way (https://astral.sh/uv/install.ps1). install.ps1 cannot ask from inside Claude Code and stops when uv is missing, so do this before it.
+3. Run: powershell -ExecutionPolicy Bypass -File $HOME\geckotch\install.ps1 <this game folder>. If it stops because it cannot find Godot, run the same line again with the path of the console build as a second word.
 4. Before the next step, check with me: an AI writes the tests, which costs about 0.7-0.8 USD (up to about 1.4) on my Claude account and takes 5-15 minutes. The committed files of the earlier version and the diff are sent to the AI.
 5. In the game folder run: uv run --no-dev --project $HOME\geckotch nightplay diff HEAD~1 HEAD. It takes a while, so use a 20-minute timeout or run it in the background.
 6. Read the report.md named on the last line. Compare each value marked as changed with what the HEAD commit did, sort them into looks intended / may be a bug / cannot tell, and report briefly. If the report has a "missing reports" section, say so too. Whether something is a bug is my call.
@@ -85,6 +86,13 @@ These are our own measurements. Your game may differ.
 | Verdict changed when the AI wrote the tests again | 2 of 40 | In-house trial. Both were bugs; one was found the first time and missed the second. |
 | Same tests run again, same verdict | 215 of 215 | In-house trial |
 
+### How to read the alerts
+
+- When Geckotch reports "changed", the values that differ almost always point at the part your commit changed: 102 of 103 alerts in our in-house trial.
+- It also alerts on a little over 20% of changes that have no bug. Most of those (77%) are the change doing what it was meant to do. So read an alert as a prompt to check one thing: is this change the one you meant?
+- Values of a kind where bugs are common (out of range, an order of magnitude, appeared or gone, true <-> false) are marked red and listed first. Look at those first.
+- These numbers come from our in-house trial, before a measurement on a held-out set. They may change.
+
 ## What it does not do
 
 - It does not say how many of *your* bugs it finds.
@@ -110,7 +118,7 @@ These are our own measurements. Your game may differ.
 | `<your game folder>\nightplay\` | the settings files |
 | `$HOME\geckotch\.venv\` | Python and the packages |
 
-To remove Geckotch, delete these three folders. Stopping with Ctrl+C leaves the working copies behind.
+To remove Geckotch, delete these three folders and run `claude mcp remove -s user geckotch`. Stopping with Ctrl+C leaves the working copies behind.
 
 ## Exit codes
 
@@ -166,7 +174,7 @@ Apache License 2.0. See [LICENSE](LICENSE).
 **Godot 4 のゲーム向けの、AI がテストを書く回帰チェックです。**
 コミット 1 つにつき、AI が変更前の版にテストを数本書き、変更前と変更後の両方で実行して、値が違った所を一覧にします。テストも、テストの答えも書きません。
 
-試験版（rc19-d3）です。Windows のみ。Claude Code を通して動きます。Claude 以外の AI ツールは未対応です。
+試験版（rc19-d4）です。Windows のみ。Claude Code を通して動きます。Claude 以外の AI ツールは未対応です。
 
 ### 何をするか
 
@@ -197,7 +205,8 @@ uv run --no-dev --project $HOME\geckotch nightplay diff HEAD~1 HEAD
 
 最後の行に `report.md` の場所が出ます。
 
-- `install.ps1` は Godot 4 の console 版を探し、見つからなければ 1 回だけ聞きます。uv が無ければ、確認のうえ astral.sh から入れ、Python 3.12 と部品は PyPI から取ります。初回は 1〜5 分です。ブラウザで画面も開きますが、この手順では使いません。
+- `install.ps1` は、Claude Code が無いとそう言って止まります。uv が無ければ、確認のうえ astral.sh から入れ、Python 3.12 と部品は PyPI から取ります。初回は 1〜5 分です。Godot 4 の console 版を探し、見つからなければ止まります。その時は console 版の exe の場所を 2 つ目の引数に付けて、同じ行を回し直します：`… install.ps1 <ゲームのフォルダ> <Godot の console 版の exe>`。
+- Claude Code に、あなたのユーザーで MCP の `geckotch` を足します。Claude Code を起動し直せば、「最新のコミットを Geckotch で確かめて」と頼むこともできます。
 - `project.godot` の隣に `nightplay\nightplay.yaml`、`nightplay\geckotch.yaml`、`nightplay\.gitignore` を書きます。ゲームのフォルダと git の履歴は、ほかには変えません。
 
 Claude Code に任せる場合は、ゲームのフォルダで Claude Code を開き、上の英語の依頼文（[Or let Claude Code do it](#or-let-claude-code-do-it)）を貼り付けてください。日本語で「この文のとおりに進めて」と添えれば、日本語で報告します。
@@ -223,6 +232,13 @@ Claude Code に任せる場合は、ゲームのフォルダで Claude Code を�
 | AI がテストを書き直すと判定が変わった | 40 件中 2 件 | 社内での試行。どちらもバグで、1 件は 1 回目に見つけて 2 回目に見落としました。 |
 | 同じテストを回し直して同じ判定 | 215 件中 215 件 | 社内での試行 |
 
+### 知らせの読み方
+
+- 「変わった」と知らせた時、違った値はほぼ必ず、コミットで変えた所を指します（社内での試行で、知らせ 103 件のうち 102 件）。
+- 不具合の無い変更でも、2 割強で知らせが出ます。その多く（77%）は、変更が狙いどおりに効いたための変化です。だから知らせは、「この変化は狙いどおりか」を確かめる合図として読んでください。
+- バグの多い型の値（範囲外、桁違い、出た・消えた、真偽の反転）は赤の印を付けて先頭に並べます。まずそこから見てください。
+- 数は社内での試行の物で、別に取っておいたデータでの確かめの前です。変わる事があります。
+
 ### できない事
 
 - あなたのゲームのバグを何割見つけるかは言えません。
@@ -246,7 +262,7 @@ Claude Code に任せる場合は、ゲームのフォルダで Claude Code を�
 - `<ゲームのフォルダ>\nightplay\`：設定のファイル
 - `$HOME\geckotch\.venv\`：Python と部品
 
-消す時は、この 3 つのフォルダを消します。Ctrl+C で止めると、作業用の写しが残ります。
+消す時は、この 3 つのフォルダを消し、`claude mcp remove -s user geckotch` を回します。Ctrl+C で止めると、作業用の写しが残ります。
 
 ### 終了コード
 

@@ -4,12 +4,18 @@
    once. One rule (``find_game``) for setup, init, ui, twin and the MCP: the folder itself,
    its one subfolder with project.godot, or the nearest folder above. It must be in git:
    twin compares commits.
-2. Godot: when the settings are already there, nothing is looked for (``init`` keeps them).
-   Otherwise NIGHTPLAY_GODOT or the PATH (as init), then the usual places; the console
-   build of the newest Godot 4 is taken. None found: asked once, for the exe or its folder;
-   nothing, or a path with no Godot, stops with nothing written.
+2. Godot: the one the settings name, when it is there. Otherwise (no settings, none named:
+   or one gone) NIGHTPLAY_GODOT or the PATH (as init), then the usual places; the
+   console build of the newest Godot 4 is taken and written in the settings. None found:
+   asked once, for the exe or its folder; nothing, or a path with no Godot, stops with
+   nothing written.
 3. ``nightplay init`` writes nightplay\\ beside project.godot: the only thing added to the game.
 4. ``nightplay ui`` opens the page, where the second step is one button.
+
+From install.ps1 (``--install``) it asks nothing and opens no page, so the one line
+comes back: it ends with two lines (ask Claude Code; ``nightplay ui`` for the page). A Godot
+given (``--godot``, install.ps1's second word) wins and is written in the settings; none found
+stops, saying to give it so.
 
 Every stop says why, and the code and lines are kept (``setup_note``) before the page opens,
 so ui, twin and the MCP can repeat the reason later (PM 11/27).
@@ -26,7 +32,7 @@ import typer
 from ruamel.yaml import YAML
 
 from adapters.vcs_git import PrivateClone
-from apps.cli.godot_project import GODOT_ENV, find_game, settings_file
+from apps.cli.godot_project import find_game, settings_file
 from apps.cli.init import execute_init, find_godot
 from apps.cli.run import ExitCode
 from core.i18n import Msg, t
@@ -59,13 +65,21 @@ def execute_setup(
     environ: Mapping[str, str] = os.environ,
     here: Path | None = None,
     record: Callable[[int, Path | None], None] = lambda code, game: None,
+    godot: str | None = None,
+    install: bool = False,
 ) -> int:
     found: list[Path] = []
-    project, code = _prepare(game, ask, places, echo, environ, Path.cwd() if here is None else here,
-                             found.append)  # fmt: skip
+    where = Path.cwd() if here is None else here
+    asking: AskPort = (lambda question: "") if install else ask
+    project, code = _prepare(game, asking, places, echo, environ, where, found.append,
+                             godot=godot, install=install)  # fmt: skip
     record(code, found[-1] if found else None)  # before the page: it does not return
     if project is None or code != ExitCode.OK:
         return code
+    if install:  # install.ps1 comes back; the page is `nightplay ui`
+        for line in t(Msg.SETUP_INSTALL_DONE).splitlines():
+            echo(line)
+        return ExitCode.OK
     echo(t(Msg.SETUP_OPENING_UI))
     return open_ui(project)
 
@@ -78,6 +92,9 @@ def _prepare(
     environ: Mapping[str, str],
     here: Path,
     found: Callable[[Path], None],
+    *,
+    godot: str | None = None,
+    install: bool = False,
 ) -> tuple[Path | None, int]:
     if game:
         answer = clean(game)
@@ -98,20 +115,24 @@ def _prepare(
     except WorkspaceError:
         echo(t(Msg.SETUP_NOT_GIT, path=str(project)))
         return None, ExitCode.DEFINITION
-    godot: Path | None = None
+    chosen: Path | None = None
     settings = settings_file(project)
     named = _named_godot(settings)
-    if named is not None and named.is_file():  # the settings' Godot is there (PM 11/27)
+    if godot:  # given (install.ps1's second word): it wins, and is written
+        chosen = _given_godot(clean(godot), echo)
+        if chosen is None:
+            return None, ExitCode.DEFINITION
+        if settings.is_file():
+            _name_godot(settings, chosen)
+    elif named is not None and named.is_file():  # the settings' Godot is there (PM 11/27)
         echo(t(Msg.SETUP_GODOT_FOUND, path=str(named)))
-    elif settings.is_file() and (named is None or environ.get(GODOT_ENV)):
-        pass  # none named (NIGHTPLAY_GODOT or the PATH, as before), or NIGHTPLAY_GODOT wins
-    else:
-        godot = _godot(ask, places, echo, environ)
-        if godot is None:
+    else:  # no settings, none named, or one gone: looked for and written
+        chosen = _godot(ask, places, echo, environ, install=install)
+        if chosen is None:
             return None, ExitCode.DEFINITION
         if settings.is_file():  # settings naming a Godot that is gone: the one found
-            _name_godot(settings, godot)
-    return project, execute_init(project, godot=godot, echo=echo, environ=environ, twin_hint=False)
+            _name_godot(settings, chosen)
+    return project, execute_init(project, godot=chosen, echo=echo, environ=environ, twin_hint=False)
 
 
 def _named_godot(settings: Path) -> Path | None:
@@ -127,6 +148,7 @@ def _named_godot(settings: Path) -> Path | None:
 def _name_godot(settings: Path, godot: Path) -> None:
     """Put ``godot`` in the settings' godot.executable, keeping everything else."""
     yaml = YAML()
+    yaml.width = 4096  # a long path stays on its line
     data = yaml.load(settings.read_text(encoding="utf-8"))
     data.setdefault("godot", {})["executable"] = godot.as_posix()
     with settings.open("w", encoding="utf-8") as out:
@@ -134,17 +156,30 @@ def _name_godot(settings: Path, godot: Path) -> None:
 
 
 def _godot(
-    ask: AskPort, places: GodotPlacesPort, echo: Callable[[str], None], environ: Mapping[str, str]
+    ask: AskPort,
+    places: GodotPlacesPort,
+    echo: Callable[[str], None],
+    environ: Mapping[str, str],
+    *,
+    install: bool = False,
 ) -> Path | None:
     known = find_godot(None, environ)
     chosen = str(known) if known else choose_godot(places.candidates(environ))
     if chosen:
         echo(t(Msg.SETUP_GODOT_FOUND, path=chosen))
         return Path(chosen)
+    if install:  # no question from the one line: it says how to give Godot
+        echo(t(Msg.SETUP_INSTALL_NO_GODOT))
+        return None
     answer = clean(ask(t(Msg.SETUP_ASK_GODOT)))
     if not answer:
         echo(t(Msg.SETUP_NO_GODOT))
         return None
+    return _given_godot(answer, echo)
+
+
+def _given_godot(answer: str, echo: Callable[[str], None]) -> Path | None:
+    """A Godot named by a person: its exe, or the folder it was unzipped to (its console build)."""
     path = Path(answer).expanduser()
     if path.is_dir():  # the folder Godot was unzipped to: its console build, as above
         inside = [str(p) for pattern in GODOT_GLOBS for p in sorted(path.glob(pattern))]
@@ -168,6 +203,8 @@ def _ask(question: str) -> str:
 
 def setup_command(
     game: Annotated[str | None, typer.Argument(help=t(Msg.SETUP_OPT_GAME))] = None,
+    godot: Annotated[str | None, typer.Option("--godot", help=t(Msg.SETUP_OPT_GODOT))] = None,
+    install: Annotated[bool, typer.Option("--install", hidden=True)] = False,
 ) -> None:
     """``nightplay setup`` (registered in main.py)."""
     from adapters.host_system import SystemBackground
@@ -189,5 +226,6 @@ def setup_command(
                           echo=typer.echo)  # fmt: skip
 
     code = execute_setup(game, ask=_ask, places=SystemGodotPlaces(), open_ui=open_ui, echo=echo,
-                         record=lambda code, game: remember(code, said, note_of(game)))  # fmt: skip
+                         record=lambda code, game: remember(code, said, note_of(game)),
+                         godot=godot, install=install)  # fmt: skip
     raise typer.Exit(code)

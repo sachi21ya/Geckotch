@@ -6,7 +6,7 @@
 whole tree (``.godot/`` with it) copied once per run, and the runs started together, each in its
 own tree with its own user:// folder, each stopped at 360 s (funnel-v6's limit). Copies and
 removals take Windows' long form of the paths: Godot's import names files after the game's own,
-past 260 characters (plan 3821, ADR-0143). Every run's
+past 260 characters (ADR-0143). Every run's
 output goes to ``<logs>/<name>-<i>.log``, ending ``NP_EXIT <code>``, the shape observe-judge
 reads. The trees are the caller's to delete."""
 
@@ -14,12 +14,12 @@ from __future__ import annotations
 
 import os
 import shutil
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
-from apps.cli.write import SCRIPT, TAKEN_OUT, TESTS
+from apps.cli.write import SCRIPT, TAKEN_OUT, TESTS, warned_line
 from core.ports_loop import VersionError, VersionPort
 
 BEFORE_RUNS = 2  # h2-judge.sh: NP_BASE_RUNS=2
@@ -30,7 +30,7 @@ IMPORT_TRIES = 2
 
 def long_path(path: Path) -> str:
     """The path in Windows' long form (``\\\\?\\``), which file calls take past 260 characters
-    when LongPathsEnabled is 0, Windows' default (plan 3821, ADR-0143); as it is elsewhere."""
+    when LongPathsEnabled is 0, Windows' default (ADR-0143); as it is elsewhere."""
     full = str(path.resolve())
     if os.name != "nt" or full.startswith("\\\\?\\"):
         return full
@@ -50,11 +50,16 @@ class Version:
     logs: Path
 
 
-def prepare(version: Version, versions: VersionPort) -> Path:
-    """The version's tree, imported, with the tests in. Raises VersionError."""
+def prepare(
+    version: Version, versions: VersionPort, echo: Callable[[str], None] = lambda _line: None
+) -> Path:
+    """The version's tree, imported, with the tests in; git's warnings said. Raises
+    VersionError."""
     shutil.rmtree(long_path(version.work), ignore_errors=True)
     tree = version.work / "tree"
-    versions.export(version.repo, version.commit, tree)
+    warned = warned_line(versions.export(version.repo, version.commit, tree))
+    if warned:
+        echo(warned)
     game = tree / version.project_dir
     for name in TAKEN_OUT:
         shutil.rmtree(long_path(tree / name), ignore_errors=True)

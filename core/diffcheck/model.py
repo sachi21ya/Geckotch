@@ -16,7 +16,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 Verdict = Literal["changed", "same", "undecided", "base_did_not_run", "gate_failed", "no_tests"]
 # why the judge's "not found" is no "same" (review rc19d J)
-Undecided = Literal["after_not_run", "short_runs", "none_defined"]
+# none_observed: no value every before-run showed alike, so no value is compared
+Undecided = Literal["after_not_run", "short_runs", "none_defined", "none_observed"]
 
 
 class WriterResult(BaseModel):
@@ -60,6 +61,16 @@ class LostRunModel(BaseModel):
     cause: Literal["ended", "timed_out"]  # it ended by itself having said nothing, or was stopped
 
 
+class TryModel(BaseModel):
+    """One try of D written twice (ADR-0147): its verdict and its own report."""
+
+    number: int  # 1, 2
+    verdict: Verdict | None  # None: it ended without a report (git, Godot, the ref)
+    report: str | None  # its report.md
+    cost_usd: float | None
+    exit_code: int
+
+
 class NewErrorModel(BaseModel):
     text: str
     runs: int
@@ -81,8 +92,20 @@ class DiffReport(BaseModel):
     writer_minutes: float
     writer_timed_out: bool
     writer_error: str | None = None  # it ended in an error: what it said, or how it ended
+    # the gate failed the first writer's tests and a second wrote them (ADR-0150): the
+    # fields above are the second's, but cost_usd and writer_minutes are both writers' sum
+    gate_retried: bool = False
     judge: dict[str, object] | None  # observe's judgement (apps/cli/observe.py), as it is
+    # values of the first after run that differed in a change of numbers alone, not counted as a
+    # change (ADR-0042); the report's head says how many (ADR-0155)
+    tuned_differences: int = 0
+    # values of the first after run of a kind that is mostly a bug, among all (ADR-0158)
+    red_values: int = 0
     after_runs: int
     short_runs: list[ShortRunModel]
     base_lost: list[LostRunModel] = []
     new_errors: list[NewErrorModel]
+    # written twice (ADR-0147): every try, and those that told a change. The fields above are
+    # then the try whose answer is the verdict's, but cost_usd and writer_minutes are the sum.
+    tries: list[TryModel] = []
+    notified_by: list[int] = []

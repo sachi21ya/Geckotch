@@ -8,7 +8,7 @@ from pathlib import Path
 
 from adapters.clock_system import SystemClock
 from adapters.device_godot import ExportFailedError, check_export, install_addon
-from apps.cli.godot_project import GLUE_FOLDER, ProjectError, load_godot_project
+from apps.cli.godot_project import GLUE_FOLDER, ProjectError, load_godot_project, project_folder
 from apps.cli.run import ExitCode, new_run_folder
 from core.i18n import Msg, t
 from core.schema import DefinitionError
@@ -17,7 +17,9 @@ EXPORT_FOLDER = "export-check"
 
 
 def _game_dir(project: Path, environ: Mapping[str, str]) -> tuple[Path, Path | None]:
-    """The game folder, and the Godot executable when nightplay.yaml names one."""
+    """The game folder, and the Godot executable when nightplay.yaml names one. Called at the top
+    of the repository, the game in game/ is the one meant, as init finds it."""
+    project = project_folder(project)
     if (project / "project.godot").is_file():
         return project, None
     loaded = load_godot_project(project, environ)

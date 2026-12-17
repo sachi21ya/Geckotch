@@ -15,15 +15,17 @@ extends SceneTree
 
 const NP := preload("np_observe.gd")
 const Sounds := preload("np_sounds.gd")  # the add-on's sounds.gd (ADR-0096)
-const LIST_ARG := "--np-sweep-list="
-const FRAMES_ARG := "--np-sweep-frames="
+# Every declaration has its type written out: the game may make any warning an error
+# (ADR-0153).
+const LIST_ARG: String = "--np-sweep-list="
+const FRAMES_ARG: String = "--np-sweep-frames="
 
-var _audio_held := false
+var _audio_held: bool = false
 
 
 class Errors:
 	extends Logger
-	var _mutex := Mutex.new()
+	var _mutex: Mutex = Mutex.new()
 	var _lines: Array[String] = []
 
 	func _log_error(_function: String, file: String, _line: int, code: String,
@@ -31,31 +33,36 @@ class Errors:
 			_script_backtraces: Array[ScriptBacktrace]) -> void:
 		if error_type == ERROR_TYPE_WARNING:
 			return
-		var text := rationale if rationale != "" else code
+		var text: String = rationale if rationale != "" else code
 		_mutex.lock()
 		_lines.append((file + ": " + text).replace("\n", " ").replace("\t", " "))
 		_mutex.unlock()
 
 	func take() -> Array[String]:
 		_mutex.lock()
-		var out := _lines.duplicate()
+		var out: Array[String] = _lines.duplicate()
 		_lines.clear()
 		_mutex.unlock()
 		return out
 
+	func drop() -> void:
+		_mutex.lock()
+		_lines.clear()
+		_mutex.unlock()
+
 
 func _initialize() -> void:
-	var scenes: PackedStringArray = []
-	var frames := 30
-	for arg in OS.get_cmdline_user_args():
+	var scenes: Array[String] = []
+	var frames: int = 30
+	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with(LIST_ARG):
-			var text := FileAccess.get_file_as_string(arg.substr(LIST_ARG.length()))
-			for line in text.split("\n", false):
+			var text: String = FileAccess.get_file_as_string(arg.substr(LIST_ARG.length()))
+			for line: String in text.split("\n", false):
 				if line.strip_edges() != "":
 					scenes.append(line.strip_edges())
 		elif arg.begins_with(FRAMES_ARG):
 			frames = int(arg.substr(FRAMES_ARG.length()))
-	var errors := Errors.new()
+	var errors: Errors = Errors.new()
 	OS.add_logger(errors)
 	var kept: Array[Node] = root.get_children()  # the autoloads
 	var sounds: RefCounted = Sounds.new(self)
@@ -63,9 +70,9 @@ func _initialize() -> void:
 	# mixer's own clock, so what a scene does when one ends cannot differ from run to run.
 	AudioServer.lock()
 	_audio_held = true
-	for scene in scenes:
+	for scene: String in scenes:
 		print("NP_SWEEP_BEGIN\t" + scene)
-		errors.take()  # what freeing the scene before gave is that scene's, already told
+		errors.drop()  # what freeing the scene before gave is that scene's, already told
 		var made: Variant = _make(scene)
 		if made is String:
 			_tell(errors, scene)
@@ -76,7 +83,7 @@ func _initialize() -> void:
 		sounds.call("clear")
 		root.add_child(node)
 		current_scene = node
-		for i in frames:
+		for _frame: int in frames:
 			await physics_frame
 			sounds.call("poll")  # what the frame before started
 		# physics_frame comes just before the nodes' _physics_process: the last frame's runs
@@ -89,7 +96,7 @@ func _initialize() -> void:
 		for where: String in counts:
 			# one value a player, so a changed sound shows both names (ADR-0096)
 			print("OBSERVE" + char(9) + "sweep|%s|sounds/%s" % [scene, where] + char(9) + JSON.stringify(counts[where]))
-		for child in root.get_children():
+		for child: Node in root.get_children():
 			if not kept.has(child):
 				child.queue_free()
 		current_scene = null
@@ -112,12 +119,14 @@ func _finalize() -> void:
 ## A node of the scene or script at `item`, or why there is none.
 func _make(item: String) -> Variant:
 	if item.ends_with(".tscn"):
-		var packed := load(item) as PackedScene
+		var packed: PackedScene = load(item) as PackedScene
 		if packed == null:
 			return "cannot load"
-		var instance := packed.instantiate()
-		return instance if instance != null else "cannot instantiate"
-	var script := load(item) as Script
+		var instance: Node = packed.instantiate()
+		if instance == null:
+			return "cannot instantiate"
+		return instance
+	var script: Script = load(item) as Script
 	if script == null:
 		return "cannot load"
 	if not script.can_instantiate():
@@ -125,9 +134,11 @@ func _make(item: String) -> Variant:
 	if not ClassDB.is_parent_class(script.get_instance_base_type(), "Node"):
 		return "not a node"
 	for method: Dictionary in script.get_script_method_list():
-		if method["name"] == "_init" and method["args"].size() > method["default_args"].size():
+		var args: Array = method["args"]
+		var defaults: Array = method["default_args"]
+		if method["name"] == "_init" and args.size() > defaults.size():
 			return "needs arguments"
-	var object: Object = script.new()
+	var object: Object = script.call("new")
 	if object is Node:
 		if (object as Node).name == "":
 			(object as Node).name = item.get_file().get_basename()  # not @Node@<id>: the same each run
@@ -136,5 +147,5 @@ func _make(item: String) -> Variant:
 
 
 func _tell(errors: Errors, scene: String) -> void:
-	for line in errors.take():
+	for line: String in errors.take():
 		print("NP_SWEEP_ERROR\t%s\t%s" % [scene, line])

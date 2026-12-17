@@ -47,6 +47,16 @@ def find_game(start: Path) -> Path | None:
     return next((p for p in start.parents if (p / PROJECT_SETTINGS).is_file()), None)
 
 
+def project_folder(given: Path) -> Path:
+    """The folder whose nightplay/ holds the settings, for diff and godot install:
+    the given one when it has nightplay/nightplay.yaml (also the layout with ``project: ../game``
+    in it), else the game find_game finds, else the given one, told as before."""
+    given = given.resolve()
+    if (given / GLUE_FOLDER / PROJECT_FILE).is_file():
+        return given
+    return find_game(given) or given
+
+
 def settings_file(game: Path) -> Path:
     """Where NightPlay's settings for this game are (nightplay\\nightplay.yaml beside it)."""
     return game / GLUE_FOLDER / PROJECT_FILE

@@ -30,7 +30,7 @@ VALUES_SHOWN = 60
 VALUE_LIMIT = 1_500  # characters of one value (a whole scene file can be one value)
 VALUES_LIMIT = 30_000  # characters of all the values shown
 _FENCE = re.compile(r"```(?:json)?\s*(.*?)```", re.S)
-# The one model triage asks unless told another (PM np-pm-3 12/01, verification-plan 2780):
+# The one model triage asks unless told another (PM np-pm-3 12/01):
 # the CLI's own default, written down, so the answers do not change with it.
 TRIAGE_MODEL = "claude-sonnet-5-5"
 

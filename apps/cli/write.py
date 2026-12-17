@@ -55,6 +55,7 @@ RUN_FILE = "run.gd"
 TESTS = "ai_tests"
 SCRIPT = f"res://{TESTS}/{RUN_FILE}"
 TAKEN_OUT = ("nightplay", "addons/nightplay")
+WARNED_HEAD = 100  # characters of git archive's first warning said
 OBSERVER = Path(__file__).resolve().parents[2] / "godot_addon" / "observe" / "np_observe.gd"
 
 
@@ -68,6 +69,16 @@ class WriteOptions:
     project_dir: str = ""  # the project's folder in the tree; "": the one project.godot
     minutes: float = 60.0
     changed: Path | None = None  # D: the change as the writer reads it, the request's @CHANGED@
+
+
+def warned_line(said: str) -> str | None:
+    """git archive's warnings in one line, their count and the first; None when it
+    warned of nothing."""
+    lines = [line.strip() for line in said.splitlines() if line.strip()]
+    if not lines:
+        return None
+    head = lines[0] if len(lines[0]) <= WARNED_HEAD else lines[0][:WARNED_HEAD] + "…"
+    return t(Msg.DIFF_GIT_WARNED, count=len(lines), head=head)
 
 
 def files_of(game: Path) -> dict[str, str]:
@@ -100,10 +111,12 @@ def execute_write(
         if len(found) != 1:
             echo(t(Msg.WRITE_BROKEN, detail=f"project.godot: {', '.join(found) or 'none'}"))
             return ExitCode.DEFINITION
-        versions.export(options.repo, options.ref, tree)
+        warned = warned_line(versions.export(options.repo, options.ref, tree))
     except VersionError as error:
         echo(t(Msg.WRITE_CANNOT_RUN, detail=str(error)))
         return ExitCode.ENVIRONMENT
+    if warned:
+        echo(warned)
     game = tree / found[0]
     for name in TAKEN_OUT:
         shutil.rmtree(tree / name, ignore_errors=True)

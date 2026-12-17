@@ -7,14 +7,17 @@
 - 前の方法（テストを使わず、ゲームを同じ手順で動かして比べる）も残してある。録った遊びを両方の版で再生し、途中から別の進み方をした所も知らせる。
 - 変わったのが意図どおりかは、あなたが決める（バグだと言い切る道具ではない）。
 
-## 入れる（Windows、PowerShell で 2 手）
+## 入れる（Windows、PowerShell で 1 行）
 
-1. zip をホームに展開する：`Expand-Archive <geckotch-xxxxxxx.zip のパス> -DestinationPath $HOME`
-2. ゲームのフォルダ（`project.godot` のある所か、その上のリポジトリ）を付けて入れる：`powershell -ExecutionPolicy Bypass -File $HOME\geckotch\install.ps1 <ゲームのフォルダ>`
-   - uv が無ければ、入れてよいか 1 回だけ聞く。Godot 4 の console 版が見つからなければ、置いた場所を 1 回だけ聞く。
-   - ブラウザに画面が開く。あとで開き直すには、ゲームのフォルダで `uv run --no-dev --project $HOME\geckotch nightplay ui`。
+先に、サインインした Claude Code（https://claude.com/claude-code）を用意する。無いと、入れる台本がそう言って止まる。
+
+ゲームのフォルダ（`project.godot` のある所か、その上のリポジトリ）を付けて、次の 1 行を回す。zip をホームに展開して入れる：
+`Expand-Archive <geckotch-xxxxxxx.zip のパス> -DestinationPath $HOME -Force; powershell -ExecutionPolicy Bypass -File $HOME\geckotch\install.ps1 <ゲームのフォルダ>`
+   - uv が無ければ、入れてよいか 1 回だけ聞く。Godot 4 の console 版が見つからなければ止まる。そのときは console 版の exe の場所を 2 つ目の引数に付けて、同じ 1 行を回し直す：`… install.ps1 <ゲームのフォルダ> <Godot の console 版の exe>`。見つけた物か渡した物を設定に書く。
+   - Claude Code に MCP の `geckotch` を足す。終わると PowerShell に戻る。Claude Code を起動し直して「最新のコミットを Geckotch で確かめて」と頼む。
+   - 画面は、ゲームのフォルダで `uv run --no-dev --project $HOME\geckotch nightplay ui` で開く（Ctrl+C で止める）。
    - 言葉：英語の Windows（か `NIGHTPLAY_LANG=en`）では、Geckotch の出す文をすべて英語で出す（画面、報告の表、確かめの文とログ、setup、doctor、設定のファイルの誤り）。`NIGHTPLAY_LANG=ja` で日本語のまま。
-   - 新しい版を入れるときも同じ 2 手。版ごとの変わった所は、zip の中の `CHANGES.md` にある。
+   - 新しい版を入れるときも同じ 1 行。何度回しても壊れない（足した物を置き換える）。版ごとの変わった所は、zip の中の `CHANGES.md` にある。
 
 ## お願い
 
@@ -78,14 +81,17 @@
 - The old way is kept too (no tests: it runs the game the same way on both and compares). It plays your recorded plays on both versions and tells you where the new one went another way.
 - Whether a change was intended is yours to say: it does not claim to find bugs.
 
-## Install (Windows, two steps in PowerShell)
+## Install (Windows, one line in PowerShell)
 
-1. Unzip into your home folder: `Expand-Archive <path to geckotch-xxxxxxx.zip> -DestinationPath $HOME`
-2. Run the installer with your game folder (the one with `project.godot`, or the repository above it): `powershell -ExecutionPolicy Bypass -File $HOME\geckotch\install.ps1 <your game folder>`
-   - If uv is missing, it asks once whether to install it. If it cannot find Godot 4's console build, it asks once where it is.
-   - A page opens in your browser. To open it again later: `uv run --no-dev --project $HOME\geckotch nightplay ui` in your game folder.
+First have Claude Code, signed in (https://claude.com/claude-code). Without it the installer says so and stops.
+
+Run this one line with your game folder (the one with `project.godot`, or the repository above it). It unzips into your home folder and installs:
+`Expand-Archive <path to geckotch-xxxxxxx.zip> -DestinationPath $HOME -Force; powershell -ExecutionPolicy Bypass -File $HOME\geckotch\install.ps1 <your game folder>`
+   - If uv is missing, it asks once whether to install it. If it cannot find Godot 4's console build, it stops: run the same line again with the console exe as a second word: `... install.ps1 <your game folder> <Godot's console exe>`. The Godot found or given is written in the settings.
+   - It adds the MCP server `geckotch` to Claude Code, and PowerShell comes back. Restart Claude Code and ask it to "check the latest commit with Geckotch".
+   - The page opens with `uv run --no-dev --project $HOME\geckotch nightplay ui` in your game folder (Ctrl+C stops it).
    - Language: on a Windows set to English (or with `NIGHTPLAY_LANG=en`), everything Geckotch says is in English: the page, the report table, the check's messages and logs, setup, doctor and the settings files' errors. `NIGHTPLAY_LANG=ja` keeps Japanese. If the page comes up in Japanese, run `setx NIGHTPLAY_LANG en` in PowerShell, then open a new PowerShell window. On an English page the buttons read "Make the tests", "Check the last commit", "Check the old way", "Record a play", "Keep feedback" and "Export feedback".
-   - A newer version installs with the same two steps. What changed in each version is in `CHANGES.md` in the zip (in Japanese).
+   - A newer version installs with the same line. Running it again breaks nothing: it replaces what it added. What changed in each version is in `CHANGES.md` in the zip (in Japanese).
 
 ## What we ask
 

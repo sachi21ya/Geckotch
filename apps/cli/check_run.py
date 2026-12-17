@@ -1,4 +1,4 @@
-"""The body of a check started by the Geckotch MCP (ADR-0065, ADR-0066).
+"""The body of a check started by the Geckotch MCP (ADR-0065, ADR-0066, ADR-0146).
 
 ``python -m apps.cli.check_run <state.json>``: runs the quick twin (or, for an observe
 state, the agent's AI tests) for the state's two versions, its output going to the log
@@ -38,6 +38,7 @@ def run_check(
     quick: Callable[..., int] = execute_quick,
     observe: Callable[..., int] = execute_observe_quick,
     make: Callable[..., int] | None = None,
+    diff: Callable[..., int] | None = None,
     echo: Callable[[str], None] = print,
     now: Callable[[], str] = lambda: datetime.now().isoformat(timespec="seconds"),
     replay: Callable[[Path, Path, Callable[[str], None]], Path | None] | None = None,
@@ -62,7 +63,10 @@ def run_check(
     with held(state_file, owner, lock):  # this PC's measure.lock, when it has one (rc7)
         try:
             with SystemHost().unthrottled():
-                if state.kind == "make":  # v6's writer and gate (ADR-0121)
+                if state.kind == "diff":  # D, as `nightplay diff` runs it (ADR-0146)
+                    code = int((diff or _diff)(project, state.base, state.head, twice=state.twice,
+                                               retry_gate=state.retry_gate, echo=say))  # fmt: skip
+                elif state.kind == "make":  # v6's writer and gate (ADR-0121)
                     given_make = MakeTestsOptions(project, state.head)
                     code = int((make or _make)(given_make, echo=say, environ=os.environ))
                 elif state.kind == "observe":
@@ -109,6 +113,22 @@ def _make(
         write=lambda written: run_writer(written, WRITER_MODEL, echo),
         gate=lambda place, godot: run_gate(place, godot, echo),
     )
+
+
+def _diff(
+    project: Path,
+    before: str,
+    after: str,
+    *,
+    twice: bool,
+    retry_gate: bool,
+    echo: Callable[[str], None],
+) -> int:
+    from apps.cli.diff import DiffOptions
+    from apps.cli.diff_cli import run_diff
+
+    options = DiffOptions(project, before, after, twice=twice, retry_gate=retry_gate)
+    return run_diff(options, echo=echo)
 
 
 def page_reruns(project: Path) -> int:

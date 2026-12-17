@@ -13,7 +13,8 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from adapters.device_godot.launcher import godot_environment
-from adapters.tests_gut.runner import kill_tree
+from adapters.tests_ai.watch import wait_watching
+from core.loop.stall import QUIET_S, STALLED
 from core.ports import RunEnvironmentError
 
 RUN_SCRIPT = "res://nightplay/ai_tests/run.gd"
@@ -44,10 +45,9 @@ class GodotAiTests:
                 raise RunEnvironmentError(
                     f"cannot start Godot for the AI tests: {error}"
                 ) from error
-            try:
-                code = process.wait(timeout=timeout_s)
-            except subprocess.TimeoutExpired:
-                kill_tree(process)
-                code = TIMED_OUT
+            waited, stopped = wait_watching(process, log, timeout_s, runner=RUN_SCRIPT)
+            code = TIMED_OUT if waited is None else waited
+            if stopped:  # the runner stopped at a script error (ADR-0154)
+                out.write(f"\n{STALLED} {QUIET_S:g}\n".encode())
         with log.open("a", encoding="utf-8") as out:
             out.write(f"\nNP_EXIT {code}\n")

@@ -7,7 +7,7 @@ A writer's tests are kept only when:
 - paths: no test file names a path outside the game (a drive, or a drive, Users or home
   folder in Git Bash's form);
 - base: on the base it was given, observe tests (``ai_tests/run.gd``) end within 5 minutes
-  with at least one PASS.
+  with at least one PASS and at least one OBSERVE line (ADR-0153).
 Each Godot here gets a user:// of the gate's own. ``gate.json`` says what passed. Exit 0 when
 everything passed, 1 when something failed, 2 when the folder is not a writer's, 3 when
 Godot cannot start.
@@ -27,6 +27,7 @@ from apps.cli.write import MANIFEST, REPORT, RUN_FILE, SCRIPT, files_of
 from core.i18n import Msg, t
 from core.loop.codes import TIMED_OUT
 from core.loop.gate import GateCheck
+from core.loop.stall import STALLED
 from core.loop.write import changed_files, outside_paths, writer_deny_hits
 from core.ports import ClockPort
 from core.ports_loop import VersionError, VersionPort
@@ -88,10 +89,15 @@ def _ai_base(versions: VersionPort, game: Path, out: Path) -> GateCheck:
         versions.import_once(game, out / "gate-import.log", out / "gate-appdata", BASE_LIMIT_S)
     log = out / "gate-run.log"
     code = versions.run(game, SCRIPT, log, out / "gate-appdata", BASE_LIMIT_S)
-    passes = sum(
-        line.startswith("PASS ") for line in log.read_text("utf-8", "replace").splitlines()
-    )
+    lines = log.read_text("utf-8", "replace").splitlines()
+    passes = sum(line.startswith("PASS ") for line in lines)
+    # observe tests that observe nothing (np_observe.gd that did not parse in a game that makes
+    # a warning an error) give D nothing to compare: not passed (ADR-0153)
+    observed = sum(line.startswith("OBSERVE\t") for line in lines)
+    if code == TIMED_OUT and any(line.startswith(STALLED) for line in lines):
+        detail = f"stopped: the runner stopped at a script error ({log.name})"  # ADR-0154
+        return GateCheck(name="base", passed=False, detail=detail)
     if code == TIMED_OUT:
         return GateCheck(name="base", passed=False, detail=f"not done in {BASE_LIMIT_S:g} s")
-    return GateCheck(name="base", passed=passes > 0,
-                     detail=f"PASS {passes}, exit {code} ({log.name})")  # fmt: skip
+    detail = f"PASS {passes}, OBSERVE {observed}, exit {code} ({log.name})"
+    return GateCheck(name="base", passed=passes > 0 and observed > 0, detail=detail)

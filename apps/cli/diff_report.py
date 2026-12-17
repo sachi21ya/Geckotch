@@ -14,7 +14,8 @@ SHOWN = 5
 
 
 WHY = {"after_not_run": Msg.DIFF_WHY_NOT_RUN, "short_runs": Msg.DIFF_WHY_SHORT,
-       "none_defined": Msg.DIFF_WHY_NONE_DEFINED}  # fmt: skip
+       "none_defined": Msg.DIFF_WHY_NONE_DEFINED,
+       "none_observed": Msg.DIFF_WHY_NONE_OBSERVED}  # fmt: skip
 
 
 def _base_lost(report: DiffReport) -> str:
@@ -40,12 +41,39 @@ def verdict(report: DiffReport, writer: Path) -> str:
         return _base_lost(report)
     if report.verdict == "changed":
         return t(Msg.DIFF_CHANGED, runs=report.after_runs)
+    if report.tuned_differences:  # held back as tuning (ADR-0042): said apart (ADR-0155)
+        return t(Msg.DIFF_SAME_TUNED, count=report.tuned_differences)
     return t(Msg.DIFF_SAME)
+
+
+RED_NAMES = {"R1": Msg.DIFF_RED_R1, "R2": Msg.DIFF_RED_R2, "R3": Msg.DIFF_RED_R3,
+             "R4": Msg.DIFF_RED_R4}  # fmt: skip
+
+
+def red_listing(report: DiffReport) -> tuple[int, list[tuple[str, str, str, str]]] | None:
+    """For a change only: the first after run's count of differing values and its
+    first values, red ones first, each with its red tag ("" for the others). None for any other
+    verdict and for a record made before the kinds were kept: the plain list is shown then."""
+    if report.verdict != "changed" or report.judge is None:
+        return None
+    runs = report.judge["runs"]
+    first = runs[0] if isinstance(runs, list) and runs else None
+    rows = first.get("red_first") if isinstance(first, dict) else None
+    if not isinstance(rows, list) or not rows:
+        return None
+    assert isinstance(first, dict)
+    listed = [(str(key), str(before), str(after),
+               t(Msg.DIFF_RED_TAG, kind=t(RED_NAMES[kind])) if kind in RED_NAMES else "")
+              for key, before, after, kind in rows[:SHOWN]]  # fmt: skip
+    return int(first["differences"]), listed
 
 
 def render(report: DiffReport, writer: Path) -> str:
     lines = [t(Msg.DIFF_TITLE, before=report.before, after=report.after), ""]
     lines.append(f"- {verdict(report, writer)}")
+    listed = red_listing(report)
+    if listed is not None and report.red_values:  # a change with red values (ADR-0158)
+        lines.append("- " + t(Msg.DIFF_RED_MARK, red=report.red_values, total=listed[0]))
     lines.append(f"- {t(Msg.DIFF_PREVIEW)}")
     tests = writer.parent / "tests"
     lines.append("- " + t(Msg.DIFF_TESTS, files=len(report.files), defined=report.defined,
@@ -57,6 +85,10 @@ def render(report: DiffReport, writer: Path) -> str:
                if report.writer_error and report.verdict != "no_tests" else "")  # fmt: skip
     lines.append("- " + t(Msg.DIFF_WRITER, minutes=f"{report.writer_minutes:g}", cost=cost)
                  + timed_out + stopped)  # fmt: skip
+    if report.gate_retried:  # the first writer's gate, which did not pass
+        lines.append(
+            "- " + t(Msg.DIFF_GATE_RETRIED, path=str(writer.parent / "writer" / "gate.json"))
+        )
     if report.judge is None:
         return "\n".join(lines) + "\n"
     judge = report.judge
@@ -68,7 +100,12 @@ def render(report: DiffReport, writer: Path) -> str:
                               explained=one["explained"], failed=", ".join(one["failed"]) or "-",
                               ran=t(Msg.DIFF_NOT_RUN) if one["not_run"] else ""))  # fmt: skip
     shown = runs[0]["shown"] if runs else []
-    if shown:
+    if listed is not None:
+        total, rows = listed
+        lines += ["", t(Msg.DIFF_SHOWN_RED, count=len(rows), total=total, red=report.red_values)]
+        lines += ["- " + t(Msg.REPORT_LABELLED, label=f"`{key}`", text=f"{before} → {after}{tag}")
+                  for key, before, after, tag in rows]  # fmt: skip
+    elif shown:
         lines += ["", t(Msg.DIFF_SHOWN, count=min(len(shown), SHOWN))]
         for key, before, after in shown[:SHOWN]:
             lines.append("- " + t(Msg.REPORT_LABELLED, label=f"`{key}`",

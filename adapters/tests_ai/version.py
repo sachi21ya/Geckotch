@@ -10,60 +10,73 @@ from __future__ import annotations
 
 import subprocess
 import tarfile
+import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import IO
 
 from adapters.device_godot.launcher import godot_environment
+from adapters.tests_ai.watch import wait_watching
 from adapters.tests_gut.runner import kill_tree
 from core.loop.codes import END, TIMED_OUT
+from core.loop.stall import QUIET_S, STALLED
 from core.ports_loop import VersionError
 
 GIT_TIMEOUT_S = 600.0
 CHUNK = 1 << 16
+SAID_LINES = 5  # of a failed git archive's stderr
 PROJECT_FILE = "project.godot"
 LEFT_OUT = "addons/nightplay/"  # NightPlay's own addon is taken out of every tree
 
 
 class GodotVersions:
     def __init__(
-        self, executable: Path, environ: Mapping[str, str], run_args: Sequence[str] = ()
+        self,
+        executable: Path,
+        environ: Mapping[str, str],
+        run_args: Sequence[str] = (),
+        *,
+        git: Sequence[str] = ("git",),
     ) -> None:
         self._executable = executable
+        self._git = tuple(git)  # a test's stand-in
         self._environ = environ
         # Godot's own flags on each run of the tests, not the import (bet E's --language, ADR-0118)
         self._run_args = tuple(run_args)
 
-    def export(self, repo: Path, ref: str, dest: Path) -> None:
+    def export(self, repo: Path, ref: str, dest: Path) -> str:
         dest.mkdir(parents=True, exist_ok=True)
-        command = ["git", "-C", str(repo), "archive", "--format=tar", ref]
-        try:
-            process = subprocess.Popen(
-                command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL
-            )
-        except OSError as error:
-            raise VersionError(f"git: {error}") from error
-        assert process.stdout is not None
-        assert process.stderr is not None
-        try:
-            with tarfile.open(fileobj=process.stdout, mode="r|") as archive:
-                archive.extractall(dest, filter="tar")
-            # tarfile stops at the end marker, but git pads the tar to whole 10240-byte records
-            # after it: read to the end, or git, still writing the padding into a closed pipe,
-            # ends with no message (EPIPE; rplacebo 11/26, ADR-0083 addendum).
-            while process.stdout.read(CHUNK):
-                pass
-        except (tarfile.TarError, OSError) as error:
-            err = process.stderr.read()
-            process.kill()
-            code = process.wait()
-            raise VersionError(_failed(repo, ref, code, err, str(error))) from error
-        finally:
-            process.stdout.close()
-        err = process.stderr.read()
-        process.stderr.close()
-        code = process.wait(timeout=GIT_TIMEOUT_S)
+        command = [*self._git, "-C", str(repo), "archive", "--format=tar", ref]
+        # stderr goes to a file, not a pipe: git LFS files missing make git warn on it (16 KB in
+        # one trial), and a pipe read only after the tar filled, stopped git and D with it
+        # (ADR-0148 addendum 2)
+        with tempfile.TemporaryFile() as said:
+            try:
+                process = subprocess.Popen(
+                    command, stdout=subprocess.PIPE, stderr=said, stdin=subprocess.DEVNULL
+                )
+            except OSError as error:
+                raise VersionError(f"git: {error}") from error
+            assert process.stdout is not None
+            try:
+                with tarfile.open(fileobj=process.stdout, mode="r|") as archive:
+                    archive.extractall(dest, filter="tar")
+                # tarfile stops at the end marker, but git pads the tar to whole 10240-byte
+                # records after it: read to the end, or git, still writing the padding into a
+                # closed pipe, ends with no message (EPIPE; rplacebo 11/26, ADR-0083 addendum).
+                while process.stdout.read(CHUNK):
+                    pass
+            except (tarfile.TarError, OSError) as error:
+                process.kill()
+                code = process.wait()
+                raise VersionError(_failed(repo, ref, code, _read(said), str(error))) from error
+            finally:
+                process.stdout.close()
+            code = process.wait(timeout=GIT_TIMEOUT_S)
+            err = _read(said)
         if code != 0:
             raise VersionError(_failed(repo, ref, code, err, ""))
+        return err.decode("utf-8", errors="replace")
 
     def project_dirs(self, repo: Path, ref: str) -> list[str]:
         command = ["git", "-C", str(repo), "ls-tree", "-r", "--name-only", ref]
@@ -99,15 +112,17 @@ class GodotVersions:
     def run(self, game: Path, script: str, log: Path, user_dir: Path, timeout_s: float) -> int:
         command = [str(self._executable), "--headless", *self._run_args, "--path", str(game),
                    "--script", script]  # fmt: skip
-        code = self._limited(command, log, user_dir, timeout_s)
+        code = self._limited(command, log, user_dir, timeout_s, watch=script)
         code = TIMED_OUT if code is None else code
         with log.open("a", encoding="utf-8") as out:
             out.write(f"\n{END} {code}\n")
         return code
 
     def _limited(
-        self, command: list[str], log: Path, user_dir: Path, timeout_s: float
+        self, command: list[str], log: Path, user_dir: Path, timeout_s: float, watch: str = ""
     ) -> int | None:
+        """``watch``: the runner script whose stop at a script error ends the run early
+        (ADR-0154); a stalled run says so in its log and counts as stopped."""
         log.parent.mkdir(parents=True, exist_ok=True)
         env = godot_environment(user_dir, self._environ)
         with log.open("wb") as out:
@@ -117,6 +132,11 @@ class GodotVersions:
                 )
             except OSError as error:
                 raise VersionError(f"cannot start Godot: {error}") from error
+            if watch:
+                code, stopped = wait_watching(process, log, timeout_s, runner=watch)
+                if stopped:
+                    out.write(f"\n{STALLED} {QUIET_S:g}\n".encode())
+                return code
             try:
                 return process.wait(timeout=timeout_s)
             except subprocess.TimeoutExpired:
@@ -124,8 +144,18 @@ class GodotVersions:
                 return None
 
 
+def _read(said: IO[bytes]) -> bytes:
+    said.seek(0)
+    return said.read()
+
+
 def _failed(repo: Path, ref: str, code: int, err: bytes, error: str) -> str:
     """What a failed git archive says: its exit code always, and its own words, or the
-    extraction's, or that git said nothing (a failure is never logged without words)."""
-    said = err.decode("utf-8", errors="replace").strip() or error or "no message from git"
+    extraction's, or that git said nothing (a failure is never logged without words). Of many
+    lines, the first few and how many there were: the words are echoed."""
+    said_lines = err.decode("utf-8", errors="replace").splitlines()
+    lines = [line for line in said_lines if line.strip()]
+    said = "\n".join(lines[:SAID_LINES]) or error or "no message from git"
+    if len(lines) > SAID_LINES:
+        said += f"\n... ({len(lines)} lines)"
     return f"{repo} {ref}: git archive (exit {code}): {said}"

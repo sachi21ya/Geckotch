@@ -8,6 +8,8 @@ while one runs answers with that run's state instead.
 
 observe_start and observe_status do the same for the AI tests an agent wrote into
 nightplay/ai_tests/ (apps/cli/observe_quick.py); observe_setup tells it how to write them.
+diff_start and diff_status do it for D's ``nightplay diff`` (ADR-0146); its result is read by
+apps/mcp/diff_result.py.
 """
 
 from __future__ import annotations
@@ -26,23 +28,27 @@ from apps.cli.replay_check import summary
 from apps.cli.setup_note import no_setup
 from apps.cli.triage_consent import consented
 from apps.cli.twin_quick import CONFIG, GLUE, default_place
+from apps.mcp.diff_wait import ask_again
 from apps.mcp.tools import MAX_LINES, PROJECT_ENV
 from core.check.state import CheckState, CheckStateError, Phase, phase, read_state, tail
 from core.i18n import Msg, t
 from core.ports import BackgroundPort, WorkspaceError
 from core.schema import DefinitionError
 
-Kind = Literal["twin", "observe", "make"]
-FOLDERS: dict[Kind, str] = {"twin": "check", "observe": "observe-check", "make": "make-tests"}
+Kind = Literal["twin", "observe", "make", "diff"]
+FOLDERS: dict[Kind, str] = {"twin": "check", "observe": "observe-check", "make": "make-tests",
+                            "diff": "diff-check"}  # fmt: skip
 STARTED: dict[Kind, Msg] = {
     "twin": Msg.GECKOTCH_CHECK_STARTED,
     "observe": Msg.GECKOTCH_OBSERVE_STARTED,
     "make": Msg.GECKOTCH_MAKE_STARTED,
+    "diff": Msg.GECKOTCH_DIFF_STARTED,
 }
 NONE: dict[Kind, Msg] = {
     "twin": Msg.GECKOTCH_CHECK_NONE,
     "observe": Msg.GECKOTCH_OBSERVE_NONE,
     "make": Msg.GECKOTCH_MAKE_NONE,
+    "diff": Msg.GECKOTCH_DIFF_NONE,
 }
 HELPER = Path(__file__).resolve().parents[2] / "godot_addon" / "observe" / "np_observe.gd"
 LOG_LINES = 10
@@ -88,6 +94,36 @@ def observe_start(
     return _start("observe", project, base, head, background, environ, place, now)
 
 
+def diff_start(
+    project: str | None,
+    before: str = "HEAD~1",
+    after: str = "HEAD",
+    *,
+    background: BackgroundPort,
+    environ: Mapping[str, str] = os.environ,
+    place: Callable[[Path], Path] | None = None,
+    now: Callable[[], str] = _now,
+    twice: bool = False,
+    retry_gate: bool = False,
+) -> str:
+    """D's ``nightplay diff`` for ``before`` and ``after``, in the background (ADR-0146);
+    ``twice``: two writers apart (ADR-0147); ``retry_gate``: tests the gate failed written once
+    more (ADR-0150)."""
+    return _start("diff", project, before, after, background, environ, place, now, twice=twice,
+                  retry_gate=retry_gate)  # fmt: skip
+
+
+def diff_status(
+    project: str | None,
+    *,
+    background: BackgroundPort,
+    environ: Mapping[str, str] = os.environ,
+    place: Callable[[Path], Path] | None = None,
+    now: Callable[[], str] = _now,
+) -> str:
+    return _status("diff", project, background, environ, place, now)
+
+
 def _start(
     kind: Kind,
     project: str | None,
@@ -97,6 +133,9 @@ def _start(
     environ: Mapping[str, str],
     place: Callable[[Path], Path] | None,
     now: Callable[[], str],
+    *,
+    twice: bool = False,
+    retry_gate: bool = False,
 ) -> str:
     chosen = project or environ.get(PROJECT_ENV)
     if not chosen:
@@ -132,6 +171,8 @@ def _start(
         started_at=now(),
         log=str(log),
         triage=triage,
+        twice=twice,
+        retry_gate=retry_gate,
     )
     target.write_text(state.to_text(), encoding="utf-8")
     command = [sys.executable, "-m", "apps.cli.check_run", str(target)]
@@ -143,7 +184,8 @@ def _start(
     latest = _read(target)
     if isinstance(latest, CheckState) and latest.exit_code is None:
         target.write_text(latest.model_copy(update={"pid": pid}).to_text(), encoding="utf-8")
-    started = t(STARTED[kind], base=base, head=head, ref=head, log=str(log))
+    key = Msg.GECKOTCH_DIFF_STARTED_TWICE if twice else STARTED[kind]  # 10-40 minutes
+    started = t(key, base=base, head=head, ref=head, log=str(log))
     if kind == "observe" and not triage:
         return started + "\n" + t(Msg.GECKOTCH_OBSERVE_NO_TRIAGE)
     return started
@@ -280,9 +322,13 @@ def _describe(
     if where is Phase.RUNNING:
         minutes = _minutes(state.started_at, now())
         head = t(Msg.GECKOTCH_CHECK_RUNNING, base=state.base, head=state.head, minutes=minutes)
+        if state.kind == "diff":  # when to ask again, by D's stage
+            return _cut([head, ask_again(log_text), *tail(log_text, LOG_LINES)])
         return _cut([head, *tail(log_text, LOG_LINES)])
     if where is Phase.LOST:
         return _cut([t(Msg.GECKOTCH_CHECK_LOST, log=state.log), *tail(log_text, LOG_LINES)])
+    if state.kind == "diff":  # its short result is diff_result's
+        return t(Msg.GECKOTCH_DIFF_DONE, before=state.base, after=state.head, code=state.exit_code)
     if state.table is None:
         head = t(
             Msg.GECKOTCH_CHECK_DONE_NO_TABLE,

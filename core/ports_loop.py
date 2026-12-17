@@ -43,8 +43,9 @@ class VersionError(Exception):
 class VersionPort(Protocol):
     """One commit of a game made into a tree and run headless (``observe-run``, ADR-0083)."""
 
-    def export(self, repo: Path, ref: str, dest: Path) -> None:
-        """The files of ``ref`` (``git archive``, no .git) written under ``dest``.
+    def export(self, repo: Path, ref: str, dest: Path) -> str:
+        """The files of ``ref`` (``git archive``, no .git) written under ``dest``: what git
+        warned of on the way (git LFS files missing), empty when nothing.
 
         Raises VersionError."""
         ...

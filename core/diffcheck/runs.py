@@ -3,9 +3,9 @@
 - Tests defined against tests reported: run.gd calls every ``test_`` function of the
   ``test_*.gd`` files beside it and prints one PASS or FAIL line each. A run that printed fewer
   names than there are functions lost tests without a word, as fsg did when it quit as it
-  started (plan 3667).
+  started.
 - SCRIPT ERRORs the after version alone showed: a test may PASS while the game's script fails
-  under it, and the judge does not see that (plan 3676, 3678). An error is Godot's
+  under it, and the judge does not see that. An error is Godot's
   ``SCRIPT ERROR:`` line with the ``at:`` line under it; numbers (lines, ids) are not part of
   what is compared, so an error that moved down the file is the same error.
 """

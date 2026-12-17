@@ -30,8 +30,9 @@ class CheckState(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     format: str = Field(default=FORMAT, pattern=f"^{FORMAT}$")
-    # the twin run, the agent's AI tests (ADR-0066), or v6's writer making them (ADR-0121)
-    kind: Literal["twin", "observe", "make"] = "twin"
+    # the twin run, the agent's AI tests (ADR-0066), v6's writer making them (ADR-0121), or
+    # D's ``nightplay diff`` (ADR-0146)
+    kind: Literal["twin", "observe", "make", "diff"] = "twin"
     project: str  # the folder with nightplay/nightplay.yaml (the quick twin's --project)
     base: str
     head: str
@@ -43,6 +44,8 @@ class CheckState(BaseModel):
     table: str | None = None  # the result table the run wrote, when it got that far
     replay: str | None = None  # the replay check's report after the twin (PM 11/27)
     triage: bool = False  # an observe check's find put to triage (ADR-0121)
+    twice: bool = False  # a diff written twice (ADR-0147)
+    retry_gate: bool = False  # a diff's tests written again when the gate fails (ADR-0150)
 
     def to_text(self) -> str:
         return self.model_dump_json(indent=1) + "\n"
