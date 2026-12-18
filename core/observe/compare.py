@@ -200,7 +200,7 @@ def _cut(base: Baseline, branch: ObservedRun, differences: Sequence[Difference],
          failed: Sequence[str]) -> bool:  # fmt: skip
     """It only lost things (ADR-0132): every difference a value gone, every failed test one that
     printed no line or said after the run's last value when values were lost (a runner's own
-    whole-run limit fails the test it is in and says the rest without values: spf in realdev
+    whole-run limit fails the test it is in and says the rest without values: spf in a trial,
     run 1); and the losses came after everything it still shows, or it ended as one of the base
     runs that did not all end alike did (gof: a crash the base has too)."""
     late = branch.late_tests if differences else frozenset()  # a failure with nothing lost is found

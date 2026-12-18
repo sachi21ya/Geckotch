@@ -101,6 +101,9 @@ class DiffReport(BaseModel):
     tuned_differences: int = 0
     # values of the first after run of a kind that is mostly a bug, among all (ADR-0158)
     red_values: int = 0
+    # a version's tree was made with its git LFS files as their pointers, the contents missing
+    # (ADR-0160)
+    lfs_pointers: bool = False
     after_runs: int
     short_runs: list[ShortRunModel]
     base_lost: list[LostRunModel] = []

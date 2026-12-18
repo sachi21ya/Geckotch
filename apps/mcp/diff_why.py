@@ -1,4 +1,4 @@
-"""Why a D check was gate_failed or undecided, in one line for diff_result (in 3875
+"""Why a D check was gate_failed or undecided, in one line for diff_result (in a trial
 Claude Code went to read the report file to learn why the gate failed). The verdict is not
 changed here: this only reads the gate's record (writer/gate.json) and the report."""
 

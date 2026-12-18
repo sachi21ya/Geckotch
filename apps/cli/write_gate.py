@@ -13,7 +13,7 @@ everything passed, 1 when something failed, 2 when the folder is not a writer's,
 Godot cannot start.
 
 The testers' port of loop-harness 614ef9e: observe tests only (no entry tests, no W2 per-test
-gate), with no measure.lock.
+gate), with no measuring lock.
 """
 
 from __future__ import annotations

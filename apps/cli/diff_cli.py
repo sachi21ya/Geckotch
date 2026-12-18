@@ -15,6 +15,7 @@ from typing import Annotated
 import typer
 
 from apps.cli.diff import WRITER_MINUTES, DiffOptions, execute_diff
+from apps.cli.diff_stages import Stage
 from apps.cli.fail_note import STOPPED, facts_note, said_error, stage_of, warned_of
 from apps.cli.write_cli import WRITER_MODEL, WRITER_NOTE
 from core.i18n import Msg, t
@@ -46,10 +47,13 @@ def diff_command(
     retry_gate: Annotated[
         bool, typer.Option("--retry-on-gate-fail", help=t(Msg.DIFF_OPT_RETRY_GATE))
     ] = False,
+    step: Annotated[Stage, typer.Option("--stage", help=t(Msg.DIFF_OPT_STAGE))] = Stage.ALL,
+    place: Annotated[Path | None, typer.Option("--place", help=t(Msg.DIFF_OPT_PLACE))] = None,
 ) -> None:
     options = DiffOptions(
-        project, before, after, minutes=minutes, twice=twice, retry_gate=retry_gate
-    )
+        project, before, after, minutes=minutes, twice=twice, retry_gate=retry_gate,
+        stage=step.value, place=place,
+    )  # fmt: skip
     said: list[str] = []
 
     def echo(line: str) -> None:

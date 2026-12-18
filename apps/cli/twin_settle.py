@@ -1,6 +1,6 @@
 """The steps of ``nightplay twin`` after a branch's first judgement that run its runs again: the
 confirm, once (ADR-0028), and the reruns, N times, counted per value (ADR-0119). Moved out of
-twin.py as they were (PM np-pm-3 12/01: twin.py had passed 400 lines); nothing they do changed.
+twin.py as they were (PM 12/01: twin.py had passed 400 lines); nothing they do changed.
 """
 
 from __future__ import annotations

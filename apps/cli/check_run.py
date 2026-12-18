@@ -60,7 +60,7 @@ def run_check(
     project = Path(state.project)
     report: Path | None = None
     owner = f"geckotch check from the page ({project.name})"
-    with held(state_file, owner, lock):  # this PC's measure.lock, when it has one (rc7)
+    with held(state_file, owner, lock):  # this PC's measuring lock, when it has one (rc7)
         try:
             with SystemHost().unthrottled():
                 if state.kind == "diff":  # D, as `nightplay diff` runs it (ADR-0146)

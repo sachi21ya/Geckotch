@@ -24,6 +24,26 @@ _ERROR_PREFIXES = ("ERROR:", "SCRIPT ERROR:", "USER ERROR:", "USER SCRIPT ERROR:
 _WARNING_PREFIXES = ("WARNING:", "USER WARNING:", "SCRIPT WARNING:")
 _POLL_S = 0.05
 
+# The only variables a Godot NightPlay starts is given (ADR-0159): another person's game may
+# read any of them (OS.get_environment), so keys and tokens stay out. Names are compared
+# upper-cased, as Windows does, and passed as they were spelled.
+GODOT_ENV_ALLOWED = frozenset(
+    {
+        # Windows itself and the C runtime
+        "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "OS", "PATH", "PATHEXT",
+        "TEMP", "TMP", "DRIVERDATA",
+        # where programs and shared data are (graphics drivers, the Vulkan loader)
+        "PROGRAMDATA", "ALLUSERSPROFILE", "PUBLIC",
+        "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMW6432",
+        "COMMONPROGRAMFILES", "COMMONPROGRAMFILES(X86)", "COMMONPROGRAMW6432",
+        # the CPU, which Godot reads for its thread pool
+        "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "PROCESSOR_IDENTIFIER",
+        "PROCESSOR_LEVEL", "PROCESSOR_REVISION",
+    }
+)  # fmt: skip
+# The product's own, read by the add-on (godot_addon/twin): NIGHTPLAY_TWIN_*.
+GODOT_ENV_PREFIXES = ("NIGHTPLAY_TWIN_",)
+
 
 def godot_environment(user_dir: Path, environ: Mapping[str, str] | None = None) -> dict[str, str]:
     """The environment for a Godot whose user:// lives under ``user_dir`` (ADR-0018, 0023).
@@ -32,13 +52,20 @@ def godot_environment(user_dir: Path, environ: Mapping[str, str] | None = None) 
     the environment: pointing them at a folder of the run keeps parallel games apart
     and the player's own files (save.cfg, settings.cfg) untouched. Every Godot that
     NightPlay starts (the game, an import, an export and its build, the game's tests)
-    gets one; none may write to the real %APPDATA%.
+    gets one; none may write to the real %APPDATA%. Of ``environ`` (the running one when
+    None) only the allowed variables are kept (ADR-0159).
     """
     user_dir.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ if environ is None else environ)
+    given = os.environ if environ is None else environ
+    env = {key: value for key, value in given.items() if _allowed(key)}
     env["APPDATA"] = str(user_dir)
     env["LOCALAPPDATA"] = str(user_dir / "local")
     return env
+
+
+def _allowed(name: str) -> bool:
+    upper = name.upper()
+    return upper in GODOT_ENV_ALLOWED or upper.startswith(GODOT_ENV_PREFIXES)
 
 
 def free_port() -> int:

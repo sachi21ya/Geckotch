@@ -10,7 +10,7 @@ The writers of v4 and G3 as a stage; v6 was measured with them. Each writer gets
 - ``tmp/``: its temporary files;
 - ``manifest.json``: the game's files as handed out (the gate compares with it), taken after
   one ``godot --import`` of the base, as the writer's Godot: an import writes project.godot (the
-  buses' default, a plugin's autoload), which is not the writer's change (realdev 11/28);
+  buses' default, a plugin's autoload), which is not the writer's change (seen 11/28);
 - ``write.jsonl``: its transcript; ``write.json``: how it went.
 The request (``--request``, v6's template by default: apps/cli/templates/writer-obs.md) gets
 its marks: @GAME@, @TOOL@, @TMP@. Once the writer ended (or ran out of time: what it wrote is
@@ -21,8 +21,8 @@ D (``nightplay diff``, ADR-0142): ``changed`` (the change as the writer is given
 to ``material/changed.md``, the request's @CHANGED@, as loop-harness's ``--changed`` did; it is
 not an option of the ``write`` command.
 
-The testers' port of loop-harness 614ef9e: observe tests only, with no measure.lock (the team's
-measuring lock), no entry tests, and none of W's or W2's given tests and lists.
+The testers' port of loop-harness 614ef9e: observe tests only, with no measuring lock (the team's
+own), no entry tests, and none of W's or W2's given tests and lists.
 
 Exit 0 when the writer ran (the gate says whether its tests are kept), 2 for a place that is
 used or in the notes, a request that misses a value, 3 when git or the writer cannot start.
@@ -42,7 +42,7 @@ from core.i18n import Msg, t
 from core.loop.write import fill_request
 from core.ports import ClockPort
 from core.ports_host import ProcessSweepPort
-from core.ports_loop import AgentPort, MakeError, VersionError, VersionPort
+from core.ports_loop import AgentPort, Exported, MakeError, VersionError, VersionPort
 
 NOTES = "nightplay-notes"
 REPORT = "write.json"
@@ -81,6 +81,13 @@ def warned_line(said: str) -> str | None:
     return t(Msg.DIFF_GIT_WARNED, count=len(lines), head=head)
 
 
+def export_said(exported: Exported) -> list[str]:
+    """What making a tree is to say: git's warnings in one line, and that git LFS files were
+    left as their pointers (ADR-0160)."""
+    warned = warned_line(exported.warned)
+    return ([warned] if warned else []) + ([t(Msg.DIFF_LFS_POINTERS)] if exported.pointers else [])
+
+
 def files_of(game: Path) -> dict[str, str]:
     """Every file under ``game`` -> its sha1 (posix paths relative to it)."""
     return {
@@ -99,6 +106,17 @@ def execute_write(
     clock: ClockPort,
     echo: Callable[[str], None],
 ) -> int:
+    game = prepare_write(options, versions=versions, echo=echo)
+    if isinstance(game, int):
+        return game
+    return run_writer(options, game, agent=agent, sweeper=sweeper, clock=clock, echo=echo)
+
+
+def prepare_write(
+    options: WriteOptions, *, versions: VersionPort, echo: Callable[[str], None]
+) -> Path | int:
+    """The writer's place up to its request and manifest: the tree, its one Godot import. The
+    game's folder in the tree, or the exit code. D's ``--stage prepare`` stops here (ADR-0157)."""
     out = options.out
     problem = _place_problem(options)
     if problem:
@@ -111,12 +129,12 @@ def execute_write(
         if len(found) != 1:
             echo(t(Msg.WRITE_BROKEN, detail=f"project.godot: {', '.join(found) or 'none'}"))
             return ExitCode.DEFINITION
-        warned = warned_line(versions.export(options.repo, options.ref, tree))
+        exported = versions.export(options.repo, options.ref, tree)
     except VersionError as error:
         echo(t(Msg.WRITE_CANNOT_RUN, detail=str(error)))
         return ExitCode.ENVIRONMENT
-    if warned:
-        echo(warned)
+    for line in export_said(exported):
+        echo(line)
     game = tree / found[0]
     for name in TAKEN_OUT:
         shutil.rmtree(tree / name, ignore_errors=True)
@@ -139,6 +157,22 @@ def execute_write(
         return ExitCode.DEFINITION
     (out / "request.md").write_text(prompt, encoding="utf-8")
     (out / MANIFEST).write_text(json.dumps(files_of(game), indent=1) + "\n", encoding="utf-8")
+    return game
+
+
+def run_writer(
+    options: WriteOptions,
+    game: Path,
+    *,
+    agent: AgentPort,
+    sweeper: ProcessSweepPort,
+    clock: ClockPort,
+    echo: Callable[[str], None],
+) -> int:
+    """The writer on a prepared place (its request.md, as prepare_write wrote it): no Godot of
+    its own here. D's ``--stage write`` is this alone (ADR-0157)."""
+    out = options.out
+    prompt = (out / "request.md").read_text(encoding="utf-8")
     echo(t(Msg.WRITE_START, out=str(out), minutes=f"{options.minutes:g}"))
     began = clock.monotonic()
     try:

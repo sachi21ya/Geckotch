@@ -106,6 +106,9 @@ class DiffOptions:
     minutes: float = WRITER_MINUTES
     twice: bool = False  # two writers apart, told when either tells (ADR-0147)
     retry_gate: bool = False  # a second writer when the gate fails (ADR-0150)
+    # one stage alone, in ``place``: prepare, write or judge (ADR-0157); "all": one go
+    stage: str = "all"
+    place: Path | None = None
 
 
 def execute_diff(
@@ -121,6 +124,12 @@ def execute_diff(
     clock: ClockPort,
     now: Callable[[], str] = lambda: f"{datetime.now():%Y%m%d-%H%M%S}",
 ) -> int:
+    from apps.cli.diff_stages import refusal
+
+    refused = refusal(options)
+    if refused:
+        echo(refused)
+        return ExitCode.DEFINITION
     try:
         # game/ below the top of the repository is found, as init does
         project = load_godot_project(project_folder(options.project), environ)
@@ -158,10 +167,25 @@ def _try(
 ) -> int:
     """One writer, its gate, the runs and the report, in ``change.place``; with retry_gate a
     second writer when the gate did not pass the first one's tests."""
-    change.place.mkdir(parents=True)
     changed = change.place / "changed.md"
     template = CHANGED_TEMPLATE.read_text(encoding="utf-8")
-    changed.write_text(fill_request(template, {"DIFF": diff_body(diff)}), "utf-8", newline="\n")
+    text = fill_request(template, {"DIFF": diff_body(diff)})
+    if options.stage != "all":  # one stage alone (ADR-0157)
+        from apps.cli.diff_stages import not_ready, run_stage
+
+        problem = not_ready(options.stage, change.place)
+        if problem:
+            echo(problem)
+            return ExitCode.DEFINITION
+        writer = change.place / WRITERS[0]
+        written = WriteOptions(change.top, change.before, writer, DIFF_REQUEST, godot,
+                               change.inside, options.minutes, changed=changed)  # fmt: skip
+        return run_stage(options, change, written, changed_text=text, versions=versions,
+                         agent_for=agent_for, sweeper=sweeper, clock=clock, echo=echo,
+                         gated=lambda w: _gated(options, change, w, versions, clock, echo,
+                                                last=True))  # fmt: skip
+    change.place.mkdir(parents=True)
+    changed.write_text(text, "utf-8", newline="\n")
     names = WRITERS if options.retry_gate else WRITERS[:1]
     try:
         for index, name in enumerate(names):
@@ -262,12 +286,13 @@ def _change(
     except ValueError:
         echo(t(Msg.DIFF_GAME_OUTSIDE, game=str(game.resolve()), top=str(top.resolve())))
         return ExitCode.DEFINITION
-    place = (options.work or default_place(top, environ)).resolve() / FOLDER / now()
+    given = options.place.resolve() if options.place is not None else None
+    place = given or (options.work or default_place(top, environ)).resolve() / FOLDER / now()
     if place.is_relative_to(top.resolve()):  # the writer may read nothing of the repository
         echo(t(Msg.DIFF_PLACE_INSIDE, path=str(top.resolve())))
         return ExitCode.DEFINITION
     named, number = place, 1
-    while named.exists():  # two runs started in one second (review L)
+    while given is None and named.exists():  # two runs started in one second (review L)
         number += 1
         named = place.with_name(f"{place.name}-{number}")
     return Change(top, commits[0], commits[1], inside, named), diff

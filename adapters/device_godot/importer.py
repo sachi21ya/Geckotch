@@ -26,7 +26,7 @@ from core.ports import RunEnvironmentError
 IMPORT_CACHE = ".godot"
 IMPORT_TIMEOUT_S = 900.0
 MAX_IMPORT_PASSES = 4  # a fresh checkout settles on the third
-LINGER_S = 20.0  # how long a Godot may stay after its exit lines (PM np-pm-3, 12/03)
+LINGER_S = 20.0  # how long a Godot may stay after its exit lines (PM, 12/03)
 POLL_S = 1.0  # how often the log is read while the import runs
 # what the engine prints as it ends when anything is left (rc18 bde, 12/03: then it stayed)
 EXIT_LINES = re.compile(rb"leaked at exit|still in use at exit")

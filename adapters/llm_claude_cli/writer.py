@@ -6,7 +6,7 @@ folders (``--add-dir``). It gets the built-in file tools and Bash, with approval
 file tools and for its own Godot (the wrapper the stage wrote, which gives Godot a user://
 of the writer's own). Anything else is refused without asking. ``--restricted`` ignores the
 user's and the project's settings and keeps the file tools inside those folders; deny rules
-for the make stage's paths, the notes, every game repository and copy, and the holdouts are
+for the make stage's paths, the notes, every game repository and copy, and the hidden sets are
 given on top. The deny paths break their words with "~" (see agent.py). What the writer is
 told on top of its system prompt (``note``) is the caller's, as v6 gave it:
 apps/cli/templates/writer-note.txt.
@@ -56,7 +56,7 @@ def writer_command(
     """The ``claude -p`` command line of one writer (the request goes on stdin)."""
     godot = tool.as_posix()
     forms = [godot]
-    if len(godot) > 2 and godot[1:3] == ":/":  # Git Bash writes a drive's x as /c/x (realdev 11/28)
+    if len(godot) > 2 and godot[1:3] == ":/":  # Git Bash writes a drive's x as /c/x (seen 11/28)
         forms.append(f"/{godot[0].lower()}{godot[2:]}")
     runs = tuple(rule for form in forms for rule in (f"Bash({form})", f"Bash({form} *)"))
     allowed = ("Read", "Edit", "Write", "Glob", "Grep", *(runs if bash else ()))

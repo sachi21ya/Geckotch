@@ -104,7 +104,7 @@ class WorkspaceError(PortError):
 
 
 class MeasureLockPort(Protocol):
-    """This PC's measure.lock, on a PC shared with NightPlay's measuring (rc7): the page's
+    """This PC's measuring lock, on a PC shared with NightPlay's measuring (rc7): the page's
     recording and check hold it while they run Godot, waiting their turn for it."""
 
     def hold(

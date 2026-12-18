@@ -1,4 +1,4 @@
-"""The page's runs under this PC's measure.lock (PM 11/27, rc7, ADR-0090 addendum).
+"""The page's runs under this PC's measuring lock (PM 11/27, rc7, ADR-0090 addendum).
 
 ``held(state_file, owner, lock)`` wraps a background run: with a lock (NIGHTPLAY_LOCK_DIR,
 adapters/host_system/measure_lock.py) the run waits its turn and holds the lock while it

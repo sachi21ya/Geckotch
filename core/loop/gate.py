@@ -1,7 +1,7 @@
 """The gate of the make stage (ADR-0076): the parts the test writer's gate uses (ADR-0088).
 
 Taken from loop-harness 614ef9e, as they were there: the deny paths a transcript must not name
-(the holdouts, the game, per-branch results, the miss studies), how the tools' inputs are read
+(the hidden sets, the game, per-branch results, the miss studies), how the tools' inputs are read
 from a stream-json transcript, and one check of a gate. The make stage's other checks (the
 asserts diff, the agent's end, the judge args) are not part of the testers' release.
 
@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from pydantic import BaseModel, ConfigDict
 
 # (a short name of the rule, the pattern on the lowered text with "/" for any slashes):
-# the game's folder, every holdout, the duel logs, the miss studies, per-branch results.
+# the game's folder, every hidden set, the duel logs, the miss studies, per-branch results.
 DENY_RULES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
     (rule, re.compile(pattern))
     for rule, pattern in (
@@ -28,7 +28,7 @@ DENY_RULES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         ("holdout", r"nightplay-h[o]ldout"),
         ("game-holdout", r"atob[a]rai-h[o]ldout"),
         # The sealed real fixes (v5 and on, PM 11/27): only the bench and the weekly check
-        # read them; nightplay-holdout* above already covers v5 and its weekly runs.
+        # read them; the hidden-set rule above already covers v5 and its weekly runs.
         ("realdev", r"nightplay-r[e]aldev"),
         ("duel", r"r6/d[u]el(?![\w-])"),
         ("why", r"w4-pm/wh[y]"),
@@ -58,7 +58,7 @@ def deny_hits(lines: Iterable[str]) -> list[DenyHit]:
 
     Only the tools' inputs count (PM 11/26 08:5x): what a tool gave back and the agent's
     own words do not, since a repository file may name a deny path (an ADR quoting a
-    holdout) without the agent going there; ``--restricted`` keeps the file tools inside
+    hidden set) without the agent going there; ``--restricted`` keeps the file tools inside
     the worktree. A line that is not stream-json is searched whole.
     """
     hits: list[DenyHit] = []

@@ -122,11 +122,12 @@ def judge_report(
 
     before, after = version("before", change.before), version("after", change.after)
     echo(t(Msg.DIFF_RUNNING, name="before", ref=options.before, count=BEFORE_RUNS))
-    before_logs = run(before, prepare(before, versions, echo), range(1, BEFORE_RUNS + 1), versions)
+    before_tree, before_pointers = prepare(before, versions, echo)
+    before_logs = run(before, before_tree, range(1, BEFORE_RUNS + 1), versions)
     listed = change.place / "unsteady.txt"
     add_wavering(listed, before_logs)
     echo(t(Msg.DIFF_RUNNING, name="after", ref=options.after, count=1))
-    after_tree = prepare(after, versions, echo)
+    after_tree, after_pointers = prepare(after, versions, echo)
     after_logs = run(after, after_tree, [1], versions)
     judge = _judged(change, before_logs, after_logs, tests, listed)
     if judge["found"]:
@@ -152,6 +153,7 @@ def judge_report(
                        for s in short],
         "new_errors": [NewErrorModel(text=e.text, runs=e.runs) for e in errors],
         "base_lost": lost,
+        "lfs_pointers": before_pointers or after_pointers,
     })  # fmt: skip
 
 

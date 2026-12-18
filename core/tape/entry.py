@@ -4,7 +4,8 @@ A replay plays a recording up to frame N and stops; the entry tests then run in 
 game from that state, printing what they look at (np_observe.gd). Whether the replay went
 through the recording's states up to N is one value of the run, ``np.tape.diverged_at``:
 ``null`` when it did, the frame of the first print that differs when it did not. A run
-that diverged shows that value only; its tests ran in another state and are left out. The judge (core/observe/compare.py) counts a
+that diverged shows that value only; its tests ran in another state and are left out.
+The judge (core/observe/compare.py) counts a
 divergence on a branch as one difference, and a base that diverged as a base that did not
 run. Each value that differed in that print follows it as a ``NP_TAPE_VALUE`` line, the
 recorded and the replayed value (PM 11/28: which sound the steps became), for the reader;

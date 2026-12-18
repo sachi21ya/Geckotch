@@ -4,7 +4,7 @@
    once. One rule (``find_game``) for setup, init, ui, twin and the MCP: the folder itself,
    its one subfolder with project.godot, or the nearest folder above. It must be in git:
    twin compares commits.
-2. Godot: the one the settings name, when it is there. Otherwise (no settings, none named:
+2. Godot: the one the settings name, when it is there. Otherwise (no settings, none named,
    or one gone) NIGHTPLAY_GODOT or the PATH (as init), then the usual places; the
    console build of the newest Godot 4 is taken and written in the settings. None found:
    asked once, for the exe or its folder; nothing, or a path with no Godot, stops with

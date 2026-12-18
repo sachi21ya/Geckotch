@@ -74,6 +74,8 @@ def render(report: DiffReport, writer: Path) -> str:
     listed = red_listing(report)
     if listed is not None and report.red_values:  # a change with red values (ADR-0158)
         lines.append("- " + t(Msg.DIFF_RED_MARK, red=report.red_values, total=listed[0]))
+    if report.lfs_pointers:  # the assets were their git LFS pointers (ADR-0160)
+        lines.append("- " + t(Msg.DIFF_LFS_POINTERS))
     lines.append(f"- {t(Msg.DIFF_PREVIEW)}")
     tests = writer.parent / "tests"
     lines.append("- " + t(Msg.DIFF_TESTS, files=len(report.files), defined=report.defined,

@@ -114,6 +114,8 @@ def _short(
     reason = why(report, writer)  # gate_failed and undecided
     if reason:
         lines.append(reason)
+    if report.lfs_pointers:  # as the report (ADR-0160)
+        lines.append(t(Msg.DIFF_LFS_POINTERS))
     told_it: list[str] = []
     if state.exit_code not in (0, None):  # the note to paste, as the CLI's
         told_it = note(state.exit_code, *report_error(report, table))

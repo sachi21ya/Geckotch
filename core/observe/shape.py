@@ -1,5 +1,5 @@
-"""The kind of one differing value (ADR-0158), as the in-house trial sorted them,
-with true <-> false as red 4. The first rule that holds, before -> after:
+"""The kind of one differing value (ADR-0158), as the trial's script
+has it, with true <-> false as red 4. The first rule that holds, before -> after:
 
 - R1 out of range: one side is null (or <null>, <Freed Object>) and the other is not; the
   after value is NaN or infinite while the before value is not; |after| >= 1e9 > |before|.

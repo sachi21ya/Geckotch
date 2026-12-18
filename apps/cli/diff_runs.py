@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
-from apps.cli.write import SCRIPT, TAKEN_OUT, TESTS, warned_line
+from apps.cli.write import SCRIPT, TAKEN_OUT, TESTS, export_said
 from core.ports_loop import VersionError, VersionPort
 
 BEFORE_RUNS = 2  # h2-judge.sh: NP_BASE_RUNS=2
@@ -52,14 +52,14 @@ class Version:
 
 def prepare(
     version: Version, versions: VersionPort, echo: Callable[[str], None] = lambda _line: None
-) -> Path:
-    """The version's tree, imported, with the tests in; git's warnings said. Raises
-    VersionError."""
+) -> tuple[Path, bool]:
+    """The version's tree, imported, with the tests in, git's warnings said; and whether its git
+    LFS files are their pointers (ADR-0160). Raises VersionError."""
     shutil.rmtree(long_path(version.work), ignore_errors=True)
     tree = version.work / "tree"
-    warned = warned_line(versions.export(version.repo, version.commit, tree))
-    if warned:
-        echo(warned)
+    exported = versions.export(version.repo, version.commit, tree)
+    for line in export_said(exported):
+        echo(line)
     game = tree / version.project_dir
     for name in TAKEN_OUT:
         shutil.rmtree(long_path(tree / name), ignore_errors=True)
@@ -75,7 +75,7 @@ def prepare(
         raise VersionError(f"godot --import ({version.name}): {code} ({log})")
     shutil.rmtree(long_path(game / TESTS), ignore_errors=True)
     shutil.copytree(long_path(version.tests), long_path(game / TESTS))
-    return tree
+    return tree, exported.pointers
 
 
 def run(version: Version, tree: Path, indexes: Sequence[int], versions: VersionPort) -> list[Path]:

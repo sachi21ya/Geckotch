@@ -9,7 +9,7 @@ With ``cache`` (ADR-0115), an answer is kept by what was asked: the request less
 goes and the find's number, which of the two asks it is, and whom. The same request in a later
 check gets the kept answer; only one not seen before goes to the model.
 
-What each request cost is kept (PM np-pm-3 12/03, line 2876; ADR-0133): one JSON line per
+What each request cost is kept (PM 12/03; ADR-0133): one JSON line per
 request in the folder's ``costs.jsonl``, its cost as the CLI said (None from an ask that cannot
 say it), 0 for a kept answer. The answer files stay as they were.
 """

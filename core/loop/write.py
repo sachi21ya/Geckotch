@@ -6,7 +6,7 @@ NightPlay files), the helper np_observe.gd, the request and, for entry tests, th
 snapshot. These are the request's marks, which files of the game the writer may change (its
 tests folder; Godot writes its own import files), which paths are outside the game, and the
 paths no writer may name: the notes, every game repository (its branches hold the answers),
-the holdouts.
+the hidden sets.
 
 The deny patterns break their words with a one-letter class, so this file does not trip the
 grep when a writer reads it.
@@ -27,7 +27,7 @@ GODOT_OWN_SUFFIXES = (".import", ".uid")  # what Godot writes beside the files i
 GODOT_NEW_SUFFIXES = (".translation",)
 
 # The make stage's rules, and what only a writer must not name: the notes (the sets, the
-# results, the prompts of other writers), any game repository or copy, the holdouts.
+# results, the prompts of other writers), any game repository or copy, the hidden sets.
 WRITER_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     *DENY_RULES,
     *(
@@ -74,7 +74,7 @@ def changed_files(before: Mapping[str, str], after: Mapping[str, str], *, tests:
 def outside_paths(text: str) -> list[int]:
     """The lines (1-based) of a test file that name a path outside the game: a drive
     (a letter, a colon and a slash), or a drive, Users or home folder in the bash form. A path only
-    in a comment is not counted: the test never opens it (PM 11/30, realdev's 23 refused)."""
+    in a comment is not counted: the test never opens it (PM 11/30, 23 refused in one trial)."""
     return [
         number
         for number, line in enumerate(_code_lines(text), start=1)

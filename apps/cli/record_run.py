@@ -163,7 +163,7 @@ def record_status(*, background: BackgroundPort, place: Path) -> str:
         return ""
     if record_running(background=background, place=place):
         holder = waiting_for(state_file(place))
-        if holder is not None:  # this PC's measure.lock is held by another (rc7)
+        if holder is not None:  # this PC's measuring lock is held by another (rc7)
             return t(Msg.UI_LOCK_WAIT, holder=holder)
         return t(Msg.RECORD_RUNNING, start=state.start)
     if state.code is None:  # gone without its end

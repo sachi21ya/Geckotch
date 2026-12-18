@@ -1,6 +1,6 @@
 """MeasureLockPort on a PC shared with NightPlay's own measuring (PM 11/27, rc7).
 
-There, Godot runs one at a time under ``measure.lock`` in the folder ``NIGHTPLAY_LOCK_DIR``
+There, Godot runs one at a time under the measuring lock in the folder ``NIGHTPLAY_LOCK_DIR``
 names (team/machine-share.md). The page's recording and check ran Godot without it, so a
 measuring script that found the lock free took it in the middle of a recording (atobarai
 11/27 14:47). Now they wait their turn the way lock-take.sh does: a ticket in

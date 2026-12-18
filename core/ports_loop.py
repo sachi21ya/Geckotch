@@ -40,12 +40,22 @@ class VersionError(Exception):
     """A game version could not be made into a tree, or Godot could not be started."""
 
 
+@dataclass(frozen=True)
+class Exported:
+    """A version made into a tree: what git warned of on the way (git LFS files missing), empty
+    when nothing, and whether the tree was made with git LFS files left as their pointers, their
+    contents missing (ADR-0160)."""
+
+    warned: str = ""
+    pointers: bool = False
+
+
 class VersionPort(Protocol):
     """One commit of a game made into a tree and run headless (``observe-run``, ADR-0083)."""
 
-    def export(self, repo: Path, ref: str, dest: Path) -> str:
-        """The files of ``ref`` (``git archive``, no .git) written under ``dest``: what git
-        warned of on the way (git LFS files missing), empty when nothing.
+    def export(self, repo: Path, ref: str, dest: Path) -> Exported:
+        """The files of ``ref`` (``git archive``, no .git) written under ``dest``. When git LFS
+        could not give a file's contents, the tree is made again with the pointers (ADR-0160).
 
         Raises VersionError."""
         ...

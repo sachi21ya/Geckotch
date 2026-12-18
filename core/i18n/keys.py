@@ -539,6 +539,12 @@ class Msg(StrEnum):
     DIFF_RED_R2 = "diff.red_r2"
     DIFF_RED_R3 = "diff.red_r3"
     DIFF_RED_R4 = "diff.red_r4"
+    DIFF_STAGE_ALONE = "diff.stage_alone"
+    DIFF_STAGE_NO_PLACE = "diff.stage_no_place"
+    DIFF_STAGE_PLACE_USED = "diff.stage_place_used"
+    DIFF_STAGE_NOT_READY = "diff.stage_not_ready"
+    DIFF_STAGE_DONE_ALREADY = "diff.stage_done_already"
+    DIFF_STAGE_DONE = "diff.stage_done"
     DIFF_SHORT_TITLE = "diff.short_title"
     DIFF_SHORT_RUN = "diff.short_run"
     DIFF_SHORT_NONE = "diff.short_none"
@@ -561,6 +567,7 @@ class Msg(StrEnum):
     DIFF_NO_PROJECT_BEFORE_TOP = "diff.no_project_before_top"
     DIFF_NO_PROJECT_AFTER_TOP = "diff.no_project_after_top"
     DIFF_GIT_WARNED = "diff.git_warned"
+    DIFF_LFS_POINTERS = "diff.lfs_pointers"  # ADR-0160
     DIFF_BASE_ENDED = "diff.base_ended"
     DIFF_BASE_TIMED_OUT = "diff.base_timed_out"
     # written twice (ADR-0147)
@@ -574,6 +581,8 @@ class Msg(StrEnum):
     DIFF_TWICE_TRY_FAILED = "diff.twice_try_failed"
     # the gate failed, written again (ADR-0150)
     DIFF_OPT_RETRY_GATE = "diff.option.retry_gate"
+    DIFF_OPT_STAGE = "diff.option.stage"
+    DIFF_OPT_PLACE = "diff.option.place"
     DIFF_GATE_RETRY = "diff.gate_retry"
     DIFF_GATE_RETRIED = "diff.gate_retried"
     # nightplay fast-check (ADR-0134)

@@ -2,6 +2,12 @@
 
 新しい版が上。入れ方は README のとおりで、版を替えても同じ。
 
+## rc19-d5
+
+- git LFS の実体がこの PC に無い版も、LFS のファイルを pointer の文のまま写して測る（前は版の取り出しで止まった）。その時は、コンソールと `report.md` の頭と `report.json`（`lfs_pointers`）にそう出す。実体を読む所の結果は違い得るので、`git lfs pull` の後に測り直して。実体がある時の動きは変わらない。
+- Godot に渡す環境変数を、動くのに要る物だけにした。
+- `nightplay diff --stage prepare|write|judge --place <フォルダ>`：Godot を他の作業と分け合う PC 向けに、D を 3 つの段に分けて回せる。既定は今までどおり 1 度に回す。
+
 ## rc19-d4
 
 - 入れるのは 1 行になった。Claude Code に Geckotch の道具も足すので、手で足さなくてよい。何度回してもよい。Claude Code が無いと、そう言って止まる。画面は立てずに戻り、Godot が見つからない時は 2 つ目の引数で渡す。

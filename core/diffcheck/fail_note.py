@@ -2,8 +2,8 @@
 
 What ran where and how it ended, in seven lines: Geckotch's version and the OS, Godot's and
 Claude Code's versions, the exit code and the stage D stopped at, and the first line of the
-error, with git archive's warning line beside it when git warned (git LFS files missing).
-No game code and no file contents go in, and every path under a home folder is written
+error, with git archive's warning line beside it when git warned (git LFS files
+missing). No game code and no file contents go in, and every path under a home folder is written
 with ``~`` (the person's name is in it). Nothing is sent anywhere: the person pastes it.
 """
 

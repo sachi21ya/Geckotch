@@ -1,7 +1,7 @@
-"""How many of N reruns show a warning's values again (ADR-0119; bet F, PM np-pm-3 12/01).
+"""How many of N reruns show a warning's values again (ADR-0119; bet F, PM 12/01).
 
 Bet F found that the triage's survivors, real or false, all show again when run again (G3 and
-realdev: 22/22 and 4/4). So a rerun does not sort them; it tells the person a warning is not
+a trial: 22/22 and 4/4). So a rerun does not sort them; it tells the person a warning is not
 chance. The runs behind a suspect branch's open findings (the strongest first, as many as the
 confirm, ADR-0028) are run N times more on the same checkout, each judged with every test
 counted, and each value of a finding counts the reruns in which its key differs strongly again.

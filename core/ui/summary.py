@@ -1,4 +1,4 @@
-"""Each warning in one line (ADR-0119; PM np-pm-3 12/01): which test, how many values changed,
+"""Each warning in one line (ADR-0119; PM 12/01): which test, how many values changed,
 one of them before and after in the new version, and, when the check ran them again, in how
 many of the reruns it showed. The value shown is the one seen most, then the shortest.
 

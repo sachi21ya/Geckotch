@@ -8,6 +8,9 @@ last line ``NP_EXIT <code>`` in one log. Every Godot gets user:// under a folder
 
 from __future__ import annotations
 
+import os
+import re
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -20,13 +23,15 @@ from adapters.tests_ai.watch import wait_watching
 from adapters.tests_gut.runner import kill_tree
 from core.loop.codes import END, TIMED_OUT
 from core.loop.stall import QUIET_S, STALLED
-from core.ports_loop import VersionError
+from core.ports_loop import Exported, VersionError
 
 GIT_TIMEOUT_S = 600.0
 CHUNK = 1 << 16
 SAID_LINES = 5  # of a failed git archive's stderr
 PROJECT_FILE = "project.godot"
 LEFT_OUT = "addons/nightplay/"  # NightPlay's own addon is taken out of every tree
+SMUDGE_FAILED = re.compile(r"smudge filter lfs failed", re.IGNORECASE)  # git's own words
+SKIP_SMUDGE = {"GIT_LFS_SKIP_SMUDGE": "1"}  # git LFS gives the pointers, fetching nothing
 
 
 class GodotVersions:
@@ -44,7 +49,26 @@ class GodotVersions:
         # Godot's own flags on each run of the tests, not the import (bet E's --language, ADR-0118)
         self._run_args = tuple(run_args)
 
-    def export(self, repo: Path, ref: str, dest: Path) -> str:
+    def export(self, repo: Path, ref: str, dest: Path) -> Exported:
+        code, err, error = self._archive(repo, ref, dest)
+        if code == 0 and not error:
+            return Exported(_text(err))
+        if not SMUDGE_FAILED.search(_text(err)):
+            raise VersionError(_failed(repo, ref, code, err, error))
+        # git LFS could not give a file's contents (only its pointer is in the repository), and
+        # git archive stopped there with exit 128: no version could be measured. The
+        # tree is made again with the pointers, and the export says so (ADR-0160).
+        shutil.rmtree(dest, ignore_errors=True)
+        again, said, error = self._archive(repo, ref, dest, {**os.environ, **SKIP_SMUDGE})
+        if again != 0 or error:
+            raise VersionError(_failed(repo, ref, again, said, error))
+        return Exported(_text(err + said), pointers=True)
+
+    def _archive(
+        self, repo: Path, ref: str, dest: Path, env: Mapping[str, str] | None = None
+    ) -> tuple[int, bytes, str]:
+        """git archive of ``ref`` extracted under ``dest``: its exit code, its stderr, and the
+        extraction's error ("" when it read the tar to its end). ``env``: git's, else ours."""
         dest.mkdir(parents=True, exist_ok=True)
         command = [*self._git, "-C", str(repo), "archive", "--format=tar", ref]
         # stderr goes to a file, not a pipe: git LFS files missing make git warn on it (16 KB in
@@ -53,7 +77,7 @@ class GodotVersions:
         with tempfile.TemporaryFile() as said:
             try:
                 process = subprocess.Popen(
-                    command, stdout=subprocess.PIPE, stderr=said, stdin=subprocess.DEVNULL
+                    command, stdout=subprocess.PIPE, stderr=said, stdin=subprocess.DEVNULL, env=env
                 )
             except OSError as error:
                 raise VersionError(f"git: {error}") from error
@@ -68,15 +92,11 @@ class GodotVersions:
                     pass
             except (tarfile.TarError, OSError) as error:
                 process.kill()
-                code = process.wait()
-                raise VersionError(_failed(repo, ref, code, _read(said), str(error))) from error
+                return process.wait(), _read(said), str(error) or type(error).__name__
             finally:
                 process.stdout.close()
             code = process.wait(timeout=GIT_TIMEOUT_S)
-            err = _read(said)
-        if code != 0:
-            raise VersionError(_failed(repo, ref, code, err, ""))
-        return err.decode("utf-8", errors="replace")
+            return code, _read(said), ""
 
     def project_dirs(self, repo: Path, ref: str) -> list[str]:
         command = ["git", "-C", str(repo), "ls-tree", "-r", "--name-only", ref]
@@ -147,6 +167,10 @@ class GodotVersions:
 def _read(said: IO[bytes]) -> bytes:
     said.seek(0)
     return said.read()
+
+
+def _text(said: bytes) -> str:
+    return said.decode("utf-8", errors="replace")
 
 
 def _failed(repo: Path, ref: str, code: int, err: bytes, error: str) -> str:

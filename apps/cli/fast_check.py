@@ -117,7 +117,7 @@ def execute_fast_check(
     seen: dict[str, list[list[str] | None]] = {"normal": [], "fast": []}
     lines: list[str] = []
     owner = f"nightplay fast-check ({project.game.name})"
-    with held(place / LOCK_STATE, owner, lock):  # this PC's measure.lock, when it has one
+    with held(place / LOCK_STATE, owner, lock):  # this PC's measuring lock, when it has one
         for speed, args, count in (("normal", (), NORMAL_RUNS),
                                    ("fast", FAST_ARGS, options.fast_runs)):  # fmt: skip
             runner = make(project.executable, args)

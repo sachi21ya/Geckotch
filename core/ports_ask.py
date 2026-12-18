@@ -30,7 +30,7 @@ class Answered:
 
 @runtime_checkable
 class CostedAskPort(AskPort, Protocol):
-    """An ask that also says what it cost (PM np-pm-3 12/03, line 2876; ADR-0133)."""
+    """An ask that also says what it cost (PM 12/03; ADR-0133)."""
 
     def ask_costed(self, request: str) -> Answered:
         """As ``ask``, with the cost. Raises AskError (TransientAskError as ``ask``)."""

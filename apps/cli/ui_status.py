@@ -43,7 +43,7 @@ def page_status(
         return False, ""
     if check_running(project, background=background, environ=environ, place=place, kind=kind):
         holder = waiting_for(state_file(folder))
-        if holder is not None:  # this PC's measure.lock is held by another (rc7)
+        if holder is not None:  # this PC's measuring lock is held by another (rc7)
             return True, t(Msg.UI_LOCK_WAIT, holder=holder)
         running = Msg.UI_MAKE_RUNNING_FOR if kind == "make" else Msg.UI_RUNNING_FOR
         return True, t(running, minutes=_minutes(state.started_at))
