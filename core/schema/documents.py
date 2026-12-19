@@ -19,6 +19,7 @@ from core.schema.fields import (
 )
 from core.schema.godot import GodotSettings
 from core.schema.steps import DefinitionModel, Expect, StateCondition, Step
+from core.schema.unity import Engine, UnitySettings
 
 
 class Source(DefinitionModel):
@@ -134,5 +135,7 @@ class ProjectConfig(DefinitionModel):
     schema_ref: str = Field(alias="schema")
     interrupts: InterruptSettings = Field(default_factory=InterruptSettings)
     log: LogSettings = Field(default_factory=LogSettings)
+    engine: Engine = "godot"  # ADR-0161: the game's engine; Godot unless it says unity
     godot: GodotSettings | None = None  # ADR-0015
+    unity: UnitySettings | None = None  # ADR-0161
     check: CheckSettings = Field(default_factory=CheckSettings)  # ADR-0119

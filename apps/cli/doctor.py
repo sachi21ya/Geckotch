@@ -19,6 +19,7 @@ from pathlib import Path
 from apps.cli.godot_project import GLUE_FOLDER, ProjectError, find_game, load_godot_project
 from apps.cli.setup_note import last_stop, note_of
 from apps.cli.twin_quick import default_place
+from apps.cli.unity_project import find_unity_project, meta_line, unity_lines
 from apps.ui.tapes import TapeShelf
 from core.doctor import (
     Line,
@@ -53,7 +54,15 @@ def execute_doctor(
     lines.append(Line("ok" if python_ok(version) else "bad", "Python",
                       ".".join(map(str, version)), t(Msg.DOCTOR_PYTHON_FIX)))  # fmt: skip
     game = find_game(start)
-    if game is None:
+    unity = find_unity_project(start) if game is None else None
+    if unity is not None:  # a Unity game (ADR-0161): its Editor, not Godot
+        game = unity
+        lines.append(Line("ok", t(Msg.DOCTOR_GAME), str(game)))
+        lines.extend(_git(port, game, environ))
+        meta = meta_line(port.run, game)
+        lines.extend([meta] if meta is not None else [])
+        lines.extend(unity_lines(game, environ))
+    elif game is None:
         lines.append(Line("bad", t(Msg.DOCTOR_GAME), t(Msg.DOCTOR_NO_GAME, path=str(start)),
                           t(Msg.DOCTOR_NO_GAME_FIX)))  # fmt: skip
     else:

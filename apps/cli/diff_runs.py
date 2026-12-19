@@ -19,7 +19,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
-from apps.cli.write import SCRIPT, TAKEN_OUT, TESTS, export_said
+from apps.cli.engine_layout import layout_of
+from apps.cli.write import TAKEN_OUT, export_said
 from core.ports_loop import VersionError, VersionPort
 
 BEFORE_RUNS = 2  # h2-judge.sh: NP_BASE_RUNS=2
@@ -48,6 +49,7 @@ class Version:
     tests: Path  # the gated ai_tests folder
     work: Path  # this version's trees
     logs: Path
+    engine: str = "godot"  # whose layout the tests take (ADR-0161 addendum 1)
 
 
 def prepare(
@@ -72,9 +74,11 @@ def prepare(
         if code == 0:
             break
     if code != 0:
-        raise VersionError(f"godot --import ({version.name}): {code} ({log})")
-    shutil.rmtree(long_path(game / TESTS), ignore_errors=True)
-    shutil.copytree(long_path(version.tests), long_path(game / TESTS))
+        said = "godot --import" if version.engine != "unity" else "Unity -batchmode -quit"
+        raise VersionError(f"{said} ({version.name}): {code} ({log})")
+    tests = game / layout_of(version.engine).tests
+    shutil.rmtree(long_path(tests), ignore_errors=True)
+    shutil.copytree(long_path(version.tests), long_path(tests))
     return tree, exported.pointers
 
 
@@ -86,7 +90,8 @@ def run(version: Version, tree: Path, indexes: Sequence[int], versions: VersionP
     def one(index: int) -> Path:
         game = version.work / f"tree-{index}" / version.project_dir
         log = version.logs / f"{version.name}-{index}.log"
-        versions.run(game, SCRIPT, log, version.work / f"appdata-{index}", RUN_LIMIT_S)
+        script = layout_of(version.engine).script
+        versions.run(game, script, log, version.work / f"appdata-{index}", RUN_LIMIT_S)
         return log
 
     with ThreadPoolExecutor(max_workers=max(1, len(indexes))) as pool:

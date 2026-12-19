@@ -151,6 +151,22 @@ Not yet. Windows only.
 **Is there a hosted version?**
 No. Everything runs on your PC; the only outside party is the AI you are signed in to.
 
+## Unity games (alpha)
+
+Geckotch's check also runs on a Unity game: the AI writes Unity Test Framework tests in C# (EditMode), and Unity runs them in batch mode on the version before and the version after.
+
+Limits of this version:
+
+- Checked with Unity 2022.3.22f1 only. Other Unity versions are not checked.
+- Windows only.
+- Needs Claude Code.
+- One check takes a few minutes on a small game, and can take more than 10 minutes on a large one.
+- Alpha: it may fail where the Godot version does not. When it does, the error text is ready to send to us.
+
+What this version did in our measurement (internal, 2026-12): on 3 open-source Unity games, with 24 changes we injected ourselves (12 bugs, 6 refactors, 6 tunings), it said "changed" for 8 of the 12 bugs, and wrongly said "changed" for 0 of the 6 refactors. The AI writer costs 0.1–0.6 USD per change, the larger the game, the more (0.22–0.60 on these three games, 0.12–0.17 on our two small test games). These are changes we made, not ones from the games' own histories, and 24 changes are few.
+
+To install, run the same installer with your Unity project's folder (the one with `Assets` and `ProjectSettings`). It writes `engine: unity` and checks that Unity Hub has the Editor of your project's version. You also need Unity Hub signed in (batch mode needs a licence), the Unity Test Framework package, and every file under `Assets` committed with its `.meta`. The package `com.geckotch.observe` (in `unity_package/`) is optional: tests use it when your game has it.
+
 ## More
 
 - The full manual, including the browser page and recorded plays: [docs/GUIDE.md](docs/GUIDE.md)
@@ -291,6 +307,22 @@ Claude Code に任せる場合は、ゲームのフォルダで Claude Code を�
 
 **macOS や Linux で動きますか。**
 まだです。Windows のみです。
+
+### Unity のゲーム（alpha）
+
+Unity のゲームでも確かめられます。AI が Unity Test Framework の C# のテスト（EditMode）を書き、Unity が変更の前と後の版で batch mode で回します。
+
+この版の制限：
+
+- 確かめたのは Unity 2022.3.22f1 だけです。ほかの版は確かめていません。
+- Windows のみです。
+- Claude Code が要ります。
+- 1 回の確かめは、小さなゲームで数分、大きなゲームでは 10 分を超える事があります。
+- alpha です。Godot 版では起きない所で止まる事があります。その時は、送れる形の誤りの文が出ます。
+
+この版の数（社内での測り、2026-12）：OSS の Unity のゲーム 3 本に、私たちが入れた 24 の変更（バグ 12、リファクタ 6、数の調整 6）で、バグを「変わった」と出したのは 12 のうち 8、リファクタを誤って「変わった」と出したのは 6 のうち 0 でした。AI の書き手の費用は 1 変更 0.1〜0.6 USD で、ゲームが大きいほど高くなります（この 3 本で 0.22〜0.60、私たちの小さな試しのゲーム 2 本で 0.12〜0.17）。ゲームの履歴にある変更ではなく私たちが入れた物で、24 は少ない数です。
+
+入れ方は同じ台本に、Unity のプロジェクトのフォルダ（`Assets` と `ProjectSettings` がある所）を渡します。`engine: unity` を書き、プロジェクトの版の Editor が Unity Hub にあるかを確かめます。ほかに、Unity Hub へのサインイン（batch mode にライセンスが要ります）、Unity Test Framework のパッケージ、`Assets` の下のファイルを `.meta` ごとコミットしてある事が要ります。パッケージ `com.geckotch.observe`（`unity_package/`）は無くても動きます。ゲームに入っていれば、テストはそれを使います。
 
 ### もっと詳しく
 

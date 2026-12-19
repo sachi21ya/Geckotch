@@ -28,6 +28,7 @@ from apps.cli.replay_check import summary
 from apps.cli.setup_note import no_setup
 from apps.cli.triage_consent import consented
 from apps.cli.twin_quick import CONFIG, GLUE, default_place
+from apps.cli.unity_project import engine_of
 from apps.mcp.diff_wait import ask_again
 from apps.mcp.tools import MAX_LINES, PROJECT_ENV
 from core.check.state import CheckState, CheckStateError, Phase, phase, read_state, tail
@@ -185,6 +186,8 @@ def _start(
     if isinstance(latest, CheckState) and latest.exit_code is None:
         target.write_text(latest.model_copy(update={"pid": pid}).to_text(), encoding="utf-8")
     key = Msg.GECKOTCH_DIFF_STARTED_TWICE if twice else STARTED[kind]  # 10-40 minutes
+    if kind == "diff" and engine_of(root) == "unity":  # Unity's own minutes (ADR-0161)
+        key = Msg.GECKOTCH_DIFF_STARTED_TWICE_UNITY if twice else Msg.GECKOTCH_DIFF_STARTED_UNITY
     started = t(key, base=base, head=head, ref=head, log=str(log))
     if kind == "observe" and not triage:
         return started + "\n" + t(Msg.GECKOTCH_OBSERVE_NO_TRIAGE)

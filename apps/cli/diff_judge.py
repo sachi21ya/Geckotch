@@ -13,9 +13,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from apps.cli.diff_runs import BEFORE_RUNS, Version, prepare, run
+from apps.cli.engine_layout import layout_of
 from apps.cli.observe import ObserveOptions, observe_result, read_run
 from apps.cli.observe_unsteady import add_wavering
-from apps.cli.write import OBSERVER, REPORT
+from apps.cli.write import REPORT
 from core.diffcheck.model import (
     DiffReport,
     LostRunModel,
@@ -26,7 +27,7 @@ from core.diffcheck.model import (
     WriterResult,
     writer_result,
 )
-from core.diffcheck.runs import defined_tests, new_script_errors, short_runs
+from core.diffcheck.runs import defined_cs_tests, defined_tests, new_script_errors, short_runs
 from core.i18n import Msg, t
 from core.ports_loop import VersionPort
 
@@ -45,6 +46,7 @@ class Change:
     after: str
     inside: str  # the project's folder in the repository ("." at the top)
     place: Path
+    engine: str = "godot"  # the game's engine (ADR-0161 addendum 1)
 
 
 def writer_record(writer: Path) -> dict[str, object]:
@@ -80,7 +82,9 @@ def judge_report(
     wrote: bool,
     passed: bool,
 ) -> DiffReport:
-    files = {p.name: p.read_text("utf-8", "replace") for p in sorted(tests.glob("*.gd"))}
+    layout = layout_of(change.engine)
+    files = {p.name: p.read_text("utf-8", "replace")
+             for p in sorted(tests.glob(f"*{layout.suffix}"))}  # fmt: skip
     result, seconds = _spent(writer)
     record = writer_record(writer)
     cost = result.cost_usd if result else None
@@ -90,13 +94,15 @@ def judge_report(
         cost = None if cost is None or first is None or first.cost_usd is None else (
             cost + first.cost_usd)  # fmt: skip
         seconds += earlier
-    defined = len(defined_tests(files))
+    counted = defined_cs_tests if layout.engine == "unity" else defined_tests
+    defined = len(counted({name: text for name, text in files.items()
+                           if name != layout.helper.name}))  # fmt: skip
     base: dict[str, object] = {
         "before": options.before,
         "after": options.after,
         "before_commit": change.before,
         "after_commit": change.after,
-        "files": [name for name in files if name != OBSERVER.name],
+        "files": [name for name in files if name != layout.helper.name],
         "defined": defined,
         "cost_usd": cost,
         "writer_minutes": round(seconds / 60, 1),
@@ -118,7 +124,8 @@ def judge_report(
     logs, work = change.place / "runs", change.place / "work"
 
     def version(name: str, commit: str) -> Version:
-        return Version(change.top, commit, change.inside, name, tests, work / name, logs)
+        return Version(change.top, commit, change.inside, name, tests, work / name, logs,
+                       engine=change.engine)  # fmt: skip
 
     before, after = version("before", change.before), version("after", change.after)
     echo(t(Msg.DIFF_RUNNING, name="before", ref=options.before, count=BEFORE_RUNS))

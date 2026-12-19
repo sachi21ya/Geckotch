@@ -59,10 +59,11 @@ from apps.cli.diff_judge import writer_record as writer_record  # where it was
 from apps.cli.diff_project import without_project
 from apps.cli.diff_report import render, verdict
 from apps.cli.diff_runs import long_path
+from apps.cli.engine_layout import layout_of
 from apps.cli.godot_project import ProjectError, load_godot_project, project_folder
 from apps.cli.run import ExitCode
 from apps.cli.twin_quick import default_place
-from apps.cli.write import OBSERVER, TESTS, WriteOptions, execute_write
+from apps.cli.write import WriteOptions, execute_write
 from apps.cli.write_gate import execute_write_gate
 from core.diffcheck.changed import diff_body
 from core.diffcheck.model import (
@@ -76,7 +77,7 @@ from core.ports_loop import AgentPort, ChangeTextPort, VersionError, VersionPort
 from core.schema import DefinitionError
 
 TEMPLATES = Path(__file__).parent / "templates"
-DIFF_REQUEST = TEMPLATES / "writer-diff.md"  # prompt-diff4, sha1 829a1a78
+DIFF_REQUEST = layout_of("godot").request  # prompt-diff4, sha1 829a1a78
 CHANGED_TEMPLATE = TEMPLATES / "diff-changed.md"  # the sets' neutral sentence and the diff
 FOLDER = "diff"
 WRITER_MINUTES = 15.0  # what the request tells the writer, and its time limit (h2-write.py)
@@ -123,6 +124,8 @@ def execute_diff(
     sweeper: ProcessSweepPort,
     clock: ClockPort,
     now: Callable[[], str] = lambda: f"{datetime.now():%Y%m%d-%H%M%S}",
+    # a Unity game's (Unity.exe, its test platform) -> its versions (ADR-0161 addendum 1)
+    unity_versions_for: Callable[[Path, str], VersionPort] | None = None,
 ) -> int:
     from apps.cli.diff_stages import refusal
 
@@ -130,27 +133,62 @@ def execute_diff(
     if refused:
         echo(refused)
         return ExitCode.DEFINITION
-    try:
-        # game/ below the top of the repository is found, as init does
-        project = load_godot_project(project_folder(options.project), environ)
-    except (ProjectError, DefinitionError) as error:
-        echo(str(error))
-        return ExitCode.DEFINITION
-    found = _change(options, project.game, changes, environ, echo, now)
+    engine = _engine(options, environ, echo, versions_for, unity_versions_for)
+    if isinstance(engine, int):
+        return engine
+    name, game, executable, make_versions = engine
+    found = _change(options, game, changes, environ, echo, now)
     if isinstance(found, int):
         return found
-    change, diff = found
-    versions = versions_for(project.executable)
+    change, diff = replace(found[0], engine=name), found[1]
+    versions = make_versions()
     missing = without_project(options, change, versions, echo)
     if missing is not None:
         return missing
-    run = partial(_try, options, project.executable, diff=diff, versions=versions,
+    run = partial(_try, options, executable, diff=diff, versions=versions,
                   agent_for=agent_for, sweeper=sweeper, clock=clock, echo=echo)  # fmt: skip
     if not options.twice:
         return run(change)
     from apps.cli.diff_twice import run_twice
 
     return run_twice(change.place, lambda place: run(replace(change, place=place)), echo=echo)
+
+
+def _engine(
+    options: DiffOptions,
+    environ: Mapping[str, str],
+    echo: Callable[[str], None],
+    versions_for: Callable[[Path], VersionPort],
+    unity_versions_for: Callable[[Path, str], VersionPort] | None,
+) -> tuple[str, Path, Path, Callable[[], VersionPort]] | int:
+    """The game's engine, its folder, its executable and how to make its versions; or the exit
+    code when its settings cannot be used. Godot's as before; Unity's (ADR-0161 addendum 1)
+    when the settings say unity, or a Unity project has no Godot project beside it."""
+    from apps.cli.unity_project import engine_of, find_unity_project, load_unity_project
+
+    folder = project_folder(options.project)  # game/ below the top is found, as init does
+    if engine_of(folder) != "unity":
+        try:
+            project = load_godot_project(folder, environ)
+        except (ProjectError, DefinitionError) as error:
+            echo(str(error))
+            return ExitCode.DEFINITION
+        godot = project.executable
+        return "godot", project.game, godot, lambda: versions_for(godot)
+    game = find_unity_project(folder)
+    try:
+        if game is None:
+            raise ProjectError(t(Msg.UNITY_NO_PROJECT, path=str(folder)))
+        unity = load_unity_project(game, environ)
+    except (ProjectError, DefinitionError) as error:
+        echo(str(error))
+        return ExitCode.DEFINITION
+    if not unity.executable.is_file() or unity_versions_for is None:
+        echo(t(Msg.UNITY_MISSING, version=unity.version, path=str(unity.executable)))
+        echo(t(Msg.UNITY_FIX, version=unity.version))
+        return ExitCode.DEFINITION
+    made = unity_versions_for
+    return "unity", unity.game, unity.executable, lambda: made(unity.executable, unity.platform)
 
 
 def _try(
@@ -168,6 +206,8 @@ def _try(
     """One writer, its gate, the runs and the report, in ``change.place``; with retry_gate a
     second writer when the gate did not pass the first one's tests."""
     changed = change.place / "changed.md"
+    # Godot's request as D was measured with it; Unity's its own (ADR-0161 addendum 1)
+    request = DIFF_REQUEST if change.engine != "unity" else layout_of(change.engine).request
     template = CHANGED_TEMPLATE.read_text(encoding="utf-8")
     text = fill_request(template, {"DIFF": diff_body(diff)})
     if options.stage != "all":  # one stage alone (ADR-0157)
@@ -178,8 +218,9 @@ def _try(
             echo(problem)
             return ExitCode.DEFINITION
         writer = change.place / WRITERS[0]
-        written = WriteOptions(change.top, change.before, writer, DIFF_REQUEST, godot,
-                               change.inside, options.minutes, changed=changed)  # fmt: skip
+        written = WriteOptions(change.top, change.before, writer, request, godot,
+                               change.inside, options.minutes, changed=changed,
+                               engine=change.engine)  # fmt: skip
         return run_stage(options, change, written, changed_text=text, versions=versions,
                          agent_for=agent_for, sweeper=sweeper, clock=clock, echo=echo,
                          gated=lambda w: _gated(options, change, w, versions, clock, echo,
@@ -192,8 +233,9 @@ def _try(
             writer = change.place / name
             echo(t(Msg.DIFF_WRITING, before=options.before, after=options.after,
                    minutes=f"{options.minutes:g}"))  # fmt: skip
-            written = WriteOptions(change.top, change.before, writer, DIFF_REQUEST, godot,
-                                   change.inside, options.minutes, changed=changed)  # fmt: skip
+            written = WriteOptions(change.top, change.before, writer, request, godot,
+                                   change.inside, options.minutes, changed=changed,
+                                   engine=change.engine)  # fmt: skip
             code = execute_write(written, versions=versions, agent=agent_for(writer, change.top),
                                  sweeper=sweeper, clock=clock, echo=echo)  # fmt: skip
             if code != ExitCode.OK:
@@ -221,8 +263,9 @@ def _gated(
 ) -> int:
     """The writer's tests gated, run and judged; RETRY, before anything else, when the gate did
     not pass them and another writer may write them (not ``last``)."""
-    source = writer / "tree" / change.inside / TESTS
-    wrote = source.is_dir() and any(p.name != OBSERVER.name for p in source.glob("*.gd"))
+    layout = layout_of(change.engine)
+    source = writer / "tree" / change.inside / layout.tests
+    wrote = source.is_dir() and bool(layout.written(source))
     passed = False
     if wrote:
         gate = execute_write_gate(writer, versions=versions, clock=clock, echo=echo)

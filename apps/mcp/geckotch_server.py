@@ -12,11 +12,13 @@ from __future__ import annotations
 import asyncio
 import os
 from collections.abc import Callable, Coroutine, Mapping
+from pathlib import Path
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 
 from adapters.host_system import SystemBackground
+from apps.cli.unity_project import engine_of
 from apps.mcp.diff_result import diff_result
 from apps.mcp.geckotch_tools import (
     check_start,
@@ -29,6 +31,7 @@ from apps.mcp.geckotch_tools import (
     observe_start,
     observe_status,
 )
+from apps.mcp.tools import PROJECT_ENV
 from core.i18n import Msg, t
 
 Tool = tuple[str, Callable[..., Coroutine[Any, Any, str]], Msg]
@@ -111,12 +114,17 @@ def build_server(environ: Mapping[str, str]) -> MCPServer:
     GECKOTCH_LEGACY_TOOLS=1 (asked to check the last commit, Claude Code chose
     check_start while the instructions named it first, 3867)."""
     legacy = environ.get(LEGACY_ENV, "").strip() == "1"
-    instructions = t(Msg.GECKOTCH_MCP_INSTRUCTIONS_DIFF)
+    project = environ.get(PROJECT_ENV, "").strip()
+    unity = bool(project) and engine_of(Path(project)) == "unity"  # its cost and minutes
+    instructions = t(Msg.GECKOTCH_MCP_INSTRUCTIONS_DIFF_UNITY if unity
+                     else Msg.GECKOTCH_MCP_INSTRUCTIONS_DIFF)  # fmt: skip
     if legacy:
         instructions += "\n" + t(Msg.GECKOTCH_MCP_INSTRUCTIONS)
     built = MCPServer(name="geckotch", instructions=instructions)
     d, old = _tools()
     for name, function, key in d + (old if legacy else []):
+        if unity and key is Msg.GECKOTCH_MCP_TOOL_DIFF_START:
+            key = Msg.GECKOTCH_MCP_TOOL_DIFF_START_UNITY
         built.add_tool(function, name=name, description=t(key))
     return built
 

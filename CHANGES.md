@@ -2,6 +2,13 @@
 
 新しい版が上。入れ方は README のとおりで、版を替えても同じ。
 
+## rc19-d6
+
+- Unity のゲーム（alpha）：D が Unity のゲームでも動く。AI が Unity Test Framework の EditMode のテストを C# で書き、Unity が batch mode で前と後の版を回す。確かめたのは Unity 2022.3.22f1、Windows のみ。
+- 入れる 1 行が Unity のプロジェクトも扱う（`engine: unity` を書き、Unity Hub の Editor を確かめる）。doctor は `.meta` の無い `Assets` のファイルを知らせる。
+- Claude Code から D を頼むと、Unity のゲームでは Unity の費用と時間の目安を言う。
+- Unity のパッケージ `com.geckotch.observe`（`unity_package/`）：テストが値を出す部品。OpenUPM に出せる形（package.json、sample、CHANGELOG）。
+
 ## rc19-d5
 
 - git LFS の実体がこの PC に無い版も、LFS のファイルを pointer の文のまま写して測る（前は版の取り出しで止まった）。その時は、コンソールと `report.md` の頭と `report.json`（`lfs_pointers`）にそう出す。実体を読む所の結果は違い得るので、`git lfs pull` の後に測り直して。実体がある時の動きは変わらない。

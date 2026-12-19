@@ -37,12 +37,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from apps.cli.engine_layout import GODOT, layout_of
 from apps.cli.run import ExitCode
 from core.i18n import Msg, t
 from core.loop.write import fill_request
 from core.ports import ClockPort
 from core.ports_host import ProcessSweepPort
 from core.ports_loop import AgentPort, Exported, MakeError, VersionError, VersionPort
+from core.unity.project import OBSERVE_PACKAGE, observe_installed
 
 NOTES = "nightplay-notes"
 REPORT = "write.json"
@@ -51,12 +53,12 @@ IMPORT_LIMIT_S = 300.0  # one import of the base (caee5e6: 18-20 s)
 IMPORT_FAILED = 124
 # As apps/cli/observe_run.py at 614ef9e: the observe tests' folder and runner, and NightPlay's
 # files, which are taken out of every tree (run2.sh, par.sh)
-RUN_FILE = "run.gd"
-TESTS = "ai_tests"
-SCRIPT = f"res://{TESTS}/{RUN_FILE}"
+RUN_FILE = GODOT.runner
+TESTS = GODOT.tests
+SCRIPT = GODOT.script
 TAKEN_OUT = ("nightplay", "addons/nightplay")
 WARNED_HEAD = 100  # characters of git archive's first warning said
-OBSERVER = Path(__file__).resolve().parents[2] / "godot_addon" / "observe" / "np_observe.gd"
+OBSERVER = GODOT.helper
 
 
 @dataclass(frozen=True)
@@ -69,6 +71,7 @@ class WriteOptions:
     project_dir: str = ""  # the project's folder in the tree; "": the one project.godot
     minutes: float = 60.0
     changed: Path | None = None  # D: the change as the writer reads it, the request's @CHANGED@
+    engine: str = "godot"  # whose layout the tests take (ADR-0161 addendum 1)
 
 
 def warned_line(said: str) -> str | None:
@@ -123,11 +126,13 @@ def prepare_write(
         echo(t(Msg.WRITE_BROKEN, detail=problem))
         return ExitCode.DEFINITION
     tree, tmp = out / "tree", out / "tmp"
+    layout = layout_of(options.engine)
     try:
         found = [options.project_dir] if options.project_dir else versions.project_dirs(
             options.repo, options.ref)  # fmt: skip
         if len(found) != 1:
-            echo(t(Msg.WRITE_BROKEN, detail=f"project.godot: {', '.join(found) or 'none'}"))
+            listed = ", ".join(found) or "none"
+            echo(t(Msg.WRITE_BROKEN, detail=f"{layout.project_file}: {listed}"))
             return ExitCode.DEFINITION
         exported = versions.export(options.repo, options.ref, tree)
     except VersionError as error:
@@ -139,11 +144,13 @@ def prepare_write(
     for name in TAKEN_OUT:
         shutil.rmtree(tree / name, ignore_errors=True)
         shutil.rmtree(game / name, ignore_errors=True)
-    (game / TESTS).mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(OBSERVER, game / TESTS / OBSERVER.name)
+    (game / layout.tests).mkdir(parents=True, exist_ok=True)
+    if layout is GODOT or not _has_observe(game):  # one Observe: the game's package, or a copy
+        shutil.copyfile(layout.helper, game / layout.tests / layout.helper.name)
     for folder in (tmp, out / "material", out / "appdata"):
         folder.mkdir(parents=True, exist_ok=True)
-    tool = _wrapper(out, options.godot)
+    # Godot's writer may be given its Godot; Unity's writer starts no Unity (ADR-0161 addendum 1)
+    tool = _wrapper(out, options.godot) if layout is GODOT else options.godot
     if not _imported(options, versions, echo, game):
         return ExitCode.ENVIRONMENT
     values = {"GAME": game.as_posix(), "TOOL": tool.as_posix(), "TMP": tmp.as_posix()}
@@ -158,6 +165,14 @@ def prepare_write(
     (out / "request.md").write_text(prompt, encoding="utf-8")
     (out / MANIFEST).write_text(json.dumps(files_of(game), indent=1) + "\n", encoding="utf-8")
     return game
+
+
+def _has_observe(game: Path) -> bool:
+    """Whether a Unity game has the Observe package already (embedded or in its manifest): a
+    copy of Observe.cs beside it would define Geckotch.Observe twice (CS0433)."""
+    manifest = game / "Packages" / "manifest.json"
+    text = manifest.read_text(encoding="utf-8") if manifest.is_file() else None
+    return observe_installed(text, (game / "Packages" / OBSERVE_PACKAGE / "package.json").is_file())
 
 
 def run_writer(
@@ -184,15 +199,21 @@ def run_writer(
     finally:
         killed = sweeper.kill_matching(out.as_posix())  # its Godot only: they hold its folder
     seconds = clock.monotonic() - began
-    written = sorted(p.name for p in (game / TESTS).glob("*.gd") if p.name != OBSERVER.name)
+    layout = layout_of(options.engine)
+    written = layout.written(game / layout.tests)
     report = {"format": "nightplay/write@1", "kind": "ai", "repo": options.repo.as_posix(),
-              "ref": options.ref, "game": game.as_posix(), "tests": TESTS,
+              "ref": options.ref, "game": game.as_posix(), "tests": layout.tests,
+              "engine": layout.engine,
               "request_sha1": hashlib.sha1(prompt.encode("utf-8")).hexdigest(),
               "exit": finished.exit_code, "timed_out": finished.timed_out,
               "seconds": round(seconds, 1), "files": written, "killed": killed}  # fmt: skip
     (out / REPORT).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", "utf-8")
-    echo(t(Msg.WRITE_DONE, files=len(written), minutes=f"{seconds / 60:.0f}", killed=killed,
-           path=str(out / REPORT)))  # fmt: skip
+    if layout is GODOT:
+        echo(t(Msg.WRITE_DONE, files=len(written), minutes=f"{seconds / 60:.0f}", killed=killed,
+               path=str(out / REPORT)))  # fmt: skip
+    else:  # Unity's writer starts no Unity: no count of stopped processes
+        echo(t(Msg.WRITE_DONE_UNITY, files=len(written), minutes=f"{seconds / 60:.0f}",
+               path=str(out / REPORT)))  # fmt: skip
     return ExitCode.OK
 
 
@@ -234,5 +255,6 @@ def _imported(
         if code == 0:
             return True
     failed = IMPORT_FAILED if code is None else code
-    echo(t(Msg.WRITE_CANNOT_RUN, detail=f"godot --import: {failed} ({out / 'import.log'})"))
+    said = "godot --import" if options.engine != "unity" else "Unity -batchmode -quit"
+    echo(t(Msg.WRITE_CANNOT_RUN, detail=f"{said}: {failed} ({out / 'import.log'})"))
     return False

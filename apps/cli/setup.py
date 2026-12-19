@@ -35,6 +35,7 @@ from adapters.vcs_git import PrivateClone
 from apps.cli.godot_project import find_game, settings_file
 from apps.cli.init import execute_init, find_godot
 from apps.cli.run import ExitCode
+from apps.cli.setup_unity import setup_unity, unity_game
 from core.i18n import Msg, t
 from core.ports import WorkspaceError
 from core.ports_setup import AskPort, GodotPlacesPort
@@ -76,6 +77,10 @@ def execute_setup(
     record(code, found[-1] if found else None)  # before the page: it does not return
     if project is None or code != ExitCode.OK:
         return code
+    if not (project / "project.godot").is_file():  # a Unity game: D only, no page (ADR-0161)
+        for line in t(Msg.SETUP_INSTALL_DONE_UNITY).splitlines():
+            echo(line)
+        return ExitCode.OK
     if install:  # install.ps1 comes back; the page is `nightplay ui`
         for line in t(Msg.SETUP_INSTALL_DONE).splitlines():
             echo(line)
@@ -99,13 +104,15 @@ def _prepare(
     if game:
         answer = clean(game)
     else:
-        found_here = find_game(here)
+        found_here = find_game(here) or unity_game(here)
         answer = str(found_here) if found_here else clean(ask(t(Msg.SETUP_ASK_GAME)))
     if not answer:
         echo(t(Msg.SETUP_NO_GAME))
         return None, ExitCode.DEFINITION
     given = Path(answer).expanduser().resolve()
     project = game_folder(given) if given.is_dir() else None
+    unity = unity_game(given) if project is None and given.is_dir() else None
+    project = project or unity
     if project is None:
         echo(t(Msg.SETUP_NO_PROJECT, path=str(given)))
         return None, ExitCode.DEFINITION
@@ -115,6 +122,8 @@ def _prepare(
     except WorkspaceError:
         echo(t(Msg.SETUP_NOT_GIT, path=str(project)))
         return None, ExitCode.DEFINITION
+    if unity is not None:  # no Godot to find: Unity Hub's Editor of the project's version
+        return project, setup_unity(project, echo=echo, environ=environ, home=str(Path.home()))
     chosen: Path | None = None
     settings = settings_file(project)
     named = _named_godot(settings)

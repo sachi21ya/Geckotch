@@ -21,6 +21,11 @@ from core.observe.sweep import error_kind
 
 TEST_FILE = re.compile(r"test_[^/\\]*\.gd")
 TEST_FUNC = re.compile(r"^func\s+(test_\w*)\s*\(", re.MULTILINE)
+# A Unity test (ADR-0161 addendum 1): a method whose attributes, between the code before it and
+# its declaration, name NUnit's Test or TestCase or the framework's UnityTest
+CS_METHOD = re.compile(r"[;{}]([^;{}]*?)\b(?:IEnumerator|void|Task)\s+(\w+)\s*\(")
+CS_TEST_ATTRIBUTE = re.compile(r"\[[^\]]*\b(?:Test|TestCase|UnityTest)\b[^\]]*\]")
+CS_COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.DOTALL)
 SCRIPT_ERROR = "SCRIPT ERROR:"
 AT = "at:"
 
@@ -45,6 +50,21 @@ def defined_tests(files: Mapping[str, str]) -> tuple[str, ...]:
         for name in sorted(files)
         if TEST_FILE.fullmatch(name)
         for match in TEST_FUNC.finditer(files[name])
+    )
+
+
+def defined_cs_tests(files: Mapping[str, str]) -> tuple[str, ...]:
+    """``file:method`` of every [Test] or [UnityTest] method of the ``*.cs`` files (name ->
+    text); a [TestCase] method once, however many cases it has."""
+    return tuple(
+        f"{name}:{method}"
+        for name in sorted(files)
+        if name.endswith(".cs")
+        for method in dict.fromkeys(
+            m.group(2)
+            for m in CS_METHOD.finditer(CS_COMMENT.sub("", files[name]))
+            if CS_TEST_ATTRIBUTE.search(m.group(1))
+        )
     )
 
 

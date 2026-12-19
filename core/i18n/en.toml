@@ -774,6 +774,7 @@ replay_summary = "{same} of {total} matched the recording, {agree} matched the f
 [geckotch.mcp]
 instructions = "Geckotch: on every change to a Godot game, lists where behaviour changed, with no test answers written. It runs two versions (by default the commit before and the last commit) the same way and tables where they differ. Start with check_start and ask how it goes with check_status. One check takes about 1-15 minutes (depending on the game: a small 3D game took 1 minute 30, a horror game 6 minutes). Whether a difference in the table was intended is for you to decide against what the change is."
 instructions_diff = "D (preview): diff_start has an AI read the files of the version before and the diff between two commits, write tests, run them on both versions and list the values whose behaviour changed. One run takes 5-20 minutes. Ask how it goes with diff_status; when it has ended, read the result with diff_result. It costs the user's Claude about 0.7-0.8 USD a run. Sent to the AI: every committed file of the version before (so a committed secret is in it) and the diff between the two commits. We do not promise that nothing else is read (the home folder is not in the deny settings). Before starting, tell the user this cost and what is sent, in one question, and ask whether to go ahead. While it runs, call diff_status again after the wait diff_status gives (waiting longer keeps the user waiting after it has ended). When diff_result gives a failure's note to send, show it to the user as it is, unchanged."
+instructions_diff_unity = "D (preview): diff_start has an AI read the files of the version before and the diff between two commits, write tests, run them on both versions and list the values whose behaviour changed. One run takes a few minutes (3-5 on a small game; longer on a large one). Ask how it goes with diff_status; when it has ended, read the result with diff_result. It costs the user's Claude about 0.1-0.6 USD a change for the writer (the larger the game, the more). Sent to the AI: every committed file of the version before (so a committed secret is in it) and the diff between the two commits. We do not promise that nothing else is read (the home folder is not in the deny settings). Before starting, tell the user this cost and what is sent, in one question, and ask whether to go ahead. While it runs, call diff_status again after the wait diff_status gives (waiting longer keeps the user waiting after it has ended). When diff_result gives a failure's note to send, show it to the user as it is, unchanged."
 
 [geckotch.mcp.tool]
 make_start = "Start making this game's AI tests with the writer and gate measured in v6 (runs in the background, about 60 minutes). Only tests that pass the gate go into nightplay/ai_tests; the tests there before are kept beside it. The numbers measured in v6 hold only for checks with tests made this way"
@@ -784,6 +785,7 @@ observe_setup = "Returns how to write AI tests (tests that write no expected val
 observe_start = "Starts, in the background, a check that runs the AI tests written in nightplay/ai_tests/ on two versions (by default HEAD~1 and HEAD) and lists where values or results changed. Returns at once. Takes about 15-30 minutes."
 observe_status = "Returns the state of the check observe_start began. When done, returns the list of changed values (base → changed). Asking every few minutes is enough."
 diff_start = "Starts a D (preview) check in the background. Returns at once. An AI (the user's Claude Code, claude -p, Opus) reads the committed files of the version before and the diff from before to after, writes tests on the version before, a gate checks them, they run on both versions, and the values whose behaviour changed are listed. About 5-20 minutes in all (the AI up to 15 minutes, Godot 4-5). Cost: about 0.7-0.8 USD a run on the user's Claude Code account (1.4 USD at most so far); the AI is stopped at 3 USD or 15 minutes. Sent to the AI: every committed file of the version before (a copy in the work folder, so a committed secret is in it) and the diff between the two commits; the repository folder itself is refused to it. We do not promise that nothing else is read (the home folder is not in the deny settings). Before starting, tell the user this cost and what is sent, and ask whether to go ahead. project is where the game's nightplay/nightplay.yaml is (if left out, the environment variable NIGHTPLAY_PROJECT). before is the version before (default HEAD~1), after the version after (default HEAD); a git commit, a branch, HEAD~1 and so on can be used. While one runs on the same game, no new one starts: the current state comes back. With twice true it writes twice: two AI writers run apart, and a change is told when either tells one; about twice the cost and the time (about 10-40 minutes), and the 3 USD and 15 minute stops apply to each try. Use it only when the user asks for the careful check. With retry_on_gate_fail true, when the gate does not pass the first tests, another AI writer writes them once more (same 3 USD and 15 minute stops): the cost grows only for such commits, and a writer that wrote no tests is not asked again. Use it only when the user asks for it. Progress with diff_status, the result with diff_result."
+diff_start_unity = "Starts a D (preview) check in the background. Returns at once. An AI (the user's Claude Code, claude -p, Opus) reads the committed files of the version before and the diff from before to after, writes tests on the version before, a gate checks them, they run on both versions, and the values whose behaviour changed are listed. A few minutes in all (3-5 on a small game: the AI up to 15 minutes, Unity's import and runs 1-2; longer on a large game). Cost: about 0.1-0.6 USD a change for the writer on the user's Claude Code account (the larger the game, the more); the AI is stopped at 3 USD or 15 minutes. Sent to the AI: every committed file of the version before (a copy in the work folder, so a committed secret is in it) and the diff between the two commits; the repository folder itself is refused to it. We do not promise that nothing else is read (the home folder is not in the deny settings). Before starting, tell the user this cost and what is sent, and ask whether to go ahead. project is where the game's nightplay/nightplay.yaml is (if left out, the environment variable NIGHTPLAY_PROJECT). before is the version before (default HEAD~1), after the version after (default HEAD); a git commit, a branch, HEAD~1 and so on can be used. While one runs on the same game, no new one starts: the current state comes back. With twice true it writes twice: two AI writers run apart, and a change is told when either tells one; about twice the cost and the time, and the 3 USD and 15 minute stops apply to each try. Use it only when the user asks for the careful check. With retry_on_gate_fail true, when the gate does not pass the first tests, another AI writer writes them once more (same 3 USD and 15 minute stops): the cost grows only for such commits, and a writer that wrote no tests is not asked again. Use it only when the user asks for it. Progress with diff_status, the result with diff_result."
 diff_status = "Returns the state of the check diff_start started: while it runs, the minutes so far and the log's last lines; when it has ended, its exit code. Asking every few minutes is enough. When it has ended, read the result with diff_result."
 diff_result = "Returns the result of the check diff_start started, shortly: the verdict (changed, same, undecided, base_did_not_run, gate_failed, no_tests) and what it means, the values that changed (the first 5, before → after), runs that lost tests, SCRIPT ERRORs only the version after showed, where the report (report.md) is, and what the AI cost. changed means behaviour changed, not that it is a bug: whether it was meant is for you and the user to decide against what the change is."
 
@@ -830,6 +832,7 @@ broken = "Cannot start the write stage: {detail}"
 cannot_run = "Cannot start the writer or Godot: {detail}"
 start = "Starting the writer ({out}, up to {minutes} minutes)"
 done = "The writer ended: {files} test files, {minutes} minutes. Godot processes stopped: {killed}. {path}"
+done_unity = "The writer ended: {files} test files, {minutes} minutes. {path}"
 gate_done = "The gate on the written tests: {result} (failed: {failed}). {path}"
 gate_passed = "passed"
 gate_failed = "failed"
@@ -1063,12 +1066,13 @@ godot = "Godot 4's console exe, or the folder it is in. Given, it is used before
 [setup.message]
 ask_game = "Type the game folder (where project.godot is) and press Enter: "
 no_game = "No game folder was given, so it stopped. Nothing was written"
-no_project = "No project.godot in {path}, in its one subfolder or in the folders above (if there are two or more below, give one of them). Nothing was written"
+no_project = "No project.godot in {path}, in its one subfolder or in the folders above, and it is no Unity project (ProjectSettings/ProjectVersion.txt) either (if there are two or more below, give one of them). Nothing was written"
 not_git = "{path} is not in git. NightPlay compares commits, so the game must be kept in git. Nothing was written"
 godot_found = "Godot: {path}"
 ask_godot = "Godot 4 was not found. Type the folder where Godot 4 is, or the path of its console exe (Godot_v4.x-stable_win64_console.exe), and press Enter: "
 no_godot = "No Godot path was given, so it stopped. Nothing was written. Install Godot 4, then run install.ps1 again"
 godot_missing = "No Godot 4 exe at {path}. Nothing was written"
+install_done_unity = "Installed (a Unity game: it is checked with D only, there is no page). Restart Claude Code and ask it to \"check the latest commit with Geckotch's D\".\nFrom the command line: uv run --no-dev --project $HOME\\geckotch nightplay diff HEAD~1 HEAD in your game folder."
 install_done = "Installed. Restart Claude Code and ask it to \"check the latest commit with Geckotch\".\nTo see the page: uv run --no-dev --project $HOME\\geckotch nightplay ui in your game folder (Ctrl+C stops it)."
 install_no_godot = "Godot 4 was not found. Nothing was written. Give the place of Godot 4's console build (Godot_v4.x-stable_win64_console.exe) as install.ps1's second word, and run it again. For example: powershell -ExecutionPolicy Bypass -File $HOME\\geckotch\\install.ps1 <your game folder> <Godot's console exe>"
 opening_ui = "Opening the check page. Press \"Check the last commit\" on it to start"
@@ -1392,6 +1396,7 @@ place = "The folder of a --stage run (a new folder for prepare, then the same fo
 
 [geckotch.diff]
 started = "D (preview) check started ({base} → {head}). It takes about 5-20 minutes. Progress with diff_status; when it has ended, read the result with diff_result. Log: {log}"
+started_unity = "D (preview) check started ({base} → {head}). It takes a few minutes (longer on a large game). Progress with diff_status; when it has ended, read the result with diff_result. Log: {log}"
 none = "No D check has been started for this game yet. Start one with diff_start (it costs money: ask the user first)."
 done = "Ended ({before} → {after}, exit code {code}). Read the result with diff_result."
 not_yet = "Still running ({before} → {after}, {minutes} minutes since it started). Call diff_result when it has ended; progress with diff_status."
@@ -1419,6 +1424,7 @@ why_short = "some runs reported fewer tests than were written ({runs})"
 why_none_defined = "no test function (func test_…) was counted in the {files} files written"
 why_none_observed = "the before-runs observed no value alike, so there is nothing to compare (for example, the observe helper did not load)"
 started_twice = "D (preview) check started, written twice ({base} → {head}). It takes about 10-40 minutes. Progress with diff_status; when it has ended, read the result with diff_result. Log: {log}"
+started_twice_unity = "D (preview) check started, written twice ({base} → {head}). It takes about twice as long as one run. Progress with diff_status; when it has ended, read the result with diff_result. Log: {log}"
 
 [fail_note]
 top = "---- Geckotch did not work: the note to send (from here) ----"
@@ -1444,3 +1450,18 @@ uv_where = "uv is here: {uv}  This window cannot run it by the name uv yet. Open
 mcp_failed = "Could not add Geckotch to Claude Code (exit code {code}). The reason is on the line just above."
 mcp_added = "Added Geckotch to Claude Code (game: {game})."
 setup_stopped = "setup stopped (exit code {code}). The reason is on the line just above; it is also kept in setup-last.txt in the game's nightplay folder ({path} when the game was not found)."
+
+[unity]
+cannot_start = "Cannot start Unity: {error}"
+no_licence = "Unity has no licence to run with ({log}). Sign in with Unity Hub, then run it again"
+seen = "{path} ({version})"
+missing = "No Unity Editor of the project's version {version} ({path})"
+fix = "Install {version} with Unity Hub. If it is somewhere else, put the place of Unity.exe in nightplay.yaml's unity.executable or in NIGHTPLAY_UNITY"
+no_version = "{path} names no Editor version"
+licence_note = "The licence was not checked (Unity is not started). If it ran out, sign in with Unity Hub"
+licence_label = "Unity licence"
+no_project = "No Unity project (a folder with ProjectSettings/ProjectVersion.txt) found for {path}. Check unity.project in nightplay.yaml"
+meta_label = ".meta"
+meta_ok = "Every file and folder in Assets has its .meta in git"
+meta_missing = "{count} in Assets have no .meta in git ({names}). Unity would give them a new GUID in every copy, and D's gate would fail"
+meta_fix = "Open the project in Unity once and commit the .meta files it made (git add Assets)"

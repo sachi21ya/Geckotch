@@ -1,0 +1,24 @@
+{
+  "name": "com.geckotch.observe",
+  "version": "0.1.0",
+  "displayName": "Geckotch Observe",
+  "description": "Print the values a test looks at, so Geckotch can compare them between two commits. Tests call Observe.Value(name, value) instead of asserting.",
+  "unity": "2021.3",
+  "license": "Apache-2.0",
+  "keywords": ["testing", "regression", "geckotch"],
+  "author": {
+    "name": "sachi21ya",
+    "email": "64662624+sachi21ya@users.noreply.github.com",
+    "url": "https://github.com/sachi21ya"
+  },
+  "documentationUrl": "https://github.com/sachi21ya/Geckotch/tree/main/unity_package/com.geckotch.observe#readme",
+  "changelogUrl": "https://github.com/sachi21ya/Geckotch/blob/main/unity_package/com.geckotch.observe/CHANGELOG.md",
+  "licensesUrl": "https://github.com/sachi21ya/Geckotch/blob/main/unity_package/com.geckotch.observe/LICENSE",
+  "samples": [
+    {
+      "displayName": "Observe test",
+      "description": "One EditMode test that observes values instead of asserting them.",
+      "path": "Samples~/ObserveTest"
+    }
+  ]
+}

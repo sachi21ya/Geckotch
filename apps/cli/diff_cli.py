@@ -1,5 +1,5 @@
 """The ``nightplay diff`` command (D, a preview; ADR-0142), registered in main.py: the real git,
-Godot and writer behind apps/cli/diff.py's ports.
+Godot or Unity (ADR-0161 addendum 1) and writer behind apps/cli/diff.py's ports.
 
 The writer is the one D was measured with (writer_s1d.py): claude -p with opus, the note v6's
 writers were given (templates/writer-note.txt), no Bash, Glob and Grep refused on the deny
@@ -87,6 +87,15 @@ def versions_for(godot: Path, environ: Mapping[str, str]) -> VersionPort:
     return GodotVersions(godot, {k: v for k, v in environ.items() if k not in DROPPED_ENV})
 
 
+def unity_versions_for(unity: Path, platform: str, environ: Mapping[str, str]) -> VersionPort:
+    """Unity with this process's environment less the writer's refused names, as Godot's
+    (ADR-0161 addendum 1)."""
+    from adapters.tests_ai import UnityVersions
+
+    kept = {k: v for k, v in environ.items() if k not in DROPPED_ENV}
+    return UnityVersions(unity, kept, platform=platform)
+
+
 def run_diff(
     options: DiffOptions, *, echo: Callable[[str], None], model: str = WRITER_MODEL
 ) -> int:
@@ -109,6 +118,7 @@ def run_diff(
         echo=echo,
         environ=os.environ,
         versions_for=lambda godot: versions_for(godot, os.environ),
+        unity_versions_for=lambda unity, platform: unity_versions_for(unity, platform, os.environ),
         changes=GitDiffText(),
         agent_for=agent_for,
         sweeper=SystemSweeper(),

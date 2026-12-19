@@ -18,6 +18,7 @@ import re
 from collections.abc import Iterable, Mapping
 
 from core.loop.gate import DENY_RULES, DenyHit, _tool_inputs
+from core.unity.project import unity_own
 
 MARK = re.compile(r"@([A-Z_]+)@")
 GODOT_OWN = ".godot"  # Godot's import cache: a folder of that name at any depth
@@ -58,17 +59,31 @@ def _godot_own(path: str, *, new: bool) -> bool:
     return new and path.endswith(GODOT_NEW_SUFFIXES)
 
 
-def changed_files(before: Mapping[str, str], after: Mapping[str, str], *, tests: str) -> list[str]:
+def changed_files(
+    before: Mapping[str, str], after: Mapping[str, str], *, tests: str, engine: str = "godot"
+) -> list[str]:
     """The game's files (path -> sha1) the writer added, changed or deleted, outside its
-    tests folder and Godot's own files, sorted."""
+    tests folder and the engine's own files, sorted. Unity's own (ADR-0161): its folders
+    (Library, Temp, ...) and the new ``.meta`` of the tests folder and of the folders above it
+    (Assets/Editor.meta when Assets/Editor was made for the tests); any other ``.meta`` is the
+    game's, as Godot's ``.uid`` is not."""
     keys = set(before) | set(after)
+    folder = tests.rstrip("/")
     return sorted(
         path
         for path in keys
         if before.get(path) != after.get(path)
-        and not path.startswith(tests.rstrip("/") + "/")
-        and not _godot_own(path, new=path not in before)
+        and not path.startswith(folder + "/")
+        and not _engine_own(path, new=path not in before, engine=engine, tests=folder)
     )
+
+
+def _engine_own(path: str, *, new: bool, engine: str, tests: str) -> bool:
+    if engine == "unity":  # a new .meta of the tests folder or a folder above it, made for it
+        folder = path.removesuffix(".meta")
+        return unity_own(path) or (new and path.endswith(".meta") and
+                                   (tests + "/").startswith(folder + "/"))  # fmt: skip
+    return _godot_own(path, new=new)
 
 
 def outside_paths(text: str) -> list[int]:

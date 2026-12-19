@@ -746,6 +746,7 @@ broken = "書く段を始められない：{detail}"
 cannot_run = "書き手か Godot を起こせない：{detail}"
 start = "書き手を起こします（{out}、{minutes} 分まで）"
 done = "書き手が終わりました：テストのファイル {files} 本、{minutes} 分。止めた Godot {killed} 個。{path}"
+done_unity = "書き手が終わりました：テストのファイル {files} 本、{minutes} 分。{path}"
 gate_done = "書いたテストの門：{result}（落ちた門：{failed}）。{path}"
 gate_passed = "通った"
 gate_failed = "落ちた"
@@ -809,6 +810,7 @@ replay_summary = "{total} 回中 {same} 回が記録と一致、{agree} 回が 1
 [geckotch.mcp]
 instructions = "Geckotch：Godot のゲームの変更のたびに、テストの答えを書かずに、振る舞いの変わった所を自動で出す道具です。2 つの版（既定は 1 つ前のコミットと今のコミット）を同じ手順で動かし、食い違った所を表にします。check_start で始め、check_status で状態を聞いてください。1 回に 1〜15 分ほどかかります（ゲームによる。小さな 3D ゲームで 1 分半、ホラーゲームで 6 分）。表に出た違いが意図どおりかどうかは、変更の中身と照らして決めてください。"
 instructions_diff = "D（試験版）：diff_start で始めると、AI が前の版のファイルと 2 つのコミットの差分を読んでテストを書き、両方の版で回して、振る舞いの変わった値を出す。1 回 5〜20 分。diff_status で進みを聞き、終わったら diff_result で結果を読む。費用（1 回 0.7〜0.8 ドルほど）が利用者の Claude にかかる。AI に送る物は、前の版のコミット済みのファイル全部（コミットした秘密も入る）と、2 つのコミットの差分。これ以外が読まれない事は言い切らない（ホームのフォルダは禁止の設定に入っていない）。始める前に、この費用と送る物を 1 度にまとめて利用者に伝えて、よいか確かめること。走っている間は、diff_status が出す目安の秒数どおりに聞き直す（長く待つと、終わっているのに利用者を待たせる）。diff_result が失敗の送る文を出したら、手を加えずにそのまま利用者に見せる。"
+instructions_diff_unity = "D（試験版）：diff_start で始めると、AI が前の版のファイルと 2 つのコミットの差分を読んでテストを書き、両方の版で回して、振る舞いの変わった値を出す。1 回数分（小さなゲームで 3〜5 分。ゲームが大きいと延びる）。diff_status で進みを聞き、終わったら diff_result で結果を読む。費用（書き手 1 変更 0.1〜0.6 ドルほど。ゲームが大きいほど高い）が利用者の Claude にかかる。AI に送る物は、前の版のコミット済みのファイル全部（コミットした秘密も入る）と、2 つのコミットの差分。これ以外が読まれない事は言い切らない（ホームのフォルダは禁止の設定に入っていない）。始める前に、この費用と送る物を 1 度にまとめて利用者に伝えて、よいか確かめること。走っている間は、diff_status が出す目安の秒数どおりに聞き直す（長く待つと、終わっているのに利用者を待たせる）。diff_result が失敗の送る文を出したら、手を加えずにそのまま利用者に見せる。"
 
 [geckotch.mcp.tool]
 make_start = "このゲームの AI のテストを、v6 で測った書き手と門で作り始める（後ろで回る。60 分ほど）。門を通ったテストだけが nightplay/ai_tests に入り、前のテストは横に残す。この形で作ったテストでだけ、確かめの結果に v6 の数が当てはまる"
@@ -819,6 +821,7 @@ observe_setup = "AI のテスト（期待する値を書かないテスト）の
 observe_start = "nightplay/ai_tests/ に書いた AI のテストを、2 つの版（既定は HEAD~1 と HEAD）でそれぞれ回し、値や結果が変わった所を出す確かめを、裏で始める。すぐ返る。15〜30 分ほどかかる。"
 observe_status = "observe_start で始めた確かめの状態を返す。終わったら、変わった値の一覧（土台 → 変更後）を返す。数分おきに聞けばよい。"
 diff_start = "D（試験版）の確かめを裏で始める。すぐ返る。AI（利用者の Claude Code の claude -p、Opus）が、前の版（before）のコミット済みのファイルと、before → after の差分を読んで、前の版にテストを書き、門で確かめ、両方の版で回して、振る舞いの変わった値を出す。全部で 5〜20 分ほど（AI が 15 分まで、Godot が 4〜5 分）。費用：利用者の Claude Code のアカウントで 1 回 0.7〜0.8 ドルほど（多い時 1.4 ドル）。AI は 3 ドルか 15 分で止まる。AI に送る物：前の版のコミット済みのファイル全部（作業フォルダの写し。コミットした秘密も入る）と、2 つのコミットの差分。リポジトリのフォルダそのものは読ませない。これ以外が読まれない事は言い切らない（ホームのフォルダは禁止の設定に入っていない）。始める前に、この費用と送る物を利用者に伝えて、よいか確かめること。project はゲームの nightplay/nightplay.yaml がある所（省くと環境変数 NIGHTPLAY_PROJECT）。before は前の版（既定 HEAD~1）、after は後の版（既定 HEAD）。git のコミット・ブランチ・HEAD~1 などが使える。同じゲームで走っている間は、新しく始めずに今の状態を返す。twice を true にすると念入りに 2 回書く：AI の書き手を別々に 2 回回し、どちらかが知らせたら知らせる。費用と時間が約 2 倍（10〜40 分ほど）。3 ドル・15 分の止め線は 1 回ごとにかかる。利用者が念入りを頼んだ時だけ使う。retry_on_gate_fail を true にすると、1 回目のテストが門を通らなかった時だけ、AI の書き手がもう 1 回書く（1 回まで。3 ドル・15 分の止め線も同じ）。費用が増えるのは門で落ちたコミットだけ。書き手が 1 本も書かなかった時は書き直さない。利用者が頼んだ時だけ使う。進みは diff_status、結果は diff_result。"
+diff_start_unity = "D（試験版）の確かめを裏で始める。すぐ返る。AI（利用者の Claude Code の claude -p、Opus）が、前の版（before）のコミット済みのファイルと、before → after の差分を読んで、前の版にテストを書き、門で確かめ、両方の版で回して、振る舞いの変わった値を出す。全部で数分（小さなゲームで 3〜5 分。AI が 15 分まで、Unity の import と回しが 1〜2 分。ゲームが大きいと延びる）。費用：利用者の Claude Code のアカウントで 書き手 1 変更 0.1〜0.6 ドルほど（ゲームが大きいほど高い）。AI は 3 ドルか 15 分で止まる。AI に送る物：前の版のコミット済みのファイル全部（作業フォルダの写し。コミットした秘密も入る）と、2 つのコミットの差分。リポジトリのフォルダそのものは読ませない。これ以外が読まれない事は言い切らない（ホームのフォルダは禁止の設定に入っていない）。始める前に、この費用と送る物を利用者に伝えて、よいか確かめること。project はゲームの nightplay/nightplay.yaml がある所（省くと環境変数 NIGHTPLAY_PROJECT）。before は前の版（既定 HEAD~1）、after は後の版（既定 HEAD）。git のコミット・ブランチ・HEAD~1 などが使える。同じゲームで走っている間は、新しく始めずに今の状態を返す。twice を true にすると念入りに 2 回書く：AI の書き手を別々に 2 回回し、どちらかが知らせたら知らせる。費用と時間が約 2 倍。3 ドル・15 分の止め線は 1 回ごとにかかる。利用者が念入りを頼んだ時だけ使う。retry_on_gate_fail を true にすると、1 回目のテストが門を通らなかった時だけ、AI の書き手がもう 1 回書く（1 回まで。3 ドル・15 分の止め線も同じ）。費用が増えるのは門で落ちたコミットだけ。書き手が 1 本も書かなかった時は書き直さない。利用者が頼んだ時だけ使う。進みは diff_status、結果は diff_result。"
 diff_status = "diff_start で始めた確かめの状態を返す。走っている間は経った分とログの最後の行を、終わったら終了コードを返す。数分おきに聞けばよい。終わったら diff_result で結果を読む。"
 diff_result = "diff_start で始めた確かめの結果を短く返す：判定（changed・same・undecided・base_did_not_run・gate_failed・no_tests）とその説明、変わった値（最初の 5 個、前 → 後）、テストが欠けた回、後の版だけに出た SCRIPT ERROR、報告（report.md）の場所、AI の費用。changed は振る舞いが変わったという事で、バグとは限らない。意図どおりかは、変更の中身と照らして利用者と決める。"
 
@@ -1040,6 +1043,7 @@ godot_found = "Godot：{path}"
 ask_godot = "Godot 4 が見つからなかった。Godot 4 を置いたフォルダか、その中の console 版の exe（Godot_v4.x-stable_win64_console.exe）のパスを入れて Enter："
 no_godot = "Godot のパスが入らなかったので止めた。何も書いていない。Godot 4 を入れてから、もう一度 install.ps1 を回して"
 godot_missing = "{path} に Godot 4 の exe が無い。何も書いていない"
+install_done_unity = "入れ終わった（Unity のゲーム。確かめは D だけで、画面は無い）。Claude Code を起動し直して「最新のコミットを Geckotch の D で確かめて」と頼む。\nコマンドなら、ゲームのフォルダで uv run --no-dev --project $HOME\\geckotch nightplay diff HEAD~1 HEAD。"
 install_done = "入れ終わった。Claude Code を起動し直して「最新のコミットを Geckotch で確かめて」と頼む。\n画面を見たい時は、ゲームのフォルダで uv run --no-dev --project $HOME\\geckotch nightplay ui（Ctrl+C で止める）。"
 install_no_godot = "Godot 4 が見つからなかった。何も書いていない。Godot 4 の console 版（Godot_v4.x-stable_win64_console.exe）の場所を、install.ps1 の 2 つ目の引数で渡して、もう一度回して。例：powershell -ExecutionPolicy Bypass -File $HOME\\geckotch\\install.ps1 <ゲームのフォルダ> <Godot の console 版の exe>"
 opening_ui = "確かめの画面を開く。画面の「最後のコミットを確かめる」を押すと始まる"
@@ -1396,6 +1400,7 @@ place = "--stage の置き場のフォルダ（prepare には新しいフォル�
 
 [geckotch.diff]
 started = "D（試験版）の確かめを始めた（{base} → {head}）。5〜20 分ほどかかる。進みは diff_status、終わったら diff_result で結果を読む。ログ：{log}"
+started_unity = "D（試験版）の確かめを始めた（{base} → {head}）。数分かかる（ゲームが大きいと延びる）。進みは diff_status、終わったら diff_result で結果を読む。ログ：{log}"
 none = "このゲームでは、まだ D の確かめを始めていない。diff_start で始める（費用がかかるので、先に利用者に確かめる）。"
 done = "終わった（{before} → {after}、終了コード {code}）。結果は diff_result で読む。"
 not_yet = "まだ走っている（{before} → {after}、始めてから {minutes} 分）。終わってから diff_result を呼ぶ。進みは diff_status。"
@@ -1423,6 +1428,7 @@ why_short = "書いたテストの本数より報告が少ない回がある（{
 why_none_defined = "書いたファイル {files} 本に、テストの関数（func test_…）を 1 本も数えられなかった"
 why_none_observed = "前の版の回で揃って観測できた値が 0 個で、比べる値が無い（観測の道具が読み込めなかった時など）"
 started_twice = "D（試験版）の確かめを念入りに 2 回書いて始めた（{base} → {head}）。10〜40 分ほどかかる。進みは diff_status、終わったら diff_result で結果を読む。ログ：{log}"
+started_twice_unity = "D（試験版）の確かめを念入りに 2 回書いて始めた（{base} → {head}）。1 回の約 2 倍の時間がかかる。進みは diff_status、終わったら diff_result で結果を読む。ログ：{log}"
 
 [fail_note]
 top = "---- Geckotch がうまく行かなかった：送る文（ここから） ----"
@@ -1448,3 +1454,18 @@ uv_where = "uv はここにある：{uv}　このウィンドウでは、まだ 
 mcp_failed = "Claude Code に Geckotch を足せなかった（終了コード {code}）。理由はすぐ上の行"
 mcp_added = "Claude Code に Geckotch を足した（ゲーム：{game}）"
 setup_stopped = "setup が止まった（終了コード {code}）。理由はすぐ上の行。ゲームの nightplay フォルダの setup-last.txt にも残した（ゲームが見つからなかったときは {path}）"
+
+[unity]
+cannot_start = "Unity を起こせない：{error}"
+no_licence = "Unity の利用許可が無い（{log}）。Unity Hub でサインインしてから、もう一度回す"
+seen = "{path}（{version}）"
+missing = "プロジェクトの版 {version} の Unity Editor が無い（{path}）"
+fix = "Unity Hub で {version} を入れる。別の場所にあるなら、nightplay.yaml の unity.executable か NIGHTPLAY_UNITY に Unity.exe の場所を書く"
+no_version = "{path} に Editor の版が書かれていない"
+licence_note = "利用許可は確かめていない（Unity は起こさない）。切れていたら Unity Hub でサインインする"
+licence_label = "Unity の利用許可"
+no_project = "{path} に Unity のプロジェクト（ProjectSettings/ProjectVersion.txt のあるフォルダ）が見つからない。nightplay.yaml の unity.project を確かめる"
+meta_label = ".meta"
+meta_ok = "Assets のファイルとフォルダは、どれも .meta が git に入っている"
+meta_missing = "Assets の {count} 個に、git に入った .meta が無い（{names}）。このままでは、写すたびに Unity が別の GUID を作り、D の門で落ちる"
+meta_fix = "Unity でプロジェクトを 1 度開き、Unity が作った .meta を git に入れる（git add Assets）"
