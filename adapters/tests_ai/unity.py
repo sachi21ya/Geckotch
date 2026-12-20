@@ -42,9 +42,13 @@ UNITY_LOG = ".unity.log"  # Unity's own log, beside the one D reads
 RESULTS = ".results.xml"
 VERSION_FILE = Path("ProjectSettings") / "ProjectVersion.txt"
 WARM_STAMP = "made-by.json"  # beside a kept Library: what made it
-# what a kept Library brings: unpacked packages and Bee's compile cache, which compiles again
-# when its inputs change; never import results, which miss a change in what they depend on
-WARM_KEEP = ("PackageCache", "Bee")
+# what a kept Library brings: unpacked packages only; never import results, which miss a change
+# in what they depend on (ADR-0161 addendum 13), nor the compile cache (``COMPILED``)
+WARM_KEEP = ("PackageCache",)
+# the compile cache and what it made: Bee's cache made for another version of a script left a
+# scene's MonoBehaviour on that script missing on entering Play, on a real Unity
+# (ADR-0161 addendum 14)
+COMPILED = ("Bee", "ScriptAssemblies")
 NO_RESULTS = 1  # the run's ending when Unity wrote no results and said 0 all the same
 # The AI tests' namespace: only they run, never the game's own tests (ADR-0161)
 TEST_FILTER = r"^Geckotch\.AiTests\."
@@ -142,7 +146,8 @@ class UnityVersions:
 
     def prime(self, game: Path, *, move: bool = False) -> None:
         """The last good import's Library put into ``game`` when it has none, its files then
-        dated now (``_touch``); -runTests imports from there (ADR-0161 addendum 6). ``move``:
+        dated now (``_touch``); -runTests imports from there (ADR-0161 addendum 6), and compiles
+        anew (``COMPILED`` is left behind, ADR-0161 addendum 14). ``move``:
         the Library's tree is done with, so it is moved, not copied; copied when the move
         fails, as when a Unity helper still holds a file (ADR-0161 addendum 8)."""
         library = game / LIBRARY
@@ -152,6 +157,8 @@ class UnityVersions:
             self._library = library  # the old place has none now
         else:
             shutil.copytree(_long(self._library), _long(library))
+        for name in COMPILED:
+            shutil.rmtree(_long(library / name), ignore_errors=True)
         _touch(game)
 
     def check(

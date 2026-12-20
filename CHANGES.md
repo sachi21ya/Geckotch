@@ -2,6 +2,10 @@
 
 新しい版が上。入れ方は README のとおりで、版を替えても同じ。
 
+## rc19-d8
+
+- Unity のゲーム：別の版へ持ち込む Library に、コンパイルのキャッシュ（`Library/Bee`、`ScriptAssemblies`）を持ち込まないようにした。持ち込むと、変更後の版で Play に入った時に、シーンに置いた MonoBehaviour のスクリプトが missing になることがあった。取っておく Library から持ち越すのは、展開したパッケージだけになった。
+
 ## rc19-d7
 
 - Unity のゲーム：1 回の確かめで Unity を起動する回数を減らした（テストを実行する時に import もさせる）。済んだ写しの Library は、写さずに移す。
