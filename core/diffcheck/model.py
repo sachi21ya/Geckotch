@@ -17,7 +17,9 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 Verdict = Literal["changed", "same", "undecided", "base_did_not_run", "gate_failed", "no_tests"]
 # why the judge's "not found" is no "same" (review rc19d J)
 # none_observed: no value every before-run showed alike, so no value is compared
-Undecided = Literal["after_not_run", "short_runs", "none_defined", "none_observed"]
+# few_steady (Unity): values wavered in the before-runs and fewer than MIN_STEADY, or less than
+# half of all, were left to compare (ADR-0162 addendum 1)
+Undecided = Literal["after_not_run", "short_runs", "none_defined", "none_observed", "few_steady"]
 
 
 class WriterResult(BaseModel):

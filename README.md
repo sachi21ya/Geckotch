@@ -3,7 +3,7 @@
 **A regression check for Godot 4 games, where an AI writes the tests.**
 For one commit, Geckotch has an AI write a few tests on the version before the change, runs them on the version before and the version after, and lists the values that differ. You write no tests and no expected answers.
 
-Preview (rc19-d8). Windows only. Works through Claude Code; AI tools other than Claude are not supported yet.
+Preview (rc19-d9). Windows only. Works through Claude Code; AI tools other than Claude are not supported yet.
 
 日本語は下にあります（[日本語](#日本語)）。
 
@@ -173,6 +173,8 @@ What this version did in our measurement (internal, 2026-12):
 
 16 and 24 changes are few.
 
+Values that change only in Play mode (in `Update`, in coroutines, or on objects placed in a scene): the AI may write a test that enters Play mode, loads a scene, fixes the frame length and the random seed, and counts frames, never real time. The check runs the version before twice and leaves out each value that differed between the two runs. When few values are left, it says "undecided" instead of "same", with how many were left. Physics, animation and tests across several scenes are not checked yet. [PLAY: measured numbers]
+
 To install, run the same installer with your Unity project's folder (the one with `Assets` and `ProjectSettings`). It writes `engine: unity` and checks that Unity Hub has the Editor of your project's version. You also need Unity Hub signed in (batch mode needs a licence), the Unity Test Framework package, and every file under `Assets` committed with its `.meta`. The package `com.geckotch.observe` (in `unity_package/`) is optional: tests use it when your game has it.
 
 If it stops (doctor and the check say each of these with how to fix it):
@@ -206,7 +208,7 @@ Apache License 2.0. See [LICENSE](LICENSE).
 **Godot 4 のゲーム向けの、AI がテストを書く回帰チェックです。**
 コミット 1 つにつき、AI が変更前の版にテストを数本書き、変更前と変更後の両方で実行して、値が違った所を一覧にします。テストも、テストの答えも書きません。
 
-試験版（rc19-d8）です。Windows のみ。Claude Code を通して動きます。Claude 以外の AI ツールは未対応です。
+試験版（rc19-d9）です。Windows のみ。Claude Code を通して動きます。Claude 以外の AI ツールは未対応です。
 
 ### 何をするか
 
@@ -345,6 +347,8 @@ Unity のゲームでも確かめられます。AI が Unity Test Framework の 
 - 速さ：OSS のゲーム 3 本の同じ 24 の変更で前の版と比べると、1 変更あたりの時間の中央値は 425 秒から 238 秒（−44%）、24 本すべてにかかった時間は 227 分から 114 分になりました。AI の書き手の費用は 24 本で 8.55 USD で、前とほぼ同じです。
 
 16 本も 24 本も、数としては少ないです。
+
+Play の間にしか変わらない値（`Update` やコルーチンで変わる値、シーンに置いた物の値）は、AI がテストの中で Play に入って確かめます。テストはシーンを読み、1 フレームの長さと乱数の種を固定し、実時間ではなくフレームを数えて進めます。確かめは前の版を 2 回実行し、2 回で違った値は、その値だけを比較から外します。残った値が少ない時は、「同じ」とは言わず、残った数を添えて「決められない」と言います。物理、アニメーション、複数のシーンにまたがるテストは、まだ確かめていません。[PLAY: 測った数]
 
 入れ方は同じ台本に、Unity のプロジェクトのフォルダ（`Assets` と `ProjectSettings` がある所）を渡します。`engine: unity` を書き、プロジェクトの版の Editor が Unity Hub にあるかを確かめます。ほかに、Unity Hub へのサインイン（batch mode に利用許可が要ります）、Unity Test Framework のパッケージ、`Assets` の下のファイルを `.meta` ごとコミットしてある事が要ります。パッケージ `com.geckotch.observe`（`unity_package/`）は無くても動きます。ゲームに入っていれば、テストはそれを使います。
 

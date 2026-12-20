@@ -52,6 +52,7 @@ class ObserveOptions:
     tests_dir: Path | None = None
     sweep: bool = False  # the scene sweep's runs: a gone error is no finding (ADR-0095)
     unsteady_list: Path | None = None  # the game's keys that ever wavered (ADR-0115)
+    by_key: bool = False  # only the keys that wavered are left out (Unity's D, ADR-0162)
 
 
 def read_run(path: Path) -> ObservedRun:
@@ -73,7 +74,9 @@ def execute_observe(options: ObserveOptions, *, echo: Callable[[str], None]) -> 
 def observe_result(options: ObserveOptions) -> dict[str, object]:
     """The judgement of the branch's runs against the base's, as observe-judge prints it."""
     known = _listed(options.unsteady_list)
-    base = Baseline.of([read_run(path) for path in options.base], known_unsteady=known)
+    base = Baseline.of(
+        [read_run(path) for path in options.base], known_unsteady=known, by_key=options.by_key
+    )
     files = _files(options)
     change = None if options.tests_only or files is None else read_change(files)
     verdicts = [

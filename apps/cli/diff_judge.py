@@ -37,6 +37,10 @@ if TYPE_CHECKING:
 AFTER_RUNS = 2  # the second only when the first found something (plan.py)
 SAID = 200  # characters of what the writer said last, kept in the report
 WRITERS = ("writer", "writer-2")  # the second only with retry_gate, when the gate failed
+# Unity: values left to compare after some wavered, below which "same" is not said (ADR-0162
+# addendum 1). Correctly judged runs we measured kept 13 or more, and 84% or more.
+MIN_STEADY = 5
+MIN_STEADY_SHARE = 0.5
 
 
 @dataclass(frozen=True)
@@ -137,18 +141,19 @@ def judge_report(
     echo(t(Msg.DIFF_RUNNING, name="after", ref=options.after, count=1))
     after_tree, after_pointers = prepare(after, versions, echo)
     after_logs = run(after, after_tree, [1], versions)
-    judge = _judged(change, before_logs, after_logs, tests, listed)
+    by_key = change.engine == "unity"
+    judge = _judged(change, before_logs, after_logs, tests, listed, by_key=by_key)
     if judge["found"]:
         echo(t(Msg.DIFF_RUNNING, name="after", ref=options.after, count=AFTER_RUNS))
         after_logs += run(after, after_tree, [AFTER_RUNS], versions, last=True)
-        judge = _judged(change, before_logs, after_logs, tests, listed)
+        judge = _judged(change, before_logs, after_logs, tests, listed, by_key=by_key)
     named = [(log.stem, read_run(log)) for log in [*before_logs, *after_logs]]
     texts = {log: log.read_text("utf-8", "replace") for log in [*before_logs, *after_logs]}
     errors = new_script_errors([texts[p] for p in before_logs], [texts[p] for p in after_logs])
     short = short_runs(defined, named)
     lost = [LostRunModel(run=name, cause="timed_out" if one.exit_code is None else "ended")
             for name, one in named[: len(before_logs)] if not one.ran]  # fmt: skip
-    undecided = _undecided(judge, bool(short), defined)
+    undecided = _undecided(judge, bool(short), defined, by_key=by_key)
     return DiffReport.model_validate({
         **base,
         "verdict": _verdict(judge, undecided),
@@ -174,18 +179,28 @@ def _spent(writer: Path) -> tuple[WriterResult | None, float]:
 
 
 def _judged(
-    change: Change, before: list[Path], after: list[Path], tests: Path, listed: Path
+    change: Change,
+    before: list[Path],
+    after: list[Path],
+    tests: Path,
+    listed: Path,
+    *,
+    by_key: bool,
 ) -> dict[str, object]:
     return observe_result(ObserveOptions(tuple(before), tuple(after), repo=change.top,
                                          base_ref=change.before, branch_ref=change.after,
-                                         tests_dir=tests, unsteady_list=listed))  # fmt: skip
+                                         tests_dir=tests, unsteady_list=listed,
+                                         by_key=by_key))  # fmt: skip
 
 
-def _undecided(judge: Mapping[str, object], short: bool, defined: int) -> list[Undecided]:
+def _undecided(
+    judge: Mapping[str, object], short: bool, defined: int, *, by_key: bool = False
+) -> list[Undecided]:
     """Why the runs cannot say "same" (review J): an after run that did not run, a run that
     reported fewer test functions than were written, none counted to compare with, or no
     value the before-runs showed alike (a helper that did not parse observes
-    nothing, and the tests still pass; ADR-0153)."""
+    nothing, and the tests still pass; ADR-0153). Unity (``by_key``): values wavered and few
+    were left (``few_steady``, ADR-0162 addendum 1)."""
     runs = judge["runs"]
     assert isinstance(runs, list)
     why: list[Undecided] = []
@@ -197,7 +212,18 @@ def _undecided(judge: Mapping[str, object], short: bool, defined: int) -> list[U
         why.append("none_defined")
     if judge.get("steady") == 0:
         why.append("none_observed")
+    elif by_key and few_steady(judge):
+        why.append("few_steady")
     return why
+
+
+def few_steady(judge: Mapping[str, object]) -> bool:
+    """Values wavered in the before-runs, and fewer than MIN_STEADY, or less than
+    MIN_STEADY_SHARE of all, were left to compare (ADR-0162 addendum 1)."""
+    steady, unsteady = judge.get("steady"), judge.get("unsteady")
+    if not isinstance(steady, int) or not isinstance(unsteady, int) or unsteady == 0:
+        return False
+    return steady < MIN_STEADY or steady < MIN_STEADY_SHARE * (steady + unsteady)
 
 
 def red_values(judge: Mapping[str, object]) -> int:

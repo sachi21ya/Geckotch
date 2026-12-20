@@ -96,9 +96,17 @@ class Baseline:
     endings: frozenset[int | None] = frozenset()  # how the base runs ended (ADR-0132)
 
     @classmethod
-    def of(cls, runs: Sequence[ObservedRun], known_unsteady: Collection[str] = ()) -> Baseline:
+    def of(
+        cls,
+        runs: Sequence[ObservedRun],
+        known_unsteady: Collection[str] = (),
+        *,
+        by_key: bool = False,
+    ) -> Baseline:
         """``known_unsteady``: keys that wavered in some base of this game before (its list,
-        PM 11/30 Q11): left out with their names as the base's own wavering keys are."""
+        PM 11/30 Q11): left out with their names as the base's own wavering keys are.
+        ``by_key``: only the keys that wavered are left out, not their names (Unity's D, where
+        a Play test's end value wavered and its differences did not; ADR-0162 addendum 1)."""
         keys = set().union(*(run.values for run in runs)) if runs else set()
         alike = {
             key: runs[0].values[key]
@@ -112,8 +120,12 @@ class Baseline:
             # A base whose tape did not reach the entry frame: the book did not run (ADR-0086).
             # A shaken one always leaves its recording: its last state is what is compared.
             return cls(values={}, passing=frozenset(), unsteady=tuple(sorted(keys)), ran=False)
-        shaky = {_group(key) for key in (keys - set(alike)) | set(known_unsteady)}
-        steady = {key: value for key, value in alike.items() if _group(key) not in shaky}
+        wavered = (keys - set(alike)) | set(known_unsteady)
+        if by_key:
+            steady = {key: value for key, value in alike.items() if key not in wavered}
+        else:
+            shaky = {_group(key) for key in wavered}
+            steady = {key: value for key, value in alike.items() if _group(key) not in shaky}
         tests = set().union(*(run.tests for run in runs)) if runs else set()
         passing = frozenset(t for t in tests if all(run.tests.get(t) is True for run in runs))
         order = tuple(dict.fromkeys(key for run in runs for key in run.values))

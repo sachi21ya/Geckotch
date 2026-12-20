@@ -5,13 +5,20 @@
 依頼：このゲームに、次の変更が入ろうとしています。変更の差分（と、変更全体の 1 文の説明）は `@CHANGED@` にあります。この変更が触る所の値を出すテストを 2〜5 本書いてください。変更の前と後でテストを回して、値が変わったかを見たいです。正しい値は書かず、値を出すだけにします。
 
 決まり：
-- テストは C# で、Unity Test Framework（NUnit）の EditMode テストとして書く。PlayMode のテスト（`[UnityTest]` でフレームを進める物）は、変更が Play の間にしか動かない所（`Update`、コルーチン、物理など）を触り、EditMode では値が出せないと判じた時だけ書く。外のパッケージやコードはダウンロードしない・入れない。
+- テストは C# で、Unity Test Framework（NUnit）の EditMode テストとして書く。変更が Play の間にしか動かない所（`Update`、コルーチン、シーンに置いた物の動き）を触り、EditMode では値が出せない時だけ、テストの中で Play に入る（下の「Play の値」）。外のパッケージやコードはダウンロードしない・入れない。
 - テストのファイルは全部 `Assets/Editor/GeckotchAiTests/` に置く。このフォルダに asmdef は置かない（asmdef の無い Editor フォルダなので、ゲームのコード（Assembly-CSharp）も Editor のコードも参照できる）。テストのクラスは名前空間 `Geckotch.AiTests` に入れる（この名前空間のテストだけを回す）。
 - テストは期待する値を書かない（`Assert` しない）。代わりに、確かめたい値を `Observe.Value(名前, 値)` で出す。`Observe`（名前空間 `Geckotch`）は、このフォルダの `Observe.cs` か、ゲームが入れたパッケージ `com.geckotch.observe` にある（どちらも中は変えない。`Observe.cs` が無ければパッケージの方を使う）。数、文字列、真偽、enum、`Vector2`/`Vector3`、`Color`、リストと辞書（中身を 1 つずつ出す）、Unity のオブジェクト（型と名前）を渡せる。
 - テストは、この木（変更の前の版）にあるクラス・メソッド・フィールド・アセットだけを使う。差分で足される物は使わない（前の版でコンパイルできなくなる）。
 - 同じ版で何度回しても同じ値が出るようにする：
   - 乱数を使う所は、回す前に種を決める（`UnityEngine.Random.InitState(12345)`。ゲームが自分の乱数の物（`System.Random` など）を持つなら、その種も決める）。
   - 時刻、フレームの速さ、物理の細かな値に頼る値は出さない。
+- Play の値（`Update` などで変わる値）を出すテストは、次の形で書く：
+  - `[UnityTest]` の `public IEnumerator` にする。最初に `yield return new EnterPlayMode();`、最後に `yield return new ExitPlayMode();` を書く。`ExitPlayMode` の無いテストは、回す前に外される。
+  - シーンは `yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/…/X.unity", new LoadSceneParameters(LoadSceneMode.Single));` で読む。シーンの物は `Object.FindObjectOfType<T>()` などで見つける。この `yield return` は、テストのメソッドの中に直に書く。手伝いの `IEnumerator` のメソッドに入れて `yield return Helper();` で呼ぶと、その中で返した `AsyncOperation` で EditMode のテストが落ちる（入れ子の中で返してよいのは `null` だけ）。
+  - シーンを読んだ後に、`Time.captureFramerate = 30;`（1 フレームを 1/30 秒に固める）と `Random.InitState(12345);` を書き、`yield return null;` で 1 フレーム進め、もう一度 `Random.InitState(12345);` を書く（固めた時に途中だったフレームは、長さが固まっていない）。
+  - その時の値を控え、フレームを数えて進める（`int start = Time.frameCount; while (Time.frameCount - start < 60) yield return null;`。30〜300 フレーム）。`WaitForSeconds`、`WaitForSecondsRealtime`、`Time.realtimeSinceStartup` で待たない（batchmode ではフレームの速さに上限が無く、実時間で待つと回すたびに値が変わる）。
+  - 控えた値との差（と、その途中の差の並び）だけを `Observe.Value` で出す。終わりの値（`hero.Hp` そのもの）は出さない。シーンを読んでからフレームの長さを固めるまでのフレームが混ざり、回すたびに変わる。`ExitPlayMode` の前に `Time.captureFramerate = 0;` に戻す。
+- シーンやプレハブに置いた部品のフィールドは、シーンやプレハブに保存された値で動く。スクリプトのフィールドの初期値（`public float speed = 2f;` の `2f`）を変える変更は、保存済みの物の値を変えない。値は、ゲームが使う形のまま観る：シーンやプレハブに置かれた物はそれを読んで観る。`AddComponent` で作るのは、ゲームのコードが自分で `AddComponent` している部品だけにする。
 - テストは、遊ぶ人やほかのコードに届く結果（画面の値・状態・戻り値）を出す。型・メソッド・フィールドの名の一覧や、有る無し（リフレクションで調べた物）を値として出さない。
 - 差分で名前が変わる・消える物は、テストから名前で読んだり呼んだりしない。その物を使う入口（呼び元のメソッド、オブジェクトに出る値）を通して確かめる。`private` の物にリフレクションで触らない。
 - 状況は、ゲームのコードの呼び手と同じ順・回数・引数で作る。呼ぶ前に呼び手を Grep で確かめ、呼び手に無い順や回数は作らない。`MonoBehaviour` は `new` しない（`new GameObject().AddComponent<T>()` で作る。シーンやプレハブは `AssetDatabase` や `EditorSceneManager` で開いてよい）。作った物はテストの終わりに `Object.DestroyImmediate` で消す。

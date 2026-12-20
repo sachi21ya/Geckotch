@@ -8,6 +8,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
 
+from apps.cli.diff_report import left_to_compare
 from core.diffcheck.model import DiffReport
 from core.i18n import Msg, t
 from core.loop.gate import GateCheck
@@ -58,6 +59,9 @@ def _undecided(report: DiffReport) -> list[str]:
             reasons.append(t(Msg.GECKOTCH_DIFF_WHY_SHORT, runs=names))
         elif one == "none_observed":
             reasons.append(t(Msg.GECKOTCH_DIFF_WHY_NONE_OBSERVED))
+        elif one == "few_steady":
+            steady, total = left_to_compare(report)
+            reasons.append(t(Msg.GECKOTCH_DIFF_WHY_FEW_STEADY, steady=steady, total=total))
         else:
             reasons.append(t(Msg.GECKOTCH_DIFF_WHY_NONE_DEFINED, files=len(report.files)))
     return reasons

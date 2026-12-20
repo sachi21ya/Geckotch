@@ -18,6 +18,21 @@ WHY = {"after_not_run": Msg.DIFF_WHY_NOT_RUN, "short_runs": Msg.DIFF_WHY_SHORT,
        "none_observed": Msg.DIFF_WHY_NONE_OBSERVED}  # fmt: skip
 
 
+def left_to_compare(report: DiffReport) -> tuple[object, object]:
+    """The values the before-runs showed alike, and all they showed (ADR-0162 addendum 1)."""
+    judge = report.judge or {}
+    steady, unsteady = judge.get("steady", "?"), judge.get("unsteady", "?")
+    total = steady + unsteady if isinstance(steady, int) and isinstance(unsteady, int) else "?"
+    return steady, total
+
+
+def _why(one: str, report: DiffReport) -> str:
+    if one == "few_steady":
+        steady, total = left_to_compare(report)
+        return t(Msg.DIFF_WHY_FEW_STEADY, steady=steady, total=total)
+    return t(WHY[one])
+
+
 def _base_lost(report: DiffReport) -> str:
     """How many runs of the version before were lost, and how (ADR-0142 addendum 3)."""
     causes = [one.cause for one in report.base_lost]
@@ -35,7 +50,7 @@ def verdict(report: DiffReport, writer: Path) -> str:
     if report.verdict == "gate_failed":
         return t(Msg.DIFF_GATE_FAILED, path=str(writer / "gate.json"))
     if report.verdict == "undecided":
-        why = t(Msg.DIFF_WHY_JOIN).join(t(WHY[one]) for one in report.undecided)
+        why = t(Msg.DIFF_WHY_JOIN).join(_why(one, report) for one in report.undecided)
         return t(Msg.DIFF_UNDECIDED, why=why)
     if report.verdict == "base_did_not_run":
         return _base_lost(report)

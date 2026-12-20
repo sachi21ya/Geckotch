@@ -7,6 +7,8 @@ A writer's tests are kept only when:
   against the manifest taken before it began;
 - paths: no test file names a path outside the game (a drive, or a drive, Users or home
   folder in Git Bash's form);
+- play (Unity): a test that enters Play and never leaves it is ignored before anything runs
+  (NUnit's Ignore in the test file), named in ``gate.json`` (ADR-0162);
 - base: on the base it was given, observe tests (``ai_tests/run.gd``) end within 5 minutes
   with at least one PASS and at least one OBSERVE line (ADR-0153). A Unity game's tests are
   compiled with it first (VersionPort.check; ADR-0161 addendum 1).
@@ -34,6 +36,7 @@ from core.loop.stall import STALLED
 from core.loop.write import changed_files, outside_paths, writer_deny_hits
 from core.ports import ClockPort
 from core.ports_loop import CompileError, VersionError, VersionPort
+from core.unity.play import set_aside_unleft_play
 
 BASE_LIMIT_S = 300.0  # the writer's own rule: everything within 5 minutes
 GATE = "gate.json"
@@ -70,6 +73,8 @@ def execute_write_gate(
     outside = [f"{p.name}:{n}" for p in sorted((game / tests).rglob(f"*{layout.suffix}"))
                for n in outside_paths(p.read_text("utf-8", "replace"))]  # fmt: skip
     checks.append(GateCheck(name="paths", passed=not outside, detail=", ".join(outside[:SHOWN])))
+    if layout.engine == "unity":
+        checks.append(_play(game / tests, layout))
     began = clock.monotonic()
     try:
         base = _ai_base(versions, game, out, layout)
@@ -110,4 +115,21 @@ def _ai_base(versions: VersionPort, game: Path, out: Path, layout: Layout) -> Ga
     if code == TIMED_OUT:
         return GateCheck(name="base", passed=False, detail=f"not done in {BASE_LIMIT_S:g} s")
     detail = f"PASS {passes}, OBSERVE {observed}, exit {code} ({log.name})"
+    if passes == 0:  # as Unity gives for tests it did not find: 0 cases, "Passed", exit 0
+        detail = f"no test passed: {detail}"
     return GateCheck(name="base", passed=passes > 0 and observed > 0, detail=detail)
+
+
+def _play(tests: Path, layout: Layout) -> GateCheck:
+    """Tests that enter Play and never leave it, ignored in their files (ADR-0162)."""
+    names: list[str] = []
+    for path in sorted(tests.rglob(f"*{layout.suffix}")):
+        if path.name == layout.helper.name:
+            continue
+        text = path.read_text("utf-8", "replace")
+        fixed, found = set_aside_unleft_play(text)
+        if found:
+            path.write_text(fixed, encoding="utf-8")
+            names += [f"{path.name}:{name}" for name in found]
+    detail = f"ignored (enters Play, never leaves): {', '.join(names[:SHOWN])}" if names else ""
+    return GateCheck(name="play", passed=True, detail=detail)
