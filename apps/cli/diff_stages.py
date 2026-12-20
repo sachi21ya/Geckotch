@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING
 from apps.cli.diff_judge import WRITERS, Change
 from apps.cli.diff_runs import long_path
 from apps.cli.run import ExitCode
+from apps.cli.unity_warm import warm_keep
 from apps.cli.write import MANIFEST, REPORT, WriteOptions, prepare_write, run_writer
 from core.i18n import Msg, t
 from core.ports import ClockPort
@@ -104,6 +105,7 @@ def run_stage(
         try:
             return gated(writer)
         finally:  # the copies of the repository, with its committed secrets (review C)
+            warm_keep(versions, change.warm)  # Unity: the last Library for the next D
             for copy in (writer / "tree", place / "work"):
                 shutil.rmtree(long_path(copy), ignore_errors=True)
     echo(t(Msg.DIFF_STAGE_DONE, stage=options.stage, place=str(place),

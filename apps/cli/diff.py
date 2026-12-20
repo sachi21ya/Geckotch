@@ -63,6 +63,7 @@ from apps.cli.engine_layout import layout_of
 from apps.cli.godot_project import ProjectError, load_godot_project, project_folder
 from apps.cli.run import ExitCode
 from apps.cli.twin_quick import default_place
+from apps.cli.unity_warm import warm_home, warm_keep
 from apps.cli.write import WriteOptions, execute_write
 from apps.cli.write_gate import execute_write_gate
 from core.diffcheck.changed import diff_body
@@ -141,6 +142,9 @@ def execute_diff(
     if isinstance(found, int):
         return found
     change, diff = replace(found[0], engine=name), found[1]
+    if name == "unity":  # one Library kept per game between D runs (ADR-0161 addendum 10)
+        root = options.work or default_place(change.top, environ)
+        change = replace(change, warm=warm_home(root, change.top, change.inside))
     versions = make_versions()
     missing = without_project(options, change, versions, echo)
     if missing is not None:
@@ -164,7 +168,13 @@ def _engine(
     """The game's engine, its folder, its executable and how to make its versions; or the exit
     code when its settings cannot be used. Godot's as before; Unity's (ADR-0161 addendum 1)
     when the settings say unity, or a Unity project has no Godot project beside it."""
-    from apps.cli.unity_project import engine_of, find_unity_project, load_unity_project
+    from apps.cli.unity_project import (
+        engine_of,
+        find_unity_project,
+        framework_line,
+        load_unity_project,
+        unity_fix,
+    )
 
     folder = project_folder(options.project)  # game/ below the top is found, as init does
     if engine_of(folder) != "unity":
@@ -185,7 +195,11 @@ def _engine(
         return ExitCode.DEFINITION
     if not unity.executable.is_file() or unity_versions_for is None:
         echo(t(Msg.UNITY_MISSING, version=unity.version, path=str(unity.executable)))
-        echo(t(Msg.UNITY_FIX, version=unity.version))
+        echo(unity_fix(unity.version, environ))
+        return ExitCode.DEFINITION
+    framework = framework_line(unity.game)  # the writer's tests cannot compile without it
+    if framework.mark != "ok":
+        echo(f"{framework.seen}\n{framework.fix}")
         return ExitCode.DEFINITION
     made = unity_versions_for
     return "unity", unity.game, unity.executable, lambda: made(unity.executable, unity.platform)
@@ -220,7 +234,7 @@ def _try(
         writer = change.place / WRITERS[0]
         written = WriteOptions(change.top, change.before, writer, request, godot,
                                change.inside, options.minutes, changed=changed,
-                               engine=change.engine)  # fmt: skip
+                               engine=change.engine, warm=change.warm)  # fmt: skip
         return run_stage(options, change, written, changed_text=text, versions=versions,
                          agent_for=agent_for, sweeper=sweeper, clock=clock, echo=echo,
                          gated=lambda w: _gated(options, change, w, versions, clock, echo,
@@ -235,7 +249,7 @@ def _try(
                    minutes=f"{options.minutes:g}"))  # fmt: skip
             written = WriteOptions(change.top, change.before, writer, request, godot,
                                    change.inside, options.minutes, changed=changed,
-                                   engine=change.engine)  # fmt: skip
+                                   engine=change.engine, warm=change.warm)  # fmt: skip
             code = execute_write(written, versions=versions, agent=agent_for(writer, change.top),
                                  sweeper=sweeper, clock=clock, echo=echo)  # fmt: skip
             if code != ExitCode.OK:
@@ -247,6 +261,7 @@ def _try(
             echo(t(Msg.DIFF_GATE_RETRY, path=str(writer / "gate.json")))
         raise AssertionError("the last writer is never retried")
     finally:  # the copies of the repository, with its committed secrets (review C)
+        warm_keep(versions, change.warm)  # Unity: the last Library for the next D
         for copy in (*(change.place / name / "tree" for name in names), change.place / "work"):
             shutil.rmtree(long_path(copy), ignore_errors=True)
 

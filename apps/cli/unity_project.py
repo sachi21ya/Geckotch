@@ -13,10 +13,19 @@ from core.doctor import Line
 from core.i18n import Msg, t
 from core.schema import DefinitionError, load_project_config
 from core.schema.unity import UnitySettings
-from core.unity.project import ASSETS, VERSION_FILE, editor_version, hub_editor, missing_meta
+from core.unity.project import (
+    ASSETS,
+    HUB_EDITOR,
+    VERSION_FILE,
+    editor_version,
+    has_test_framework,
+    hub_editor,
+    missing_meta,
+)
 
 UNITY_ENV = "NIGHTPLAY_UNITY"
 PROGRAM_FILES = "ProgramFiles"
+LOCKFILE = Path("Temp") / "UnityLockfile"  # an open Editor holds it, shared with nobody
 
 
 @dataclass(frozen=True)
@@ -78,13 +87,58 @@ def load_unity_project(game: Path, environ: Mapping[str, str]) -> UnityProject:
     if version is None:
         raise ProjectError(t(Msg.UNITY_NO_VERSION, path=str(file)))
     raw = environ.get(UNITY_ENV) or settings.executable
-    if raw:
-        executable = Path(raw)
-    else:
-        # every place comes from the environment: the dist's leak check refuses a fixed drive
-        programs = environ.get(PROGRAM_FILES) or environ.get("ProgramW6432") or ""
-        executable = Path(hub_editor(programs, version))
+    executable = Path(raw) if raw else Path(hub_editor(_programs(environ), version))
     return UnityProject(game, version, executable, settings.test_platform)
+
+
+def _programs(environ: Mapping[str, str]) -> str:
+    # every place comes from the environment: the dist's leak check refuses a fixed drive
+    return environ.get(PROGRAM_FILES) or environ.get("ProgramW6432") or ""
+
+
+def unity_fix(version: str, environ: Mapping[str, str]) -> str:
+    """How to put a missing Editor right: the version, and the folder Unity Hub puts it under."""
+    return t(Msg.UNITY_FIX, version=version, hub=str(Path(_programs(environ), *HUB_EDITOR)))
+
+
+def editor_holds(game: Path) -> bool:
+    """Whether an Editor has ``game`` open: its Temp/UnityLockfile is there and no one else can
+    open it. One left by an Editor that crashed can be opened, and is not an open Editor."""
+    lock = game / LOCKFILE
+    if not lock.is_file():
+        return False
+    try:
+        with lock.open("r+b"):
+            return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+
+
+def editor_line(game: Path) -> Line:
+    """doctor's line on an Editor that has the game open (△: D runs on copies)."""
+    if editor_holds(game):
+        seen = t(Msg.UNITY_OPEN_SEEN, path=str(game / LOCKFILE))
+        return Line("warn", t(Msg.UNITY_OPEN_LABEL), seen, t(Msg.UNITY_OPEN_FIX))
+    return Line("ok", t(Msg.UNITY_OPEN_LABEL), t(Msg.UNITY_OPEN_NOT))
+
+
+def _read(file: Path) -> str | None:
+    try:
+        return file.read_text(encoding="utf-8")
+    except OSError:
+        return None
+
+
+def framework_line(game: Path) -> Line:
+    """doctor's line, and D's check before anything runs, on Unity's Test Framework."""
+    packages = game / "Packages"
+    if has_test_framework(
+        _read(packages / "manifest.json"), _read(packages / "packages-lock.json")
+    ):
+        return Line("ok", t(Msg.UNITY_TF_LABEL), t(Msg.UNITY_TF_OK))
+    return Line("bad", t(Msg.UNITY_TF_LABEL), t(Msg.UNITY_TF_MISSING), t(Msg.UNITY_TF_FIX))
 
 
 def unity_lines(game: Path, environ: Mapping[str, str]) -> list[Line]:
@@ -92,13 +146,18 @@ def unity_lines(game: Path, environ: Mapping[str, str]) -> list[Line]:
     try:
         project = load_unity_project(game, environ)
     except (ProjectError, DefinitionError) as error:
-        return [Line("bad", "Unity", str(error).splitlines()[0], t(Msg.UNITY_FIX, version="-"))]
+        return [Line("bad", "Unity", str(error).splitlines()[0], unity_fix("-", environ))]
+    framework, editor = framework_line(game), editor_line(game)
     if not project.executable.is_file():
         missing = t(Msg.UNITY_MISSING, version=project.version, path=str(project.executable))
-        return [Line("bad", "Unity", missing, t(Msg.UNITY_FIX, version=project.version))]
+        return [
+            Line("bad", "Unity", missing, unity_fix(project.version, environ)),
+            framework,
+            editor,
+        ]
     seen = t(Msg.UNITY_SEEN, path=str(project.executable), version=project.version)
     note = Line("ok", t(Msg.UNITY_LICENCE_LABEL), t(Msg.UNITY_LICENCE_NOTE))
-    return [Line("ok", "Unity", seen), note]
+    return [Line("ok", "Unity", seen), note, framework, editor]
 
 
 def meta_line(run: Callable[[Sequence[str]], tuple[int, str]], game: Path) -> Line | None:
@@ -122,9 +181,13 @@ def meta_line(run: Callable[[Sequence[str]], tuple[int, str]], game: Path) -> Li
 __all__ = [
     "UNITY_ENV",
     "UnityProject",
+    "editor_holds",
+    "editor_line",
     "engine_of",
     "find_unity_project",
+    "framework_line",
     "load_unity_project",
     "meta_line",
+    "unity_fix",
     "unity_lines",
 ]

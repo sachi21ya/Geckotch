@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -39,12 +40,13 @@ from pathlib import Path
 
 from apps.cli.engine_layout import GODOT, layout_of
 from apps.cli.run import ExitCode
+from apps.cli.unity_warm import warm_start
 from core.i18n import Msg, t
 from core.loop.write import fill_request
 from core.ports import ClockPort
 from core.ports_host import ProcessSweepPort
 from core.ports_loop import AgentPort, Exported, MakeError, VersionError, VersionPort
-from core.unity.project import OBSERVE_PACKAGE, observe_installed
+from core.unity.project import OBSERVE_PACKAGE, UNITY_OWN, observe_installed
 
 NOTES = "nightplay-notes"
 REPORT = "write.json"
@@ -72,6 +74,7 @@ class WriteOptions:
     minutes: float = 60.0
     changed: Path | None = None  # D: the change as the writer reads it, the request's @CHANGED@
     engine: str = "godot"  # whose layout the tests take (ADR-0161 addendum 1)
+    warm: Path | None = None  # the game's kept Unity Library's folder (ADR-0161 addendum 10)
 
 
 def warned_line(said: str) -> str | None:
@@ -91,12 +94,20 @@ def export_said(exported: Exported) -> list[str]:
     return ([warned] if warned else []) + ([t(Msg.DIFF_LFS_POINTERS)] if exported.pointers else [])
 
 
-def files_of(game: Path) -> dict[str, str]:
-    """Every file under ``game`` -> its sha1 (posix paths relative to it)."""
+def files_of(game: Path, engine: str = "godot") -> dict[str, str]:
+    """Every file under ``game`` -> its sha1 (posix paths relative to it). On Unity, not the
+    folders Unity makes for itself (Library, Temp, ...): the gate never compares them, and a
+    large game's Library is gigabytes to read (ADR-0161 addendum 12)."""
+    skip = set(UNITY_OWN) if engine == "unity" else set()
+    found: list[Path] = []
+    for folder, dirs, names in os.walk(game):
+        if Path(folder) == game:
+            dirs[:] = [name for name in dirs if name not in skip]
+        found.extend(Path(folder) / name for name in names)  # is_file below, as rglob had it
     return {
         path.relative_to(game).as_posix(): hashlib.sha1(path.read_bytes()).hexdigest()
-        for path in sorted(game.rglob("*"))
-        if path.is_file()
+        for path in sorted(found)
+        if path.is_file()  # a path Windows cannot open (past 260 characters) is left out
     }
 
 
@@ -151,6 +162,7 @@ def prepare_write(
         folder.mkdir(parents=True, exist_ok=True)
     # Godot's writer may be given its Godot; Unity's writer starts no Unity (ADR-0161 addendum 1)
     tool = _wrapper(out, options.godot) if layout is GODOT else options.godot
+    warm_start(versions, game, options.warm, echo)  # Unity: the last D's Library first
     if not _imported(options, versions, echo, game):
         return ExitCode.ENVIRONMENT
     values = {"GAME": game.as_posix(), "TOOL": tool.as_posix(), "TMP": tmp.as_posix()}
@@ -163,7 +175,8 @@ def prepare_write(
         echo(t(Msg.WRITE_BROKEN, detail=str(error)))
         return ExitCode.DEFINITION
     (out / "request.md").write_text(prompt, encoding="utf-8")
-    (out / MANIFEST).write_text(json.dumps(files_of(game), indent=1) + "\n", encoding="utf-8")
+    manifest = files_of(game, options.engine)
+    (out / MANIFEST).write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
     return game
 
 
@@ -251,7 +264,11 @@ def _imported(
     runs do, ADR-0041)."""
     out = options.out
     for _try in range(2):
-        code = versions.import_once(game, out / "import.log", out / "appdata", IMPORT_LIMIT_S)
+        try:
+            code = versions.import_once(game, out / "import.log", out / "appdata", IMPORT_LIMIT_S)
+        except VersionError as error:  # Unity said why it cannot go on (licence, crash, open)
+            echo(t(Msg.WRITE_CANNOT_RUN, detail=str(error)))
+            return False
         if code == 0:
             return True
     failed = IMPORT_FAILED if code is None else code

@@ -15,6 +15,8 @@
 - テストは、遊ぶ人やほかのコードに届く結果（画面の値・状態・戻り値）を出す。型・メソッド・フィールドの名の一覧や、有る無し（リフレクションで調べた物）を値として出さない。
 - 差分で名前が変わる・消える物は、テストから名前で読んだり呼んだりしない。その物を使う入口（呼び元のメソッド、オブジェクトに出る値）を通して確かめる。`private` の物にリフレクションで触らない。
 - 状況は、ゲームのコードの呼び手と同じ順・回数・引数で作る。呼ぶ前に呼び手を Grep で確かめ、呼び手に無い順や回数は作らない。`MonoBehaviour` は `new` しない（`new GameObject().AddComponent<T>()` で作る。シーンやプレハブは `AssetDatabase` や `EditorSceneManager` で開いてよい）。作った物はテストの終わりに `Object.DestroyImmediate` で消す。
+- EditMode では、Unity のメッセージは届かない。`SendMessage` や `BroadcastMessage` を使わず、`Start`・`Update`・`Awake`・`OnEnable` などが呼ばれるのを当てにしない（`SendMessage` は Unity の assert で落ちる）。値は、ゲームの `public` のメソッドやプロパティを直に呼んで作る。`public` の入口が無い値は、観ない。
+- テストのためだけの `MonoBehaviour`（や `ScriptableObject`）のクラスを作らない。テストのフォルダは Editor フォルダなので、そこに置いた `MonoBehaviour` は `AddComponent` できず `null` になる。ゲームに元からある部品だけを使う。
 - Unity もコマンドも使えない。テストは書くだけで、回さない（回すのは別の係。書けたテストがコンパイルできなければ、その冊は壊れたと数える）。だから、書いた C# の文法と、この木の型・メソッドの名前・引数・`using` は、ファイルを読んでよく確かめる。
 - テストの決まり：
   - テスト 1 本は、`[Test]`（PlayMode なら `[UnityTest]`）を付けた `public` のメソッド 1 つ。`[TestFixture]` のクラスにまとめる。

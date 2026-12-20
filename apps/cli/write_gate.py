@@ -33,7 +33,7 @@ from core.loop.gate import GateCheck
 from core.loop.stall import STALLED
 from core.loop.write import changed_files, outside_paths, writer_deny_hits
 from core.ports import ClockPort
-from core.ports_loop import VersionError, VersionPort
+from core.ports_loop import CompileError, VersionError, VersionPort
 
 BASE_LIMIT_S = 300.0  # the writer's own rule: everything within 5 minutes
 GATE = "gate.json"
@@ -62,7 +62,9 @@ def execute_write_gate(
     checks.append(GateCheck(name="transcript", passed=not hits, detail=(
         f"{len(hits)}: {', '.join(sorted({h.rule for h in hits}))} (line {hits[0].line})"
         if hits else "")))  # fmt: skip
-    changed = changed_files(before, files_of(game), tests=tests, engine=layout.engine)
+    changed = changed_files(
+        before, files_of(game, layout.engine), tests=tests, engine=layout.engine
+    )
     checks.append(GateCheck(name="files", passed=not changed,
                             detail=", ".join(changed[:SHOWN])))  # fmt: skip
     outside = [f"{p.name}:{n}" for p in sorted((game / tests).rglob(f"*{layout.suffix}"))
@@ -92,14 +94,11 @@ def _ai_base(versions: VersionPort, game: Path, out: Path, layout: Layout) -> Ga
         return GateCheck(name="base", passed=False, detail=f"no {runner}")
     if not (game / layout.cache).is_dir():  # the writer did not import: import once first
         versions.import_once(game, out / "gate-import.log", out / "gate-appdata", BASE_LIMIT_S)
-    if layout.engine == "unity":  # Unity compiles the tests with the game, at once
-        checked = out / "gate-check.log"
-        code = versions.check(game, "", checked, out / "gate-appdata", BASE_LIMIT_S)
-        if code != 0:
-            detail = f"does not compile: exit {code} ({checked.name})"
-            return GateCheck(name="base", passed=False, detail=detail)
     log = out / "gate-run.log"
-    code = versions.run(game, layout.script, log, out / "gate-appdata", BASE_LIMIT_S)
+    try:  # Unity's run compiles the tests with the game first (ADR-0161 addendum 6)
+        code = versions.run(game, layout.script, log, out / "gate-appdata", BASE_LIMIT_S)
+    except CompileError as error:
+        return GateCheck(name="base", passed=False, detail=f"does not compile: {error}")
     lines = log.read_text("utf-8", "replace").splitlines()
     passes = sum(line.startswith("PASS ") for line in lines)
     # observe tests that observe nothing (np_observe.gd that did not parse in a game that makes

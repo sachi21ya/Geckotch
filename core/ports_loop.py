@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 
 class MakeError(Exception):
@@ -38,6 +38,38 @@ class AgentPort(Protocol):
 
 class VersionError(Exception):
     """A game version could not be made into a tree, or Godot could not be started."""
+
+
+class CompileError(VersionError):
+    """The game or its tests did not compile, so no test ran (Unity's -runTests, which imports
+    and compiles before it runs: ADR-0161 addendum 6)."""
+
+
+@runtime_checkable
+class ImportInRunPort(Protocol):
+    """An engine whose test run imports the project itself (Unity's -runTests): a version's
+    tree is only made ready for it, with no import of its own before (ADR-0161 addendum 6)."""
+
+    def prime(self, game: Path, *, move: bool = False) -> None:
+        """The last good import's cache put into ``game``, when it has none; ``move``: its
+        tree is done with, so it may be moved rather than copied (ADR-0161 addendum 8)."""
+        ...
+
+
+@runtime_checkable
+class WarmLibraryPort(Protocol):
+    """An engine whose import cache is kept per game between two D runs, the next D's import
+    starting from it (Unity's Library: ADR-0161 addendum 10)."""
+
+    def warm(self, game: Path, home: Path) -> bool:
+        """The cache kept in ``home`` moved into ``game`` when ``game`` has none and it was made
+        by this engine's version for this project's: True when it was."""
+        ...
+
+    def keep(self, home: Path, limit_bytes: int) -> bool:
+        """The last good import's cache moved into ``home``, in place of the one there, when it
+        is no larger than ``limit_bytes``: True when it was."""
+        ...
 
 
 @dataclass(frozen=True)

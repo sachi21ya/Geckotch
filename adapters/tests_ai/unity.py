@@ -18,7 +18,9 @@ it gets the environment as it is.
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -30,14 +32,19 @@ from adapters.tests_gut.runner import kill_tree
 from core.i18n import Msg, t
 from core.loop.codes import END, TIMED_OUT
 from core.ports import RunEnvironmentError
-from core.ports_loop import Exported, VersionError
-from core.unity.log import compile_failed, licence_missing
+from core.ports_loop import CompileError, Exported, VersionError
+from core.unity.log import compile_failed, crashed, licence_missing, project_open
 from core.unity.project import UNITY_OWN, project_dirs
 from core.unity.results import ResultsError, ending, logged_values, read_results, run_lines
 
 LIBRARY = "Library"
 UNITY_LOG = ".unity.log"  # Unity's own log, beside the one D reads
 RESULTS = ".results.xml"
+VERSION_FILE = Path("ProjectSettings") / "ProjectVersion.txt"
+WARM_STAMP = "made-by.json"  # beside a kept Library: what made it
+# what a kept Library brings: unpacked packages and Bee's compile cache, which compiles again
+# when its inputs change; never import results, which miss a change in what they depend on
+WARM_KEEP = ("PackageCache", "Bee")
 NO_RESULTS = 1  # the run's ending when Unity wrote no results and said 0 all the same
 # The AI tests' namespace: only they run, never the game's own tests (ADR-0161)
 TEST_FILTER = r"^Geckotch\.AiTests\."
@@ -61,7 +68,7 @@ class UnityVersions:
         self._platform = platform
         self._filter = test_filter
         self._git = tuple(git)
-        self._library: Path | None = None  # the last imported version's, copied into the next
+        self._library: Path | None = None  # the last imported version's, put into the next
 
     def export(self, repo: Path, ref: str, dest: Path) -> Exported:
         exported = GodotVersions(Path(), self._environ, git=self._git).export(repo, ref, dest)
@@ -84,14 +91,68 @@ class UnityVersions:
     def import_once(self, game: Path, log: Path, user_dir: Path, timeout_s: float) -> int | None:
         """Unity's import and compile; the last good import's Library first, when the tree
         has none. ``user_dir`` is not used: Unity's licence is under the person's folders."""
-        library = game / LIBRARY
-        if self._library is not None and self._library.is_dir() and not library.exists():
-            shutil.copytree(_long(self._library), _long(library))
-            _touch(game)
-        code = self._batch(game, log, timeout_s)
+        self.prime(game)
+        try:
+            code = self._batch(game, log, timeout_s)
+        except UnityCrashError:  # once more on the Library it left (ADR-0161 addendum 13),
+            # to a log of its own: the crashed Unity's handler may still hold the first one
+            code = self._batch(game, _beside(log, ".second.log"), timeout_s)
         if code == 0:
-            self._library = library
+            self._library = game / LIBRARY
         return code
+
+    def warm(self, game: Path, home: Path) -> bool:
+        """The Library kept in ``home`` moved into ``game`` when it has none and the kept one
+        was made by this editor for this project's Unity version; its files then dated now
+        (``_touch``, addendum 2). One made by another is deleted (ADR-0161 addendum 10). Only the
+        caches checked against what they were made from stay (``WARM_KEEP``): another change's
+        import results led its scenes to a missing script (ADR-0161 addendum 13)."""
+        kept, library = home / LIBRARY, game / LIBRARY
+        if library.exists() or not kept.is_dir():
+            return False
+        try:
+            stamp = json.loads((home / WARM_STAMP).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            stamp = None
+        if stamp != _stamp(game, self._command[-1]):
+            shutil.rmtree(_long(home), ignore_errors=True)
+            return False
+        if not _moved(kept, library):
+            return False
+        for item in Path(_long(library)).iterdir():
+            if item.name not in WARM_KEEP:
+                shutil.rmtree(item, ignore_errors=True) if item.is_dir() else item.unlink()
+        _touch(game)
+        return True
+
+    def keep(self, home: Path, limit_bytes: int) -> bool:
+        """The last good Library moved into ``home`` in place of the one there, with what made
+        it, when it is no larger than ``limit_bytes`` (ADR-0161 addendum 10)."""
+        library = self._library
+        if library is None or not library.is_dir() or _size(library, limit_bytes) > limit_bytes:
+            return False
+        shutil.rmtree(_long(home), ignore_errors=True)
+        home.mkdir(parents=True, exist_ok=True)
+        if not _moved(library, home / LIBRARY):
+            return False
+        self._library = home / LIBRARY
+        stamp = _stamp(library.parent, self._command[-1])
+        (home / WARM_STAMP).write_text(json.dumps(stamp) + "\n", encoding="utf-8")
+        return True
+
+    def prime(self, game: Path, *, move: bool = False) -> None:
+        """The last good import's Library put into ``game`` when it has none, its files then
+        dated now (``_touch``); -runTests imports from there (ADR-0161 addendum 6). ``move``:
+        the Library's tree is done with, so it is moved, not copied; copied when the move
+        fails, as when a Unity helper still holds a file (ADR-0161 addendum 8)."""
+        library = game / LIBRARY
+        if self._library is None or not self._library.is_dir() or library.exists():
+            return
+        if move and _moved(self._library, library):
+            self._library = library  # the old place has none now
+        else:
+            shutil.copytree(_long(self._library), _long(library))
+        _touch(game)
 
     def check(
         self, game: Path, script: str, log: Path, user_dir: Path, timeout_s: float
@@ -105,7 +166,9 @@ class UnityVersions:
 
     def run(self, game: Path, script: str, log: Path, user_dir: Path, timeout_s: float) -> int:
         """The AI tests run once: the log D reads, ending ``NP_EXIT <code>``: 0 or 1 from the
-        results (a test failed), Unity's own code when it wrote none, 124 at the limit."""
+        results (a test failed), Unity's own code when it wrote none, 124 at the limit.
+        -runTests imports and compiles the project first: when it wrote no results and its log
+        says a C# error, CompileError (ADR-0161 addendum 6)."""
         log.parent.mkdir(parents=True, exist_ok=True)
         own, results = _beside(log, UNITY_LOG), _beside(log, RESULTS)
         results.unlink(missing_ok=True)
@@ -116,7 +179,12 @@ class UnityVersions:
             command += ["-testFilter", self._filter]
         code = self._limited(command, own, timeout_s)
         said = _said(own)
+        _refused(said, own, ran=results.is_file())
         lines, answer = _answer(results, said)
+        if answer is not None:  # it imported and ran: the next version starts from here
+            self._library = game / LIBRARY
+        elif code is not None and compile_failed(said):  # -runTests imports first: no run
+            raise CompileError(t(Msg.UNITY_COMPILE_FAILED, log=str(own)))
         if code is None:
             answer = TIMED_OUT
         elif answer is None:
@@ -129,7 +197,12 @@ class UnityVersions:
     def _batch(self, game: Path, log: Path, timeout_s: float) -> int | None:
         command = [*self._command, "-batchmode", "-nographics", "-quit", "-accept-apiupdate",
                    "-projectPath", str(game), "-logFile", str(log)]  # fmt: skip
-        return self._limited(command, log, timeout_s)
+        code = self._limited(command, log, timeout_s)
+        said = _said(log)
+        _refused(said, log, ran=code == 0)
+        if code != 0 and crashed(said):  # an import or check that crashed: said as a crash
+            raise UnityCrashError(t(Msg.UNITY_CRASHED, log=str(log)))
+        return code
 
     def _limited(self, command: list[str], log: Path, timeout_s: float) -> int | None:
         log.parent.mkdir(parents=True, exist_ok=True)
@@ -144,8 +217,6 @@ class UnityVersions:
         except subprocess.TimeoutExpired:
             kill_tree(process)
             code = None
-        if licence_missing(_said(log)):
-            raise VersionError(t(Msg.UNITY_NO_LICENCE, log=str(log)))
         return code
 
     def _projects(self, tree: Path) -> list[Path]:
@@ -176,6 +247,41 @@ def _answer(results: Path, said: str) -> tuple[list[str], int | None]:
     return run_lines(cases), ending(cases)
 
 
+def _stamp(game: Path, editor: str) -> dict[str, str]:
+    """What a kept Library must match to be used: the editor that made it and the project's
+    Unity version (ProjectSettings/ProjectVersion.txt)."""
+    try:
+        said = (game / VERSION_FILE).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        said = ""
+    found = re.search(r"^m_EditorVersion:\s*(\S+)", said, re.MULTILINE)
+    return {"editor": editor, "project": found.group(1) if found else ""}
+
+
+def _size(folder: Path, limit: int) -> int:
+    """The folder's bytes, counted up to just past ``limit``."""
+    total = 0
+    for root, _dirs, files in os.walk(_long(folder)):
+        for name in files:
+            try:
+                total += (Path(root) / name).stat().st_size
+            except OSError:
+                continue
+            if total > limit:
+                return total
+    return total
+
+
+def _moved(source: Path, dest: Path) -> bool:
+    """``source`` renamed to ``dest`` (one folder, the same disk): True, or False when Windows
+    refused, ``source`` then left as it was."""
+    try:
+        Path(_long(source)).rename(_long(dest))
+    except OSError:
+        return False
+    return True
+
+
 def _touch(game: Path) -> None:
     """Every file of the project but Unity's own folders, made newer than the copied Library.
     git archive dates each file at its commit, so a file that changed between two commits of
@@ -188,6 +294,23 @@ def _touch(game: Path) -> None:
             dirs[:] = [name for name in dirs if name not in UNITY_OWN]
         for name in files:
             os.utime(Path(folder) / name, (now, now))
+
+
+class UnityCrashError(VersionError):
+    """Unity's native crash (its crash handler's lines in the log), not a missing licence."""
+
+
+def _refused(said: str, log: Path, *, ran: bool) -> None:
+    """VersionError when Unity did not run for want of a licence, or because another Editor has
+    the project open. Only when it did not run (a test run wrote no results, an import did not
+    end with 0): the licensing client can log a passing server error ("No ULF license found",
+    Code 500) in a run that went on and wrote its results (ADR-0161 addendum 12)."""
+    if ran:
+        return
+    if licence_missing(said) and not crashed(said):  # a crash is said as one, never as licence
+        raise VersionError(t(Msg.UNITY_NO_LICENCE, log=str(log)))
+    if project_open(said):
+        raise VersionError(t(Msg.UNITY_PROJECT_OPEN, log=str(log)))
 
 
 def _said(log: Path) -> str:

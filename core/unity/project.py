@@ -23,6 +23,7 @@ HUB_EDITOR = ("Unity", "Hub", "Editor")
 META = ".meta"
 ASSETS = "Assets"
 OBSERVE_PACKAGE = "com.geckotch.observe"
+TEST_FRAMEWORK = "com.unity.test-framework"
 
 
 def editor_version(text: str) -> str | None:
@@ -84,3 +85,20 @@ def observe_installed(manifest: str | None, embedded: bool) -> bool:
     except (ValueError, AttributeError):
         return False
     return isinstance(dependencies, dict) and OBSERVE_PACKAGE in dependencies
+
+
+def has_test_framework(manifest: str | None, lock: str | None) -> bool:
+    """Whether a project has Unity's Test Framework, which -runTests and the writer's tests need:
+    a dependency of Packages/manifest.json, or one Packages/packages-lock.json lists (another
+    package, such as com.unity.feature.development, may bring it). Texts; None when absent."""
+    return any(TEST_FRAMEWORK in _dependencies(text) for text in (manifest, lock))
+
+
+def _dependencies(text: str | None) -> dict[str, object]:
+    if text is None:
+        return {}
+    try:
+        found = json.loads(text).get("dependencies", {})
+    except (ValueError, AttributeError):
+        return {}
+    return found if isinstance(found, dict) else {}

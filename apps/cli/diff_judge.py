@@ -47,6 +47,7 @@ class Change:
     inside: str  # the project's folder in the repository ("." at the top)
     place: Path
     engine: str = "godot"  # the game's engine (ADR-0161 addendum 1)
+    warm: Path | None = None  # Unity: the game's kept Library's folder (ADR-0161 addendum 10)
 
 
 def writer_record(writer: Path) -> dict[str, object]:
@@ -130,7 +131,7 @@ def judge_report(
     before, after = version("before", change.before), version("after", change.after)
     echo(t(Msg.DIFF_RUNNING, name="before", ref=options.before, count=BEFORE_RUNS))
     before_tree, before_pointers = prepare(before, versions, echo)
-    before_logs = run(before, before_tree, range(1, BEFORE_RUNS + 1), versions)
+    before_logs = run(before, before_tree, range(1, BEFORE_RUNS + 1), versions, last=True)
     listed = change.place / "unsteady.txt"
     add_wavering(listed, before_logs)
     echo(t(Msg.DIFF_RUNNING, name="after", ref=options.after, count=1))
@@ -139,7 +140,7 @@ def judge_report(
     judge = _judged(change, before_logs, after_logs, tests, listed)
     if judge["found"]:
         echo(t(Msg.DIFF_RUNNING, name="after", ref=options.after, count=AFTER_RUNS))
-        after_logs += run(after, after_tree, [AFTER_RUNS], versions)
+        after_logs += run(after, after_tree, [AFTER_RUNS], versions, last=True)
         judge = _judged(change, before_logs, after_logs, tests, listed)
     named = [(log.stem, read_run(log)) for log in [*before_logs, *after_logs]]
     texts = {log: log.read_text("utf-8", "replace") for log in [*before_logs, *after_logs]}
