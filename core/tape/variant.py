@@ -1,7 +1,7 @@
 """Read the few Godot values an input event's stored properties hold (``var_to_bytes`` of a
 Dictionary, base64 in the tape's ``p``): bool, int, float, String, Vector2, Vector2i. A value of
 another type ends the reading; what was read before it is kept. Enough to know how far the
-mouse moved (``relative``) without the game (atobarai 11/27: mouse look counts as play).
+mouse moved (``relative``) without the game (a trial game 11/27: mouse look counts as play).
 """
 
 from __future__ import annotations

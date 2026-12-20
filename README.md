@@ -3,7 +3,7 @@
 **A regression check for Godot 4 games, where an AI writes the tests.**
 For one commit, Geckotch has an AI write a few tests on the version before the change, runs them on the version before and the version after, and lists the values that differ. You write no tests and no expected answers.
 
-Preview (rc19-d9). Windows only. Works through Claude Code; AI tools other than Claude are not supported yet.
+Preview (rc19-d10). Windows only. Works through Claude Code; AI tools other than Claude are not supported yet.
 
 日本語は下にあります（[日本語](#日本語)）。
 
@@ -157,7 +157,7 @@ Geckotch's check also runs on a Unity game: the AI writes Unity Test Framework t
 
 Limits of this version:
 
-- Checked with Unity 2022.3.22f1 only. Other Unity versions are not checked.
+- Unity 2022.3 and Unity 6 (6000.x). Checked with 2022.3.22f1 and 6000.7.1f1 only; other versions are not checked.
 - Windows only.
 - Needs Claude Code.
 - One check takes a few minutes on a small game, and can take more than 10 minutes on a large one.
@@ -170,6 +170,7 @@ What this version did in our measurement (internal, 2026-12):
 - On 3 open-source Unity games, with 24 changes we injected ourselves (12 bugs, 6 refactors, 6 tunings): it said "changed" for 9 of the 12 bugs, wrongly said "changed" for 0 of the 6 refactors, and gave the expected answer for 4 of the 6 tunings (it shows the value difference only, and does not count it as a change).
 - The AI writer costs 0.1–0.6 USD per change, the larger the game, the more.
 - Speed, against the previous version on the same 24 changes in 3 open-source games: the median time per change went from 425 to 238 seconds (−44%), and all 24 together from 227 to 114 minutes. The AI writer cost 8.55 USD for the 24, about the same as before.
+- Unity 6 (6000.7.1f1): [U6: measured numbers]
 
 16 and 24 changes are few.
 
@@ -184,7 +185,7 @@ If it stops (doctor and the check say each of these with how to fix it):
 - No licence: sign in with Unity Hub, and add a Personal licence (free) with Add under Licenses in Hub's settings.
 - No Editor of your project's version: install that version from Installs in Unity Hub. A version Hub does not list is at https://unity.com/releases/editor/archive.
 - Your project open in the Unity Editor: the check runs on copies, so it works with the Editor open. If a run says another Unity has the project open, close the Editor and run again.
-- No Test Framework: in Unity, Window > Package Manager > Unity Registry > Test Framework > Install, then commit `Packages/manifest.json` and `packages-lock.json`.
+- No Test Framework: in Unity, Window > Package Manager > Unity Registry > Test Framework > Install, then commit `Packages/manifest.json` and `packages-lock.json`. A new Unity 6 project does not have it: in Window > Package Manager, click the + (install) button in the toolbar, choose Install package by name, enter `com.unity.test-framework`, click Install, and commit the same two files.
 - Unity crashes on the first import: on some PCs, Unity crashes on its first import of a copy. The check then starts it again once, by itself. If it crashes again, the check says so, with the log to send.
 
 ## More
@@ -210,7 +211,7 @@ Apache License 2.0. See [LICENSE](LICENSE).
 **Godot 4 のゲーム向けの、AI がテストを書く回帰チェックです。**
 コミット 1 つにつき、AI が変更前の版にテストを数本書き、変更前と変更後の両方で実行して、値が違った所を一覧にします。テストも、テストの答えも書きません。
 
-試験版（rc19-d9）です。Windows のみ。Claude Code を通して動きます。Claude 以外の AI ツールは未対応です。
+試験版（rc19-d10）です。Windows のみ。Claude Code を通して動きます。Claude 以外の AI ツールは未対応です。
 
 ### 何をするか
 
@@ -334,7 +335,7 @@ Unity のゲームでも確かめられます。AI が Unity Test Framework の 
 
 この版の制限：
 
-- 確かめたのは Unity 2022.3.22f1 だけです。ほかの版は確かめていません。
+- 対応する版は Unity 2022.3 と Unity 6（6000.x）です。確かめたのは 2022.3.22f1 と 6000.7.1f1 だけで、ほかの版は確かめていません。
 - Windows のみです。
 - Claude Code が要ります。
 - 1 回の確かめは、小さなゲームで数分、大きなゲームでは 10 分を超える事があります。
@@ -347,6 +348,7 @@ Unity のゲームでも確かめられます。AI が Unity Test Framework の 
 - OSS の Unity のゲーム 3 本に私たちが入れた 24 の変更（バグ 12、リファクタ 6、数の調整 6）で、バグを「変わった」と出したのは 12 のうち 9、リファクタを誤って「変わった」と出したのは 6 のうち 0、数の調整で期待どおりだったのは 6 のうち 4 でした（数の調整は値の違いだけを出し、変わった所には数えません）。
 - AI の書き手の費用は 1 変更 0.1〜0.6 USD で、ゲームが大きいほど高くなります。
 - 速さ：OSS のゲーム 3 本の同じ 24 の変更で前の版と比べると、1 変更あたりの時間の中央値は 425 秒から 238 秒（−44%）、24 本すべてにかかった時間は 227 分から 114 分になりました。AI の書き手の費用は 24 本で 8.55 USD で、前とほぼ同じです。
+- Unity 6（6000.7.1f1）：[U6: 測った数]
 
 16 本も 24 本も、数としては少ないです。
 
@@ -361,7 +363,7 @@ Play の間にしか変わらない値（`Update` やコルーチンで変わる
 - 利用許可が無い：Unity Hub でサインインし、Hub の設定の Licenses で「Add」から Personal の利用許可（無料）を足します。
 - プロジェクトの版の Editor が無い：Unity Hub の「Installs」でその版を入れます。Hub の一覧に無い版は https://unity.com/releases/editor/archive から入れます。
 - プロジェクトを Unity Editor で開いている：確かめは写しで実行するので、開いたままでも動きます。「別の Unity がプロジェクトを開いている」と言って止まった時は、Editor を閉じてから、もう一度実行します。
-- Test Framework が無い：Unity で Window → Package Manager → Unity Registry の Test Framework を Install し、`Packages/manifest.json` と `packages-lock.json` を commit します。
+- Test Framework が無い：Unity で Window → Package Manager → Unity Registry の Test Framework を Install し、`Packages/manifest.json` と `packages-lock.json` を commit します。Unity 6 の新しいプロジェクトには、Test Framework が入っていません。Window → Package Manager のツールバーの +（install）ボタンから Install package by name を選び、`com.unity.test-framework` と入れて Install し、同じ 2 つのファイルを commit します。
 - Unity が最初の import でクラッシュする：PC によっては、写しの最初の import で Unity がクラッシュする事があります。その時は、確かめが 1 回だけ自動で起動し直します。もう一度クラッシュした時は、送ってほしいログと一緒に、クラッシュした事を言います。
 
 ### もっと詳しく

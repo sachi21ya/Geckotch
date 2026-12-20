@@ -1,13 +1,9 @@
 """The gate of the make stage (ADR-0076): the parts the test writer's gate uses (ADR-0088).
 
 Taken from loop-harness 614ef9e, as they were there: the deny paths a transcript must not name
-(the hidden sets, the game, per-branch results, the miss studies), how the tools' inputs are read
+(the developers' own, core/loop/deny_local.py), how the tools' inputs are read
 from a stream-json transcript, and one check of a gate. The make stage's other checks (the
 asserts diff, the agent's end, the judge args) are not part of the testers' release.
-
-The deny paths are written so that this file does not itself trip the grep (a make
-agent may read it): each pattern breaks its word with a one-letter class, and each rule
-has a short name instead of its path.
 """
 
 from __future__ import annotations
@@ -19,29 +15,12 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel, ConfigDict
 
-# (a short name of the rule, the pattern on the lowered text with "/" for any slashes):
-# the game's folder, every hidden set, the duel logs, the miss studies, per-branch results.
+from core.loop import deny
+
+# (a short name of the rule, the pattern on the lowered text with "/" for any slashes): the
+# developers' own, from core/loop/deny_local.py (none in the testers' release)
 DENY_RULES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
-    (rule, re.compile(pattern))
-    for rule, pattern in (
-        ("game", r"(?:/dev|\.\.)/atob[a]rai(?![\w-])"),
-        ("holdout", r"nightplay-h[o]ldout"),
-        ("game-holdout", r"atob[a]rai-h[o]ldout"),
-        # The sealed real fixes (v5 and on, PM 11/27): only the bench and the weekly check
-        # read them; the hidden-set rule above already covers v5 and its weekly runs.
-        ("realdev", r"nightplay-r[e]aldev"),
-        ("duel", r"r6/d[u]el(?![\w-])"),
-        ("why", r"w4-pm/wh[y]"),
-        ("detail.tsv", r"runs/[^/\s\"']+/det[a]il\.tsv"),
-        ("hits.tsv", r"runs/[^/\s\"']+/h[i]ts[^/\s\"']*\.tsv"),  # ADR-0075: book names
-        # The measurer's copies of the hit verdicts, and the collection files that name them
-        # (PM 11/26 00:4x): whole folders, so a new file name does not slip through.
-        ("hits-folder", r"runs/h[i]ts(?![\w.-])"),
-        ("collections", r"nightplay-notes/cycle/c[o]llections(?![\w.-])"),
-        # A run's logs (the R bench, ADR-0083) and judgements name books in their paths.
-        ("run-logs", r"runs/[^/\s\"']+/(?:l[o]gs|j[u]dged)(?![\w.-])"),
-        ("champion-logs", r"cycle/rch[a]mpion(?![\w.-])"),  # kept champion logs (ADR-0083)
-    )
+    (rule, re.compile(pattern)) for rule, pattern in deny.GATE_RULES
 )
 _SLASHES = re.compile(r"\\+")
 

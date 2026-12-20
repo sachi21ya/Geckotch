@@ -71,7 +71,8 @@ def execute_write_gate(
     checks.append(GateCheck(name="files", passed=not changed,
                             detail=", ".join(changed[:SHOWN])))  # fmt: skip
     outside = [f"{p.name}:{n}" for p in sorted((game / tests).rglob(f"*{layout.suffix}"))
-               for n in outside_paths(p.read_text("utf-8", "replace"))]  # fmt: skip
+               for n in outside_paths(p.read_text("utf-8", "replace"),
+                                      engine=layout.engine)]  # fmt: skip
     checks.append(GateCheck(name="paths", passed=not outside, detail=", ".join(outside[:SHOWN])))
     if layout.engine == "unity":
         checks.append(_play(game / tests, layout))

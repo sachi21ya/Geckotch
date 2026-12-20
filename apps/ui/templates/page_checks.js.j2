@@ -1,4 +1,4 @@
-// the newest check, opened without a click, its two questions on top (atobarai 11/27-28)
+// the newest check, opened without a click, its two questions on top (a trial game 11/27-28)
 async function openNewest() {
   const rows = document.getElementById("checks").children;
   if (shownList.checks.length > 0 && rows.length > 0) {
@@ -174,7 +174,7 @@ if (FEEDBACK) {
       const names = Object.keys(data.files);
       said.textContent = names.length ? "" : W.UI_FB_NOTHING;
       preview.hidden = names.length === 0;
-      // in sight even when the page was scrolled down (atobarai 11/27: it opened above)
+      // in sight even when the page was scrolled down (a trial game 11/27: it opened above)
       (preview.hidden ? document.getElementById("export-said") : preview)
         .scrollIntoView({ block: "start" });
       const box = document.getElementById("preview-files");
@@ -196,7 +196,7 @@ if (FEEDBACK) {
     try {
       const [, data] = await send("/api/feedback-export", {});
       const said = document.getElementById("export-said");
-      said.textContent = data.text;  // where the zip is (atobarai 11/27: not seen)
+      said.textContent = data.text;  // where the zip is (a trial game 11/27: not seen)
       said.classList.add("changed");
       document.getElementById("preview").hidden = true;
       said.scrollIntoView({ block: "center" });

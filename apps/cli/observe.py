@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from adapters.vcs_git.worktrees import GitWorktrees
+from apps.cli.observe_aside import set_aside
 from apps.cli.observe_triage import TriageInput, triage
 from core.model.external import FileChange
 from core.observe import (
@@ -32,6 +33,7 @@ from core.observe.sweep import new_errors_only
 from core.ports import WorkspaceError
 from core.tape.entry import VALUE_SHOWN, cut_value
 from core.twin.change import read_change
+from core.unity.noise import Noise
 
 EXIT = "NP_EXIT "
 TIMED_OUT = 124
@@ -52,7 +54,10 @@ class ObserveOptions:
     tests_dir: Path | None = None
     sweep: bool = False  # the scene sweep's runs: a gone error is no finding (ADR-0095)
     unsteady_list: Path | None = None  # the game's keys that ever wavered (ADR-0115)
-    by_key: bool = False  # only the keys that wavered are left out (Unity's D, ADR-0162)
+    # Unity's D: only the keys that wavered are left out, and lists are aligned (ADR-0162)
+    by_key: bool = False
+    # Unity's D: differences set apart, not counted (ADR-0161 addendum 23)
+    noise: Noise | None = None
 
 
 def read_run(path: Path) -> ObservedRun:
@@ -80,9 +85,11 @@ def observe_result(options: ObserveOptions) -> dict[str, object]:
     files = _files(options)
     change = None if options.tests_only or files is None else read_change(files)
     verdicts = [
-        judge(base, read_run(path), change, tests_only=options.tests_only)
+        judge(base, read_run(path), change, tests_only=options.tests_only, align=options.by_key)
         for path in options.branch
     ]
+    asides = [set_aside(verdict, options.noise) for verdict in verdicts]
+    verdicts = [kept for kept, _ in asides]
     if options.sweep:
         verdicts = [new_errors_only(verdict) for verdict in verdicts]
     found = found_in_all(verdicts)
@@ -99,7 +106,10 @@ def observe_result(options: ObserveOptions) -> dict[str, object]:
         "steady": len(base.values),
         "unsteady": len(base.unsteady),
         "known_unsteady": len(known),
-        "runs": [_run_json(verdict) for verdict in verdicts],
+        "runs": [
+            {**_run_json(verdict), **aside}
+            for verdict, (_, aside) in zip(verdicts, asides, strict=True)
+        ],
         "tuned": list(verdicts[0].tuned) if verdicts else [],
         "change_read": change is not None,
         "triage": triaged,

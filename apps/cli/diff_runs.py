@@ -87,6 +87,23 @@ def prepare(
     return tree, exported.pointers
 
 
+def run_in_place(
+    version: Version, tree: Path, indexes: Sequence[int], versions: VersionPort
+) -> list[Path]:
+    """Runs ``indexes`` of the version one after the other in ``tree`` itself, with the Library
+    its last run, or its import, compiled: runs of one commit need not compile again (Unity,
+    ADR-0161 addendum 21). The adapter clears what a run left outside the tree."""
+    game = tree / version.project_dir
+    script = layout_of(version.engine).script
+    logs = []
+    for index in indexes:
+        log = version.logs / f"{version.name}-{index}.log"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        versions.run(game, script, log, version.work / f"appdata-{index}", RUN_LIMIT_S)
+        logs.append(log)
+    return logs
+
+
 def run(
     version: Version,
     tree: Path,

@@ -19,7 +19,20 @@ Verdict = Literal["changed", "same", "undecided", "base_did_not_run", "gate_fail
 # none_observed: no value every before-run showed alike, so no value is compared
 # few_steady (Unity): values wavered in the before-runs and fewer than MIN_STEADY, or less than
 # half of all, were left to compare (ADR-0162 addendum 1)
-Undecided = Literal["after_not_run", "short_runs", "none_defined", "none_observed", "few_steady"]
+# base_compile_error (Unity): the version before did not compile on this Unity, so nothing ran
+# (ADR-0161 addendum 19)
+# editmode_destroy (Unity): only values of tests in whose runs Unity said Object.Destroy may not be
+# called from edit mode differed (ADR-0161 addendum 23)
+Undecided = Literal[
+    "after_not_run",
+    "short_runs",
+    "none_defined",
+    "none_observed",
+    "few_steady",
+    "unity_crashed",
+    "base_compile_error",
+    "editmode_destroy",
+]
 
 
 class WriterResult(BaseModel):
@@ -78,6 +91,24 @@ class NewErrorModel(BaseModel):
     runs: int
 
 
+class CompileModel(BaseModel):
+    """The compiler's errors when a version did not compile (ADR-0161 addenda 19 and 20)."""
+
+    codes: dict[str, int]  # each CS number and its lines
+    lines: int  # error lines, each counted once
+    first: str  # the first error line
+    log: str  # Unity's log that said them
+
+
+class AsideValueModel(BaseModel):
+    """A value set apart from what is counted (ADR-0161 addendum 23), as the first after run
+    showed it; JSON texts, after None when the run no longer showed it."""
+
+    key: str
+    before: str
+    after: str | None
+
+
 class DiffReport(BaseModel):
     """What ``nightplay diff`` found, kept beside its table (report.json)."""
 
@@ -97,12 +128,28 @@ class DiffReport(BaseModel):
     # the gate failed the first writer's tests and a second wrote them (ADR-0150): the
     # fields above are the second's, but cost_usd and writer_minutes are both writers' sum
     gate_retried: bool = False
+    # Unity's test runs (the gate's, before-N, after-N) run once more after a native crash before
+    # any test started, and those that crashed both times (ADR-0161 addendum 17)
+    unity_retries: int = 0
+    unity_crashed: list[str] = []
+    base_compile: CompileModel | None = None
+    # the version after alone did not compile on this Unity: a change, the change having broken
+    # the build; the tests that passed on the version before (ADR-0161 addendum 20)
+    reason: Literal["after_compile_error"] | None = None
+    after_compile: CompileModel | None = None
+    before_passed: int | None = None
     judge: dict[str, object] | None  # observe's judgement (apps/cli/observe.py), as it is
     # values of the first after run that differed in a change of numbers alone, not counted as a
     # change (ADR-0042); the report's head says how many (ADR-0155)
     tuned_differences: int = 0
     # values of the first after run of a kind that is mostly a bug, among all (ADR-0158)
     red_values: int = 0
+    # Unity (ADR-0161 addendum 23): the game's log lines a written test took as values, and
+    # the values of tests in whose runs Unity said Object.Destroy may not be called from edit
+    # mode, which differed and are not counted; and those tests
+    log_values: list[AsideValueModel] = []
+    editmode_values: list[AsideValueModel] = []
+    editmode_tests: list[str] = []
     # a version's tree was made with its git LFS files as their pointers, the contents missing
     # (ADR-0160)
     lfs_pointers: bool = False

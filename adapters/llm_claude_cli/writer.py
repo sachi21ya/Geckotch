@@ -25,21 +25,11 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from adapters.host_system.limited import run_limited
+from adapters.llm_claude_cli import deny
 from adapters.llm_claude_cli.agent import DENY_PATHS, ROLE_TOOLS
 from core.ports_loop import Finished
 
-WRITER_DENY = (
-    *DENY_PATHS,
-    *(
-        path.replace("~", "")
-        for path in (
-            "//c/dev/nightplay-no~tes/**",
-            "//c/dev/atob~arai*/**",
-            "//c/dev/geckotch-pl~ay/**",
-            "//c/dev/geckotch-ru~ns/**",
-        )
-    ),
-)
+WRITER_DENY = (*DENY_PATHS, *(path.replace("~", "") for path in deny.WRITER_PATHS))
 
 
 def writer_command(

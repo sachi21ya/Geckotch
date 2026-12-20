@@ -17,6 +17,7 @@ from core.unity.project import (
     ASSETS,
     HUB_EDITOR,
     VERSION_FILE,
+    core_test_framework,
     editor_version,
     has_test_framework,
     hub_editor,
@@ -138,7 +139,10 @@ def framework_line(game: Path) -> Line:
         _read(packages / "manifest.json"), _read(packages / "packages-lock.json")
     ):
         return Line("ok", t(Msg.UNITY_TF_LABEL), t(Msg.UNITY_TF_OK))
-    return Line("bad", t(Msg.UNITY_TF_LABEL), t(Msg.UNITY_TF_MISSING), t(Msg.UNITY_TF_FIX))
+    said = _read(game / "ProjectSettings" / "ProjectVersion.txt")
+    unity6 = core_test_framework(editor_version(said) if said is not None else None)
+    fix = t(Msg.UNITY_TF_FIX6) if unity6 else t(Msg.UNITY_TF_FIX)  # ADR-0161 addendum 16
+    return Line("bad", t(Msg.UNITY_TF_LABEL), t(Msg.UNITY_TF_MISSING), fix)
 
 
 def unity_lines(game: Path, environ: Mapping[str, str]) -> list[Line]:

@@ -81,7 +81,7 @@ def execute_walk(
 ) -> int:
     """``then``: actions held, one after the other, for so many seconds once the menus are
     behind (the scene changed or the play began): a walk into the play itself (PM 11/27,
-    the steps of atobarai's 26fcf51 are heard only when the player walks)."""
+    a trial game's steps are heard only when the player walks)."""
     from adapters.clock_system import SystemClock
 
     clock = clock or SystemClock()

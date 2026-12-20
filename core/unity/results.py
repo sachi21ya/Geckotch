@@ -12,6 +12,8 @@ from __future__ import annotations
 import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
 
+from core.unity.noise import EDITMODE_LINE, said_destroy_in_edit_mode
+
 OBSERVE = "OBSERVE\t"
 PASSED = "Passed"
 FAILED = ("Failed", "Inconclusive")  # inconclusive: no answer, not a pass
@@ -28,6 +30,8 @@ class Case:
     passed: bool | None  # None: skipped or ignored, said by no line
     why: str  # a failure's first line
     observed: tuple[str, ...]  # its OBSERVE lines
+    # Unity said Object.Destroy may not be called from edit mode in it (ADR-0161 addendum 23)
+    editmode: bool = False
 
 
 def read_results(text: str) -> list[Case]:
@@ -49,7 +53,8 @@ def read_results(text: str) -> list[Case]:
         )
         name = (case.get("fullname") or case.get("name") or "?").translate(_BAD_IN_NAME)
         first = why.strip().splitlines()[0] if why.strip() else result
-        cases.append(Case(name, passed, first.translate(_BAD_IN_NAME), observed))
+        editmode = said_destroy_in_edit_mode(output + "\n" + why)
+        cases.append(Case(name, passed, first.translate(_BAD_IN_NAME), observed, editmode))
     return cases
 
 
@@ -57,6 +62,8 @@ def run_lines(cases: list[Case]) -> list[str]:
     """The cases as a Godot run prints them: each case's values, then its PASS or FAIL."""
     lines: list[str] = []
     for case in cases:
+        if case.editmode:  # said before its values: core/unity/noise.py
+            lines.append(EDITMODE_LINE + case.name)
         lines.extend(case.observed)
         if case.passed is True:
             lines.append(f"PASS {case.name}")

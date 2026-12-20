@@ -87,7 +87,7 @@ def record_tape(
 
     ``frames`` 0: until the person closes the window (or ``limit_s`` runs out: then
     RecordStoppedError). ``idle_s``: also stop once nothing has been pressed for so long
-    (a window left open, atobarai 11/27), looked at every ``IDLE_LOOK_S``.
+    (a window left open, a trial game 11/27), looked at every ``IDLE_LOOK_S``.
     """
     start = config.starts.get(start_name)
     if start is None:

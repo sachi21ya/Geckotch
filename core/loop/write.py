@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Mapping
 
+from core.loop import csharp, deny
 from core.loop.gate import DENY_RULES, DenyHit, _tool_inputs
 from core.unity.project import unity_own
 
@@ -27,18 +28,11 @@ GODOT_OWN_SUFFIXES = (".import", ".uid")  # what Godot writes beside the files i
 # One the game already had that changed still counts, as any other file of the game.
 GODOT_NEW_SUFFIXES = (".translation",)
 
-# The make stage's rules, and what only a writer must not name: the notes (the sets, the
-# results, the prompts of other writers), any game repository or copy, the hidden sets.
+# The make stage's rules, and what only a writer must not name (the developers' own,
+# core/loop/deny_local.py)
 WRITER_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     *DENY_RULES,
-    *(
-        (rule, re.compile(pattern))
-        for rule, pattern in (
-            ("notes", r"nightplay-n[o]tes"),
-            ("game-repo", r"/dev/atob[a]rai"),
-            ("game-copy", r"/dev/geckotch-(?:pl[a]y|r[u]ns)"),
-        )
-    ),
+    *((rule, re.compile(pattern)) for rule, pattern in deny.WRITER_RULES),
 )
 
 _DRIVE = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:[\\/](?!/)")
@@ -86,13 +80,16 @@ def _engine_own(path: str, *, new: bool, engine: str, tests: str) -> bool:
     return _godot_own(path, new=new)
 
 
-def outside_paths(text: str) -> list[int]:
+def outside_paths(text: str, *, engine: str = "godot") -> list[int]:
     """The lines (1-based) of a test file that name a path outside the game: a drive
     (a letter, a colon and a slash), or a drive, Users or home folder in the bash form. A path only
-    in a comment is not counted: the test never opens it (PM 11/30, 23 refused in one trial)."""
+    in a comment is not counted: the test never opens it (PM 11/30, 23 refused in one trial).
+    ``engine``: Godot's comments are GDScript's ``#``, Unity's C#'s ``//`` and ``/* */``
+    (ADR-0161 addendum 18)."""
+    lines = csharp.code_lines(text) if engine == "unity" else _code_lines(text)
     return [
         number
-        for number, line in enumerate(_code_lines(text), start=1)
+        for number, line in enumerate(lines, start=1)
         if _DRIVE.search(line) or _POSIX_HOME.search(line)
     ]
 

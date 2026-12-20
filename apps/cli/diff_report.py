@@ -6,8 +6,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from apps.cli.diff_crash import GATE, GATE_LOG
 from apps.cli.diff_runs import BEFORE_RUNS
-from core.diffcheck.model import DiffReport
+from apps.cli.value_line import value_line
+from core.diffcheck.model import CompileModel, DiffReport
 from core.i18n import Msg, t
 
 SHOWN = 5
@@ -26,7 +28,26 @@ def left_to_compare(report: DiffReport) -> tuple[object, object]:
     return steady, total
 
 
+def base_compile_why(report: DiffReport) -> str:
+    """The version before did not compile: each CS number's count, and the first line."""
+    found = report.base_compile
+    if found is None:
+        return t(Msg.DIFF_WHY_BASE_COMPILE, codes="?", first="?")
+    return t(Msg.DIFF_WHY_BASE_COMPILE, codes=_codes(found), first=found.first)
+
+
+def _codes(found: CompileModel) -> str:
+    return t(Msg.DIFF_WHY_JOIN).join(t(Msg.DIFF_COMPILE_CODE, code=code, count=count)
+                                     for code, count in found.codes.items())  # fmt: skip
+
+
 def _why(one: str, report: DiffReport) -> str:
+    if one == "base_compile_error":  # ADR-0161 addendum 19
+        return base_compile_why(report)
+    if one == "unity_crashed":  # ADR-0161 addendum 17
+        return t(Msg.DIFF_WHY_UNITY_CRASHED, runs=", ".join(report.unity_crashed) or "?")
+    if one == "editmode_destroy":  # ADR-0161 addendum 23
+        return t(Msg.DIFF_WHY_EDITMODE, tests=", ".join(report.editmode_tests) or "?")
     if one == "few_steady":
         steady, total = left_to_compare(report)
         return t(Msg.DIFF_WHY_FEW_STEADY, steady=steady, total=total)
@@ -47,6 +68,8 @@ def verdict(report: DiffReport, writer: Path) -> str:
     if report.verdict == "no_tests":
         said = report.writer_error or t(Msg.DIFF_NO_TESTS_SILENT)
         return t(Msg.DIFF_NO_TESTS, why=said, path=str(writer / "write.jsonl"))
+    if report.verdict == "gate_failed" and GATE in report.unity_crashed:  # ADR-0161 addendum 17
+        return t(Msg.DIFF_GATE_UNITY_CRASHED, path=str(writer / GATE_LOG))
     if report.verdict == "gate_failed":
         return t(Msg.DIFF_GATE_FAILED, path=str(writer / "gate.json"))
     if report.verdict == "undecided":
@@ -54,6 +77,9 @@ def verdict(report: DiffReport, writer: Path) -> str:
         return t(Msg.DIFF_UNDECIDED, why=why)
     if report.verdict == "base_did_not_run":
         return _base_lost(report)
+    if report.verdict == "changed" and report.after_compile is not None:  # addendum 20
+        found = report.after_compile
+        return t(Msg.DIFF_AFTER_COMPILE, codes=_codes(found), first=found.first)
     if report.verdict == "changed":
         return t(Msg.DIFF_CHANGED, runs=report.after_runs)
     if report.tuned_differences:  # held back as tuning (ADR-0042): said apart (ADR-0155)
@@ -83,9 +109,30 @@ def red_listing(report: DiffReport) -> tuple[int, list[tuple[str, str, str, str]
     return int(first["differences"]), listed
 
 
+def set_apart_lines(report: DiffReport, *, ticks: bool) -> list[str]:
+    """The values set apart (ADR-0161 addendum 23): each kind's count, then its first values."""
+    lines: list[str] = []
+    for rows, head in ((report.log_values, t(Msg.DIFF_LOG_VALUES, count=len(report.log_values))),
+                       (report.editmode_values, t(Msg.DIFF_EDITMODE_VALUES,
+                        count=len(report.editmode_values),
+                        tests=", ".join(report.editmode_tests) or "?"))):  # fmt: skip
+        if rows:
+            lines += ["", head] if ticks else [head]
+            lines += ["- " + value_line(r.key, r.before, r.after, ticks=ticks)
+                      for r in rows[:SHOWN]]  # fmt: skip
+    return lines
+
+
 def render(report: DiffReport, writer: Path) -> str:
     lines = [t(Msg.DIFF_TITLE, before=report.before, after=report.after), ""]
     lines.append(f"- {verdict(report, writer)}")
+    if report.base_compile is not None:  # nothing was written or run (ADR-0161 addendum 19)
+        lines.append("- " + t(Msg.DIFF_BASE_COMPILE_LOG, path=report.base_compile.log))
+        lines.append(f"- {t(Msg.DIFF_PREVIEW)}")
+        return "\n".join(lines) + "\n"
+    if report.after_compile is not None:  # the version after ran nothing (addendum 20)
+        lines.append("- " + t(Msg.DIFF_BASE_COMPILE_LOG, path=report.after_compile.log))
+        lines.append("- " + t(Msg.DIFF_BEFORE_PASSED, count=report.before_passed or 0))
     listed = red_listing(report)
     if listed is not None and report.red_values:  # a change with red values (ADR-0158)
         lines.append("- " + t(Msg.DIFF_RED_MARK, red=report.red_values, total=listed[0]))
@@ -106,6 +153,8 @@ def render(report: DiffReport, writer: Path) -> str:
         lines.append(
             "- " + t(Msg.DIFF_GATE_RETRIED, path=str(writer.parent / "writer" / "gate.json"))
         )
+    if report.unity_retries:  # ADR-0161 addendum 17
+        lines.append("- " + t(Msg.DIFF_UNITY_RETRIED, count=report.unity_retries))
     if report.judge is None:
         return "\n".join(lines) + "\n"
     judge = report.judge
@@ -120,13 +169,13 @@ def render(report: DiffReport, writer: Path) -> str:
     if listed is not None:
         total, rows = listed
         lines += ["", t(Msg.DIFF_SHOWN_RED, count=len(rows), total=total, red=report.red_values)]
-        lines += ["- " + t(Msg.REPORT_LABELLED, label=f"`{key}`", text=f"{before} → {after}{tag}")
+        lines += ["- " + value_line(key, before, after, tag, ticks=True)
                   for key, before, after, tag in rows]  # fmt: skip
     elif shown:
         lines += ["", t(Msg.DIFF_SHOWN, count=min(len(shown), SHOWN))]
-        for key, before, after in shown[:SHOWN]:
-            lines.append("- " + t(Msg.REPORT_LABELLED, label=f"`{key}`",
-                                  text=f"{before} → {after}"))  # fmt: skip
+        lines += ["- " + value_line(key, before, after, ticks=True)
+                  for key, before, after in shown[:SHOWN]]  # fmt: skip
+    lines += set_apart_lines(report, ticks=True)
     lines += ["", t(Msg.DIFF_SHORT_TITLE), ""]
     short = [t(Msg.DIFF_SHORT_RUN, run=s.run, defined=s.defined, reported=s.reported)
              for s in report.short_runs]  # fmt: skip

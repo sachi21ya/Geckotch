@@ -1,7 +1,7 @@
 """A game copy never opened in Godot is imported once before it is played (ADR-0086 addendum).
 
 Without the import the game's own classes are not declared: the glue's states.gd does not
-parse and its commands are not there (checkpoint.jump, atobarai-entry 11/26), and the main
+parse and its commands are not there (checkpoint.jump, a trial game 11/26), and the main
 scene's scripts do not load (11/27: the scene had 1 node in a never-opened copy and 17 in
 an imported one, so a recording never followed itself across them). ``geckotch enter``,
 ``record`` and ``replay`` all import first; the import is kept for the next runs.

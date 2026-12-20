@@ -20,7 +20,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from apps.cli.diff_report import red_listing, verdict
+from apps.cli.diff_report import red_listing, set_apart_lines, verdict
 from apps.cli.diff_twice import told, try_line
 from apps.cli.fail_note import (
     facts_note,
@@ -30,6 +30,7 @@ from apps.cli.fail_note import (
     warned_of,
     writer_of,
 )
+from apps.cli.value_line import value_line
 from apps.mcp.diff_why import why
 from apps.mcp.geckotch_tools import LOG_LINES, state_file, work_place
 from apps.mcp.tools import MAX_LINES, PROJECT_ENV
@@ -129,13 +130,16 @@ def _short(
         if report.red_values:
             lines.append(t(Msg.DIFF_RED_MARK, red=report.red_values, total=listed[0]))
         lines.append(t(Msg.GECKOTCH_DIFF_VALUES, count=listed[0], shown=len(listed[1])))
-        lines += [f"- {key}: {before} → {after}{tag}" for key, before, after, tag in listed[1]]
+        lines += ["- " + value_line(key, before, after, tag, ticks=False)
+                  for key, before, after, tag in listed[1]]  # fmt: skip
     elif isinstance(first, dict) and first.get("differences"):
         shown = first.get("shown") or []
         assert isinstance(shown, list)
         lines.append(t(Msg.GECKOTCH_DIFF_VALUES, count=first["differences"],
                        shown=min(len(shown), SHOWN)))  # fmt: skip
-        lines += [f"- {key}: {before} → {after}" for key, before, after in shown[:SHOWN]]
+        lines += ["- " + value_line(key, before, after, ticks=False)
+                  for key, before, after in shown[:SHOWN]]  # fmt: skip
+    lines += set_apart_lines(report, ticks=False)  # ADR-0161 addendum 23
     lines += ["- " + t(Msg.DIFF_SHORT_RUN, run=s.run, defined=s.defined, reported=s.reported)
               for s in report.short_runs[:LISTED]]  # fmt: skip
     lines += ["- " + t(Msg.DIFF_ERROR, text=e.text, runs=e.runs, total=report.after_runs)

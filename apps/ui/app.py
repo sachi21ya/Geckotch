@@ -187,7 +187,7 @@ class UiApp:
         if path == "/api/status":
             running, text = self._status()
             # "page": the asker carries this server's token; a tab left from an earlier
-            # nightplay ui does not, and then says it is old (atobarai 11/27, PM rc6)
+            # nightplay ui does not, and then says it is old (a trial game 11/27, PM rc6)
             return _json(200, {"running": running, "text": text,
                                "page": request.header(TOKEN_HEADER) == self._token})  # fmt: skip
         if path.startswith("/api/checks/"):

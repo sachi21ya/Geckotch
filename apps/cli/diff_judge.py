@@ -7,16 +7,18 @@ the first found something; "same" only when every run reported every test functi
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from apps.cli.diff_runs import BEFORE_RUNS, Version, prepare, run
+from apps.cli.diff_compile import passed_before, said_errors
+from apps.cli.diff_crash import GATE, crashes, gate_logs
+from apps.cli.diff_runs import BEFORE_RUNS, Version, prepare, run, run_in_place
 from apps.cli.engine_layout import layout_of
 from apps.cli.observe import ObserveOptions, observe_result, read_run
 from apps.cli.observe_unsteady import add_wavering
-from apps.cli.write import REPORT
+from apps.cli.write import EXPORTED, REPORT
 from core.diffcheck.model import (
     DiffReport,
     LostRunModel,
@@ -29,7 +31,8 @@ from core.diffcheck.model import (
 )
 from core.diffcheck.runs import defined_cs_tests, defined_tests, new_script_errors, short_runs
 from core.i18n import Msg, t
-from core.ports_loop import VersionPort
+from core.ports_loop import CompileError, VersionPort
+from core.unity.noise import noise_of
 
 if TYPE_CHECKING:
     from apps.cli.diff import DiffOptions
@@ -115,10 +118,15 @@ def judge_report(
         "writer_error": _writer_error(result),
         "gate_retried": retried,
     }
+    gates = gate_logs(change.place / name for name in WRITERS)
+    gate = crashes(gates)
+    base["unity_retries"] = gate.retries
     if not passed:
+        last = crashes({GATE: gates.get(writer.name, "")})
         return DiffReport.model_validate(
             {
                 **base,
+                "unity_crashed": list(last.crashed),
                 "verdict": "gate_failed" if wrote else "no_tests",
                 "judge": None,
                 "after_runs": 0,
@@ -134,33 +142,69 @@ def judge_report(
 
     before, after = version("before", change.before), version("after", change.after)
     echo(t(Msg.DIFF_RUNNING, name="before", ref=options.before, count=BEFORE_RUNS))
-    before_tree, before_pointers = prepare(before, versions, echo)
-    before_logs = run(before, before_tree, range(1, BEFORE_RUNS + 1), versions, last=True)
+    # Unity: the version before is the writer's tree the gate ran in, its Library compiled for
+    # this commit; its runs follow one another there (ADR-0161 addendum 21)
+    exported = _exported(writer) if change.engine == "unity" else None
+    if exported is None:
+        before_tree, before_pointers = prepare(before, versions, echo)
+        before_logs = run(before, before_tree, range(1, BEFORE_RUNS + 1), versions, last=True)
+    else:
+        before_pointers = exported
+        before_logs = run_in_place(before, writer / "tree", range(1, BEFORE_RUNS + 1), versions)
+    in_place = change.engine == "unity"  # after-2 in after-1's tree (addendum 21)
     listed = change.place / "unsteady.txt"
     add_wavering(listed, before_logs)
     echo(t(Msg.DIFF_RUNNING, name="after", ref=options.after, count=1))
     after_tree, after_pointers = prepare(after, versions, echo)
-    after_logs = run(after, after_tree, [1], versions)
+    try:
+        after_logs = (run_in_place(after, after_tree, [1], versions) if in_place
+                      else run(after, after_tree, [1], versions))  # fmt: skip
+    except CompileError:  # the version after alone does not compile: a change (addendum 20)
+        broke = said_errors(logs / "after-1.unity.log")
+        if broke is None:
+            raise
+        return DiffReport.model_validate({
+            **base,
+            "verdict": "changed",
+            "reason": "after_compile_error",
+            "after_compile": broke,
+            "before_passed": passed_before(before_logs),
+            "judge": None,
+            "after_runs": 0,
+            "short_runs": [],
+            "new_errors": [],
+            "lfs_pointers": before_pointers or after_pointers,
+        })  # fmt: skip
     by_key = change.engine == "unity"
     judge = _judged(change, before_logs, after_logs, tests, listed, by_key=by_key)
     if judge["found"]:
         echo(t(Msg.DIFF_RUNNING, name="after", ref=options.after, count=AFTER_RUNS))
-        after_logs += run(after, after_tree, [AFTER_RUNS], versions, last=True)
+        after_logs += (run_in_place(after, after_tree, [AFTER_RUNS], versions) if in_place
+                       else run(after, after_tree, [AFTER_RUNS], versions, last=True))  # fmt: skip
         judge = _judged(change, before_logs, after_logs, tests, listed, by_key=by_key)
-    named = [(log.stem, read_run(log)) for log in [*before_logs, *after_logs]]
     texts = {log: log.read_text("utf-8", "replace") for log in [*before_logs, *after_logs]}
+    runs = crashes({log.stem: text for log, text in texts.items()})
+    # a run Unity crashed twice before its tests says nothing of the game: told apart
+    named = [(log.stem, read_run(log)) for log in [*before_logs, *after_logs]
+             if log.stem not in runs.crashed]  # fmt: skip
     errors = new_script_errors([texts[p] for p in before_logs], [texts[p] for p in after_logs])
     short = short_runs(defined, named)
     lost = [LostRunModel(run=name, cause="timed_out" if one.exit_code is None else "ended")
-            for name, one in named[: len(before_logs)] if not one.ran]  # fmt: skip
-    undecided = _undecided(judge, bool(short), defined, by_key=by_key)
+            for name, one in named if name.startswith("before") and not one.ran]  # fmt: skip
+    gone = {i for i, log in enumerate(after_logs) if log.stem in runs.crashed}
+    undecided = _undecided(judge, bool(short), defined, by_key=by_key, crashed=gone)
+    if runs.crashed:
+        undecided = ["unity_crashed", *undecided]
     return DiffReport.model_validate({
         **base,
-        "verdict": _verdict(judge, undecided),
+        "unity_retries": gate.retries + runs.retries,
+        "unity_crashed": list(runs.crashed),
+        "verdict": "undecided" if runs.crashed else _verdict(judge, undecided),
         "undecided": undecided,
         "judge": judge,
         "tuned_differences": tuned_differences(judge),
         "red_values": red_values(judge),
+        **set_apart(judge),
         "after_runs": len(after_logs),
         "short_runs": [ShortRunModel(run=s.run, defined=s.defined, reported=s.reported)
                        for s in short],
@@ -168,6 +212,17 @@ def judge_report(
         "base_lost": lost,
         "lfs_pointers": before_pointers or after_pointers,
     })  # fmt: skip
+
+
+def _exported(writer: Path) -> bool | None:
+    """Whether the writer's tree was made with git LFS pointers; None when the writer's place
+    has no record of it (made before ADR-0161 addendum 21): the version before is made anew."""
+    try:
+        data = json.loads((writer / EXPORTED).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    pointers = data.get("lfs_pointers") if isinstance(data, dict) else None
+    return pointers if isinstance(pointers, bool) else None
 
 
 def _spent(writer: Path) -> tuple[WriterResult | None, float]:
@@ -187,34 +242,67 @@ def _judged(
     *,
     by_key: bool,
 ) -> dict[str, object]:
-    return observe_result(ObserveOptions(tuple(before), tuple(after), repo=change.top,
-                                         base_ref=change.before, branch_ref=change.after,
-                                         tests_dir=tests, unsteady_list=listed,
-                                         by_key=by_key))  # fmt: skip
+    noise = None
+    if by_key:  # Unity: what says little of the game, set apart (ADR-0161 addendum 23)
+        sources = [p.read_text("utf-8", "replace") for p in sorted(tests.rglob("*.cs"))]
+        noise = noise_of(sources, [p.read_text("utf-8", "replace") for p in [*before, *after]
+                                   if p.is_file()])  # fmt: skip
+    judged = observe_result(ObserveOptions(tuple(before), tuple(after), repo=change.top,
+                                           base_ref=change.before, branch_ref=change.after,
+                                           tests_dir=tests, unsteady_list=listed,
+                                           by_key=by_key, noise=noise))  # fmt: skip
+    if noise is not None:
+        judged["editmode_tests"] = sorted(noise.editmode_tests)
+    return judged
 
 
 def _undecided(
-    judge: Mapping[str, object], short: bool, defined: int, *, by_key: bool = False
+    judge: Mapping[str, object],
+    short: bool,
+    defined: int,
+    *,
+    by_key: bool = False,
+    crashed: Collection[int] = (),
 ) -> list[Undecided]:
     """Why the runs cannot say "same" (review J): an after run that did not run, a run that
     reported fewer test functions than were written, none counted to compare with, or no
     value the before-runs showed alike (a helper that did not parse observes
     nothing, and the tests still pass; ADR-0153). Unity (``by_key``): values wavered and few
-    were left (``few_steady``, ADR-0162 addendum 1)."""
+    were left (``few_steady``, ADR-0162 addendum 1). ``crashed``: the after runs Unity crashed
+    twice before their tests (ADR-0161 addendum 17), not said as runs that did not run."""
     runs = judge["runs"]
     assert isinstance(runs, list)
     why: list[Undecided] = []
-    if any(one["not_run"] for one in runs):
+    if any(one["not_run"] for i, one in enumerate(runs) if i not in crashed):
         why.append("after_not_run")
     if short:
         why.append("short_runs")
     if defined == 0:
         why.append("none_defined")
+    if not judge["found"] and any(
+        one.get("editmode_values") or one.get("editmode_failed") for one in runs
+    ):  # only they differed (addendum 23)
+        why.append("editmode_destroy")
     if judge.get("steady") == 0:
         why.append("none_observed")
     elif by_key and few_steady(judge):
         why.append("few_steady")
     return why
+
+
+def set_apart(judge: Mapping[str, object]) -> dict[str, object]:
+    """The first after run's values set apart, and the edit mode tests (ADR-0161 addendum 23)."""
+    runs = judge.get("runs")
+    first = runs[0] if isinstance(runs, list) and runs and isinstance(runs[0], dict) else {}
+
+    def rows(name: str) -> list[dict[str, object]]:
+        found = first.get(name)
+        return [{"key": k, "before": b, "after": a} for k, b, a in found] if isinstance(
+            found, list) else []  # fmt: skip
+
+    tests = judge.get("editmode_tests")
+    return {"log_values": rows("log_values"), "editmode_values": rows("editmode_values"),
+            "editmode_tests": tests if isinstance(tests, list) else []}  # fmt: skip
 
 
 def few_steady(judge: Mapping[str, object]) -> bool:

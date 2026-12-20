@@ -223,7 +223,7 @@ def judge(
     only the new text in the old one's place is explained (core/twin/echo.py).
     ``every_test``: also judge the tests after the first one that differs in a script.
     ``changed``: the files the change touched (repository paths). A game test whose own file
-    is among them explains its values (atobarai 11/27: note.asserts 29 -> 26 in a test the
+    is among them explains its values (a trial game 11/27: note.asserts 29 -> 26 in a test the
     commit rewrote), unless it fails now.
     """
     mask = mask or NoiseMask()
@@ -335,7 +335,7 @@ def _rewrote_test(run: str, changed: frozenset[str]) -> bool:
     """Whether ``run`` is a game test (``<file>::<test>``) whose file the change touched.
 
     By the file's name: the runner names a test by its script's name under its own folder
-    (atobarai 11/27: the run test/test_sound.gd, the file game/tests/unit/test_sound.gd)."""
+    (a trial game 11/27: the run test/test_sound.gd, the file game/tests/unit/test_sound.gd)."""
     if "::" not in run or not changed:
         return False
     name = run.split("::", 1)[0].rsplit("/", 1)[-1]

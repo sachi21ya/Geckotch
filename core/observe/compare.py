@@ -17,6 +17,7 @@ import re
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 
+from core.observe.align import align as align_lists
 from core.twin.change import Change, ChangeKind
 
 OBSERVE = "OBSERVE\t"
@@ -169,9 +170,16 @@ class ObservedVerdict:
 
 
 def judge(
-    base: Baseline, branch: ObservedRun, change: Change | None = None, *, tests_only: bool = False
+    base: Baseline,
+    branch: ObservedRun,
+    change: Change | None = None,
+    *,
+    tests_only: bool = False,
+    align: bool = False,
 ) -> ObservedVerdict:
-    """``tests_only``: the values are not looked at (AI tests that assert, judged the same way)."""
+    """``tests_only``: the values are not looked at (AI tests that assert, judged the same way).
+    ``align``: lists with items added or removed are compared after aligning their items
+    (Unity's D, ADR-0162 addendum 2; core/observe/align.py)."""
     not_run = base.ran and not branch.ran
     # A test every base run passed and that fails here, or no longer says how it went.
     failed = tuple(sorted(t for t in base.passing if branch.tests.get(t) is not True))
@@ -182,6 +190,10 @@ def judge(
         for key, value in sorted(base.values.items())
         if branch.ran and not tests_only and branch.values.get(key) != value
     ]
+    if align and differences:
+        aligned = align_lists([(d.key, d.base, d.branch) for d in differences],
+                              base.values, branch.values)  # fmt: skip
+        differences = [Difference(key, was, now) for key, was, now in aligned]
     if base.ran and _diverged(branch.values) and not _shaken(branch.values):
         # Its tests ran in another state than the base's: the divergence is the one
         # difference (ADR-0086, PM 11/26).

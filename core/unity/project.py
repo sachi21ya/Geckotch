@@ -87,6 +87,13 @@ def observe_installed(manifest: str | None, embedded: bool) -> bool:
     return isinstance(dependencies, dict) and OBSERVE_PACKAGE in dependencies
 
 
+def core_test_framework(version: str | None) -> bool:
+    """Unity 6 (6000.x) and later ship the Test Framework with the Editor as a core package, and
+    a new project's manifest does not list it (ADR-0161 addendum 16)."""
+    major = (version or "").split(".", 1)[0]
+    return major.isdigit() and int(major) >= 6000
+
+
 def has_test_framework(manifest: str | None, lock: str | None) -> bool:
     """Whether a project has Unity's Test Framework, which -runTests and the writer's tests need:
     a dependency of Packages/manifest.json, or one Packages/packages-lock.json lists (another

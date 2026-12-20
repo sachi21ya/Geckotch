@@ -24,7 +24,7 @@ function choices(options, current, onPick) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "small" + (current === value ? " on" : "");
-    // said in words too, not by colour alone (atobarai 11/28: chosen answers read as empty)
+    // said in words too, not by colour alone (a trial game 11/28: chosen answers read as empty)
     b.setAttribute("aria-pressed", current === value ? "true" : "false");
     b.textContent = label;
     b.addEventListener("click", () => {
@@ -62,7 +62,7 @@ function cell(text, cls) {
   return td;
 }
 
-// A tab left from an earlier nightplay ui (atobarai 11/27): pressing in it did nothing and
+// A tab left from an earlier nightplay ui (a trial game 11/27): pressing in it did nothing and
 // said one small line. Once the server is gone or is another one, a big line at the top
 // says so and nothing can be pressed (PM rc6).
 let stale = false;
@@ -78,7 +78,7 @@ function goStale(words) {
   window.scrollTo(0, 0);
 }
 
-// Another nightplay ui answers (opened again on the same port, atobarai 11/28 rc13): this tab
+// Another nightplay ui answers (opened again on the same port, a trial game 11/28 rc13): this tab
 // is old and nothing in it may be pressed (rc6), so it reads itself anew from the new one,
 // after a second of saying so; but not while the remark box holds text not kept yet, which
 // reading anew would lose: then the line stays and says to copy it first (PM rc14).

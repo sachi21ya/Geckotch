@@ -1,4 +1,4 @@
-"""Whether a person played in a recording (atobarai 11/27): the window stayed open ten
+"""Whether a person played in a recording (a trial game 11/27): the window stayed open ten
 minutes with nobody at it, the mouse drifting, and the tape was kept as a play.
 
 Play is a key, a mouse button (the wheel too), a pad's button, a touch; or the mouse moving

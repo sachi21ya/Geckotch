@@ -84,15 +84,20 @@ def run_stage(
     clock: ClockPort,
     echo: Callable[[str], None],
     gated: Callable[[Path], int],
+    base_failed: Callable[[Path], int | None],
 ) -> int:
-    """One stage of one writer's D in ``change.place`` (``gated``: the gate, runs and report)."""
+    """One stage of one writer's D in ``change.place`` (``gated``: the gate, runs and report;
+    ``base_failed``: the report when the version before did not compile, or None)."""
     place, writer = change.place, written.out
     if options.stage == "prepare":
         place.mkdir(parents=True, exist_ok=True)
         (place / "changed.md").write_text(changed_text, "utf-8", newline="\n")
         game = prepare_write(written, versions=versions, echo=echo)
-        if isinstance(game, int):
-            return game
+        if isinstance(game, int):  # Unity cannot compile the version before: said here, and
+            said = base_failed(writer)  # the stages after say it again (ADR-0161 addendum 22)
+            if said is not None:  # no stage after takes the copy away: it goes now
+                shutil.rmtree(long_path(writer / "tree"), ignore_errors=True)
+            return game if said is None else said
     elif options.stage == "write":
         echo(t(Msg.DIFF_WRITING, before=options.before, after=options.after,
                minutes=f"{options.minutes:g}"))  # fmt: skip

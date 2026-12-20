@@ -24,13 +24,14 @@ import re
 import shutil
 import subprocess
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
+from adapters.tests_ai.unity_store import clear_store, editor_prefs_cleared, locallow, own_company
 from adapters.tests_ai.version import GodotVersions
 from adapters.tests_gut.runner import kill_tree
 from core.i18n import Msg, t
-from core.loop.codes import END, TIMED_OUT
+from core.loop.codes import CRASHED, END, RETRIED, TIMED_OUT
 from core.ports import RunEnvironmentError
 from core.ports_loop import CompileError, Exported, VersionError
 from core.unity.log import compile_failed, crashed, licence_missing, project_open
@@ -66,6 +67,8 @@ class UnityVersions:
         test_filter: str = TEST_FILTER,
         launcher: Sequence[str] = (),
         git: Sequence[str] = ("git",),
+        store_home: Path | None = None,
+        clear_prefs: Callable[[str, str], None] = editor_prefs_cleared,
     ) -> None:
         self._command = (*launcher, str(executable))
         self._environ = dict(environ)
@@ -73,6 +76,10 @@ class UnityVersions:
         self._filter = test_filter
         self._git = tuple(git)
         self._library: Path | None = None  # the last imported version's, put into the next
+        # LocalLow, where the runs' persistent data goes, and how PlayerPrefs are cleared
+        # (adapters/tests_ai/unity_store.py; ADR-0161 addendum 21)
+        self._store_home = store_home if store_home is not None else locallow()
+        self._clear_prefs = clear_prefs
 
     def export(self, repo: Path, ref: str, dest: Path) -> Exported:
         exported = GodotVersions(Path(), self._environ, git=self._git).export(repo, ref, dest)
@@ -96,6 +103,7 @@ class UnityVersions:
         """Unity's import and compile; the last good import's Library first, when the tree
         has none. ``user_dir`` is not used: Unity's licence is under the person's folders."""
         self.prime(game)
+        own_company(game)  # before the first compile: the runs' company (addendum 21)
         try:
             code = self._batch(game, log, timeout_s)
         except UnityCrashError:  # once more on the Library it left (ADR-0161 addendum 13),
@@ -177,16 +185,17 @@ class UnityVersions:
         -runTests imports and compiles the project first: when it wrote no results and its log
         says a C# error, CompileError (ADR-0161 addendum 6)."""
         log.parent.mkdir(parents=True, exist_ok=True)
-        own, results = _beside(log, UNITY_LOG), _beside(log, RESULTS)
-        results.unlink(missing_ok=True)
-        command = [*self._command, "-batchmode", "-projectPath", str(game), "-runTests",
-                   "-testPlatform", self._platform, "-testResults", str(results),
-                   "-logFile", str(own)]  # fmt: skip
-        if self._filter:
-            command += ["-testFilter", self._filter]
-        code = self._limited(command, own, timeout_s)
-        said = _said(own)
-        _refused(said, own, ran=results.is_file())
+        code, said, own, results = self._run_tests(game, log, timeout_s, "")
+        marks: list[str] = []
+        if _crashed_early(code, said, results):
+            # once more, to logs of their own: the crashed Unity's handler may still hold the
+            # first (ADR-0161 addendum 13); a run whose tests started is not run again (addendum 17)
+            marks.append(RETRIED)
+            code, said, own, results = self._run_tests(game, log, timeout_s, RETRY)
+            if _crashed_early(code, said, results):
+                marks.append(CRASHED)
+        if CRASHED not in marks:
+            _refused(said, own, ran=results.is_file())
         lines, answer = _answer(results, said)
         if answer is not None:  # it imported and ran: the next version starts from here
             self._library = game / LIBRARY
@@ -196,10 +205,26 @@ class UnityVersions:
             answer = TIMED_OUT
         elif answer is None:
             answer = code if code != 0 else NO_RESULTS
-        text = "\n".join(lines)
+        text = "\n".join([*lines, *marks])
         log.write_text(f"{text}\n{END} {answer}\n" if text else f"{END} {answer}\n",
                        encoding="utf-8")  # fmt: skip
         return answer
+
+    def _run_tests(
+        self, game: Path, log: Path, timeout_s: float, name: str
+    ) -> tuple[int | None, str, Path, Path]:
+        """One -runTests: Unity's code, what its log said, its log and its results file, each
+        named after ``log`` with ``name`` (a second try's are its own)."""
+        own, results = _beside(log, name + UNITY_LOG), _beside(log, name + RESULTS)
+        results.unlink(missing_ok=True)
+        clear_store(game, self._store_home, self._clear_prefs)  # nothing left from a run before
+        command = [*self._command, "-batchmode", "-projectPath", str(game), "-runTests",
+                   "-testPlatform", self._platform, "-testResults", str(results),
+                   "-logFile", str(own)]  # fmt: skip
+        if self._filter:
+            command += ["-testFilter", self._filter]
+        code = self._limited(command, own, timeout_s)
+        return code, _said(own), own, results
 
     def _batch(self, game: Path, log: Path, timeout_s: float) -> int | None:
         command = [*self._command, "-batchmode", "-nographics", "-quit", "-accept-apiupdate",
@@ -301,6 +326,26 @@ def _touch(game: Path) -> None:
             dirs[:] = [name for name in dirs if name not in UNITY_OWN]
         for name in files:
             os.utime(Path(folder) / name, (now, now))
+
+
+RETRY = ".retry"  # a second try's logs: after-1.retry.unity.log, after-1.retry.results.xml
+# The head of the Test Framework's line as the tests start: 1.9.0 (Unity 6) writes "Running tests
+# for <settings>" just before it runs them, 1.1.33 (2022.3) "Running tests for EditMode" as it
+# builds their settings (ADR-0161 addendum 17)
+TESTS_STARTED = "Running tests for "
+# Windows' codes for a process ended by an exception start 0xC000 (0xC0000005: access violation)
+_EXCEPTION = 0xC0000000
+
+
+def _crashed_early(code: int | None, said: str, results: Path) -> bool:
+    """Unity ended natively before any test started (ADR-0161 addendum 17): no results, an
+    exception's code or its crash handler's lines, and neither the Test Framework's start line
+    nor a value in its log. Not one stopped at its limit, nor one whose tests had started."""
+    if code is None or code == 0 or results.is_file():
+        return False
+    if (code & 0xFFFFFFFF) < _EXCEPTION and not crashed(said):
+        return False
+    return TESTS_STARTED not in said and not logged_values(said)
 
 
 class UnityCrashError(VersionError):

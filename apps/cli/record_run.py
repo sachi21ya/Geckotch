@@ -40,7 +40,7 @@ HERE = Path(__file__).resolve().parents[2]  # NightPlay's own folder: `-m apps..
 FOLDER = "record"  # in the game's work place, beside the check's
 REJECTED = "rejected"
 LIMIT_MIN = 10.0  # a recording longer than this is stopped (the page asks for about 3)
-IDLE_S = 120.0  # nothing pressed this long: the window was left open (atobarai 11/27)
+IDLE_S = 120.0  # nothing pressed this long: the window was left open (a trial game 11/27)
 COPY = "nightplay-record"  # the copy's name in the twin's clone
 
 Record = Callable[..., int]  # execute_record's shape: (options, *, echo) -> exit code
@@ -94,7 +94,7 @@ def record_and_verify(
         echo(t(Msg.RECORD_NO_TAPE))
         return ExitCode.FAILED, None
     stopped = _stopped(tape)
-    if stopped is not None and stopped[0] == 0:  # nobody played (atobarai 11/27)
+    if stopped is not None and stopped[0] == 0:  # nobody played (a trial game 11/27)
         _set_aside(tape)
         echo(t(Msg.RECORD_NO_PLAY, why=stopped[1]))
         return ExitCode.FAILED, None

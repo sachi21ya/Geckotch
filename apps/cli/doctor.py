@@ -1,6 +1,6 @@
 """``nightplay doctor``: what is in the way on this PC (PM 11/27, ADR-0102).
 
-Today's two stops on atobarai (where Godot is, a git folder another Windows user owns, where
+Today's two stops on a trial game (where Godot is, a git folder another Windows user owns, where
 setup kept its reason) were found by people reading logs. This looks at each thing a check
 needs and says, a line each, what it found and how to put it right (core/doctor.py): uv and
 Python, the game's folder, git (the game's and the check's own clone), Godot (where the

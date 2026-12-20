@@ -146,7 +146,7 @@ class WithSettings:
             ignore=shutil.ignore_patterns(*LEFT_BEHIND),
         )
         # The game's folder, not the repository's top: whatever runs on the workspace
-        # reads nightplay/ beside it (a game whose project.godot is in game/, as atobarai's).
+        # reads nightplay/ beside it (a game whose project.godot is in game/).
         return replace(space, path=folder)
 
 

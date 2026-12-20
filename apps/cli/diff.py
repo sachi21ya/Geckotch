@@ -54,6 +54,7 @@ from enum import IntEnum
 from functools import partial
 from pathlib import Path
 
+from apps.cli.diff_compile import base_compile_report
 from apps.cli.diff_judge import WRITERS, Change, judge_report
 from apps.cli.diff_judge import writer_record as writer_record  # where it was
 from apps.cli.diff_project import without_project
@@ -67,9 +68,7 @@ from apps.cli.unity_warm import warm_home, warm_keep
 from apps.cli.write import WriteOptions, execute_write
 from apps.cli.write_gate import execute_write_gate
 from core.diffcheck.changed import diff_body
-from core.diffcheck.model import (
-    Verdict,
-)
+from core.diffcheck.model import DiffReport, Verdict
 from core.i18n import Msg, t
 from core.loop.write import fill_request
 from core.ports import ClockPort
@@ -227,6 +226,11 @@ def _try(
     if options.stage != "all":  # one stage alone (ADR-0157)
         from apps.cli.diff_stages import not_ready, run_stage
 
+        kept = _kept_base_compile(change.place) if options.stage != "prepare" else None
+        if kept is not None:  # prepare said it: the same answer again (ADR-0161 addendum 22)
+            echo(verdict(kept, change.place / WRITERS[0]))
+            echo(t(Msg.EVAL_SAVED, path=str(change.place / "report.md")))
+            return EXITS.get(kept.verdict, ExitCode.OK)
         problem = not_ready(options.stage, change.place)
         if problem:
             echo(problem)
@@ -238,7 +242,8 @@ def _try(
         return run_stage(options, change, written, changed_text=text, versions=versions,
                          agent_for=agent_for, sweeper=sweeper, clock=clock, echo=echo,
                          gated=lambda w: _gated(options, change, w, versions, clock, echo,
-                                                last=True))  # fmt: skip
+                                                last=True),
+                         base_failed=lambda w: _base_failed(options, change, w, echo))  # fmt: skip
     change.place.mkdir(parents=True)
     changed.write_text(text, "utf-8", newline="\n")
     names = WRITERS if options.retry_gate else WRITERS[:1]
@@ -252,8 +257,9 @@ def _try(
                                    engine=change.engine, warm=change.warm)  # fmt: skip
             code = execute_write(written, versions=versions, agent=agent_for(writer, change.top),
                                  sweeper=sweeper, clock=clock, echo=echo)  # fmt: skip
-            if code != ExitCode.OK:
-                return code
+            if code != ExitCode.OK:  # a version before Unity cannot compile: said (addendum 19)
+                said = _base_failed(options, change, writer, echo)
+                return code if said is None else said
             last = index == len(names) - 1
             code = _gated(options, change, writer, versions, clock, echo, last=last)
             if code != RETRY:
@@ -298,6 +304,30 @@ def _gated(
     except (VersionError, OSError) as error:  # OSError: a tree's copy failed (disk, long paths)
         echo(t(Msg.WRITE_CANNOT_RUN, detail=str(error)))
         return ExitCode.ENVIRONMENT
+    return _reported(report, change, writer, echo)
+
+
+def _base_failed(
+    options: DiffOptions, change: Change, writer: Path, echo: Callable[[str], None]
+) -> int | None:
+    """When the writer's import of the version before said C# errors, the report saying so
+    written and its exit code; None otherwise (ADR-0161 addenda 19 and 22)."""
+    report = base_compile_report(options.before, options.after, change, writer)
+    return None if report is None else _reported(report, change, writer, echo)
+
+
+def _kept_base_compile(place: Path) -> DiffReport | None:
+    """The report a prepare stage wrote when the version before did not compile; None when
+    there is none (ADR-0161 addendum 22)."""
+    try:
+        report = DiffReport.model_validate_json((place / "report.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        return None
+    return report if report.base_compile is not None else None
+
+
+def _reported(report: DiffReport, change: Change, writer: Path, echo: Callable[[str], None]) -> int:
+    """The report written beside its table, its verdict said: the exit code."""
     table = change.place / "report.md"
     table.write_text(render(report, writer), encoding="utf-8", newline="\n")
     (change.place / "report.json").write_text(

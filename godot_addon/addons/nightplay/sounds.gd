@@ -3,7 +3,7 @@ extends RefCounted
 ## streams it started and how many times, from the start of the run. The sound itself is
 ## not looked at: a stream is its resource_path; one made in code has none, and is its class,
 ## with the names of what it is made of when it holds other streams (a randomizer of
-## recorded steps, atobarai's Sfx). A player is its node path, a name Godot made up
+## recorded steps, as a trial game's Sfx node does). A player is its node path, a name Godot made up
 ## (@AudioStreamPlayer@123, a player made for one sound) without its number, so the players
 ## a game makes again for each sound are one, the same in every run.
 ##

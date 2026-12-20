@@ -2,8 +2,8 @@
 
 There, Godot runs one at a time under the measuring lock in the folder ``NIGHTPLAY_LOCK_DIR``
 names (team/machine-share.md). The page's recording and check ran Godot without it, so a
-measuring script that found the lock free took it in the middle of a recording (atobarai
-11/27 14:47). Now they wait their turn the way lock-take.sh does: a ticket in
+measuring script that found the lock free took it in the middle of a recording (a trial
+game, 11/27 14:47). Now they wait their turn the way lock-take.sh does: a ticket in
 ``lock-queue/`` named by when the wait began, touched while waiting (one untouched for
 ``stale_s`` is a stopped waiter's and is removed); only the oldest ticket takes the lock,
 and never while Blender's ``render.lock`` is there (that one is only read). The lock says

@@ -8,7 +8,8 @@ from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
 
-from apps.cli.diff_report import left_to_compare
+from apps.cli.diff_crash import GATE
+from apps.cli.diff_report import base_compile_why, left_to_compare
 from core.diffcheck.model import DiffReport
 from core.i18n import Msg, t
 from core.loop.gate import GateCheck
@@ -24,7 +25,9 @@ class _Gate(BaseModel):
 
 def why(report: DiffReport, writer: Path) -> str | None:
     """The line, or None when the verdict needs none."""
-    if report.verdict == "gate_failed":
+    if report.verdict == "gate_failed" and GATE in report.unity_crashed:  # ADR-0161 addendum 17
+        reasons = [t(Msg.DIFF_WHY_UNITY_CRASHED, runs=GATE)]
+    elif report.verdict == "gate_failed":
         reasons = _gate(writer / "gate.json")
     elif report.verdict == "undecided":
         reasons = _undecided(report)
@@ -59,6 +62,12 @@ def _undecided(report: DiffReport) -> list[str]:
             reasons.append(t(Msg.GECKOTCH_DIFF_WHY_SHORT, runs=names))
         elif one == "none_observed":
             reasons.append(t(Msg.GECKOTCH_DIFF_WHY_NONE_OBSERVED))
+        elif one == "unity_crashed":
+            reasons.append(t(Msg.DIFF_WHY_UNITY_CRASHED, runs=", ".join(report.unity_crashed)))
+        elif one == "base_compile_error":  # ADR-0161 addendum 19
+            reasons.append(base_compile_why(report))
+        elif one == "editmode_destroy":  # ADR-0161 addendum 23
+            reasons.append(t(Msg.DIFF_WHY_EDITMODE, tests=", ".join(report.editmode_tests)))
         elif one == "few_steady":
             steady, total = left_to_compare(report)
             reasons.append(t(Msg.GECKOTCH_DIFF_WHY_FEW_STEADY, steady=steady, total=total))

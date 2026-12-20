@@ -1,7 +1,7 @@
 extends RefCounted
 ## Overlap checks for the space invariant (ADR-0016, item 4).
 ##
-## Games without wall collision (atobarai moves people by its own maths) get static
+## Games without wall collision (one trial game moves people by its own maths) get static
 ## colliders built from their meshes, on a physics layer only NightPlay uses. The game's
 ## own bodies never see them: nothing collides with layer 20 unless it asks to.
 ##

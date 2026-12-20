@@ -7,7 +7,7 @@ each one's ``nightplay/sweep/``; each is imported. Each scene (the .tscn files, 
 add-on's: core/observe/sweep.py) is put in the tree, run some frames (fixed), and its tree,
 the kinds of the errors it gave, whether it opened and whether it ended the game are kept
 (a scene that ends the game: the scenes after it go on in a new Godot). A game that
-builds its scenes in code has few of them (atobarai: one, PM 11/27): a node is also made of
+builds its scenes in code has few of them (a trial game: one, PM 11/27): a node is also made of
 each of its scripts that is a node and needs no argument, and run the same way. The base
 runs 3 times, the head twice; they are judged as observe runs are (``observe_result``),
 each scene's or script's part on its own, a new kind of error the only error that counts.

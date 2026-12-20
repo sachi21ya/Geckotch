@@ -42,15 +42,19 @@ from apps.cli.engine_layout import GODOT, layout_of
 from apps.cli.run import ExitCode
 from apps.cli.unity_warm import warm_start
 from core.i18n import Msg, t
+from core.loop.deny import NOTES_FOLDER
 from core.loop.write import fill_request
 from core.ports import ClockPort
 from core.ports_host import ProcessSweepPort
 from core.ports_loop import AgentPort, Exported, MakeError, VersionError, VersionPort
 from core.unity.project import OBSERVE_PACKAGE, UNITY_OWN, observe_installed
 
-NOTES = "nightplay-notes"
+NOTES = NOTES_FOLDER  # the developers' notes folder; "" in the testers' release
 REPORT = "write.json"
 MANIFEST = "manifest.json"
+# how the version before was made into the writer's tree: D runs that version's tests in that
+# tree on Unity (ADR-0161 addendum 21), and still says whether its LFS files were pointers
+EXPORTED = "exported.json"
 IMPORT_LIMIT_S = 300.0  # one import of the base (caee5e6: 18-20 s)
 IMPORT_FAILED = 124
 # As apps/cli/observe_run.py at 614ef9e: the observe tests' folder and runner, and NightPlay's
@@ -151,6 +155,7 @@ def prepare_write(
         return ExitCode.ENVIRONMENT
     for line in export_said(exported):
         echo(line)
+    (out / EXPORTED).write_text(json.dumps({"lfs_pointers": exported.pointers}) + "\n", "utf-8")
     game = tree / found[0]
     for name in TAKEN_OUT:
         shutil.rmtree(tree / name, ignore_errors=True)
@@ -232,7 +237,7 @@ def run_writer(
 
 def _place_problem(options: WriteOptions) -> str:
     out = options.out
-    if NOTES in out.resolve().as_posix().lower():
+    if NOTES and NOTES in out.resolve().as_posix().lower():
         return f"{out}: a writer's place must be outside the notes (the writer may not read them)"
     if out.exists() and any(out.iterdir()):
         return f"{out} is used already: every writer gets a new place"
