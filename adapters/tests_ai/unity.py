@@ -108,7 +108,12 @@ class UnityVersions:
             code = self._batch(game, log, timeout_s)
         except UnityCrashError:  # once more on the Library it left (ADR-0161 addendum 13),
             # to a log of its own: the crashed Unity's handler may still hold the first one
-            code = self._batch(game, _beside(log, ".second.log"), timeout_s)
+            try:
+                code = self._batch(game, _beside(log, SECOND_IMPORT), timeout_s)
+            except UnityCrashError:  # and once more on no Library (addendum 29): it crashed
+                # again on the one the first left (a real measurement, 12/21)
+                shutil.rmtree(_long(game / LIBRARY), ignore_errors=True)
+                code = self._batch(game, _beside(log, THIRD_IMPORT), timeout_s)
         if code == 0:
             self._library = game / LIBRARY
         return code
@@ -328,6 +333,8 @@ def _touch(game: Path) -> None:
             os.utime(Path(folder) / name, (now, now))
 
 
+SECOND_IMPORT = ".second.log"  # an import's try again after a crash: import.second.log
+THIRD_IMPORT = ".third.log"  # and its last, on a Library made anew (ADR-0161 addendum 29)
 RETRY = ".retry"  # a second try's logs: after-1.retry.unity.log, after-1.retry.results.xml
 # The head of the Test Framework's line as the tests start: 1.9.0 (Unity 6) writes "Running tests
 # for <settings>" just before it runs them, 1.1.33 (2022.3) "Running tests for EditMode" as it

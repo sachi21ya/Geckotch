@@ -3,7 +3,7 @@
 **A regression check for Godot 4 games, where an AI writes the tests.**
 For one commit, Geckotch has an AI write a few tests on the version before the change, runs them on the version before and the version after, and lists the values that differ. You write no tests and no expected answers.
 
-Preview (rc19-d11). Windows only. Works through Claude Code; AI tools other than Claude are not supported yet.
+Preview (rc19-d12). Windows only. Works through Claude Code; AI tools other than Claude are not supported yet.
 
 日本語は下にあります（[日本語](#日本語)）。
 
@@ -174,7 +174,7 @@ What this version did in our measurement (internal, 2026-12):
 
 16 and 24 changes are few.
 
-Values that change only in Play mode (in `Update`, in coroutines, or on objects placed in a scene): the AI may write a test that enters Play mode, loads a scene, fixes the frame length and the random seed, and counts frames, never real time. The check runs the version before twice and leaves out each value that differed between the two runs. When few values are left, it says "undecided" instead of "same", with how many were left. Physics, animation and tests across several scenes are not checked yet.
+Values that change only in Play mode (in `Update`, in coroutines, or on objects placed in a scene): the AI may write a test that enters Play mode, loads a scene, fixes the frame length and the random seed, and counts frames, never real time. The check runs the version before twice and leaves out each value that differed between the two runs. When few values are left, it says "undecided" instead of "same", with how many were left. Physics, animation and tests across several scenes are not checked yet. Behaviour decided by key or touch input, or by the order of frames, is hard to see: the AI's tests do not feed input. [U6: how many of the measured changes were of this kind]
 
 In our measurement of this version on 24 changes in 3 small games, it gave the expected answer for 22 of the 24, and the AI wrote a test that enters Play mode for 10 of them. The AI writer cost 8.43 USD for the 24, and the median time per change was 274.5 seconds. We measured only these 24 changes.
 
@@ -188,7 +188,7 @@ If it stops (doctor and the check say each of these with how to fix it):
 - No Editor of your project's version: install that version from Installs in Unity Hub. A version Hub does not list is at https://unity.com/releases/editor/archive.
 - Your project open in the Unity Editor: the check runs on copies, so it works with the Editor open. If a run says another Unity has the project open, close the Editor and run again.
 - No Test Framework: in Unity, Window > Package Manager > Unity Registry > Test Framework > Install, then commit `Packages/manifest.json` and `packages-lock.json`. A new Unity 6 project does not have it: in Window > Package Manager, click the + (install) button in the toolbar, choose Install package by name, enter `com.unity.test-framework`, click Install, and commit the same two files.
-- Unity crashes on the first import: on some PCs, Unity crashes on its first import of a copy. The check then starts it again once, by itself. If it crashes again, the check says so, with the log to send.
+- Unity crashes on the first import: on some PCs, Unity crashes on its first import of a copy. The check then starts it again by itself. If it crashes twice in a row, the check deletes the copy's Library and starts it a third time. If that crashes too, the check says so, with the log to send.
 - git LFS contents not fetched: when scenes or assets are still their LFS pointers and tests fail because Unity cannot load them, the check says "undecided" with the files it could not load. Run `git lfs pull` in your repository, then run the check again.
 - A platform's Build Support missing: when an Editor script uses a platform this Unity has no Build Support for (such as `UnityEditor.OSXStandalone`), the version does not compile, and the report says which platform. Add it in Unity Hub (Installs, the gear of your version, Add modules), or run with that Editor script taken out.
 
@@ -215,7 +215,7 @@ Apache License 2.0. See [LICENSE](LICENSE).
 **Godot 4 のゲーム向けの、AI がテストを書く回帰チェックです。**
 コミット 1 つにつき、AI が変更前の版にテストを数本書き、変更前と変更後の両方で実行して、値が違った所を一覧にします。テストも、テストの答えも書きません。
 
-試験版（rc19-d11）です。Windows のみ。Claude Code を通して動きます。Claude 以外の AI ツールは未対応です。
+試験版（rc19-d12）です。Windows のみ。Claude Code を通して動きます。Claude 以外の AI ツールは未対応です。
 
 ### 何をするか
 
@@ -356,7 +356,7 @@ Unity のゲームでも確かめられます。AI が Unity Test Framework の 
 
 16 本も 24 本も、数としては少ないです。
 
-Play の間にしか変わらない値（`Update` やコルーチンで変わる値、シーンに置いた物の値）は、AI がテストの中で Play に入って確かめます。テストはシーンを読み、1 フレームの長さと乱数の種を固定し、実時間ではなくフレームを数えて進めます。確かめは前の版を 2 回実行し、2 回で違った値は、その値だけを比較から外します。残った値が少ない時は、「同じ」とは言わず、残った数を添えて「決められない」と言います。物理、アニメーション、複数のシーンにまたがるテストは、まだ確かめていません。
+Play の間にしか変わらない値（`Update` やコルーチンで変わる値、シーンに置いた物の値）は、AI がテストの中で Play に入って確かめます。テストはシーンを読み、1 フレームの長さと乱数の種を固定し、実時間ではなくフレームを数えて進めます。確かめは前の版を 2 回実行し、2 回で違った値は、その値だけを比較から外します。残った値が少ない時は、「同じ」とは言わず、残った数を添えて「決められない」と言います。物理、アニメーション、複数のシーンにまたがるテストは、まだ確かめていません。キーやタッチの入力、フレームの順で決まる振る舞いは見えにくいです。AI のテストは入力を流さないためです。[U6: 測った変更のうち、この種類の数]
 
 この版を小さなゲーム 3 本の 24 の変更で測ると、期待どおりの答えを出したのは 24 のうち 22 で、AI が Play に入るテストを書いたのは 24 のうち 10 でした。AI の書き手の費用は 24 本で 8.43 USD、1 変更あたりの時間の中央値は 274.5 秒です。測ったのは、この 24 の変更だけです。
 
@@ -370,7 +370,7 @@ AI の最初のテストが前の版で通らなかった時（門で落ちた�
 - プロジェクトの版の Editor が無い：Unity Hub の「Installs」でその版を入れます。Hub の一覧に無い版は https://unity.com/releases/editor/archive から入れます。
 - プロジェクトを Unity Editor で開いている：確かめは写しで実行するので、開いたままでも動きます。「別の Unity がプロジェクトを開いている」と言って止まった時は、Editor を閉じてから、もう一度実行します。
 - Test Framework が無い：Unity で Window → Package Manager → Unity Registry の Test Framework を Install し、`Packages/manifest.json` と `packages-lock.json` を commit します。Unity 6 の新しいプロジェクトには、Test Framework が入っていません。Window → Package Manager のツールバーの +（install）ボタンから Install package by name を選び、`com.unity.test-framework` と入れて Install し、同じ 2 つのファイルを commit します。
-- Unity が最初の import でクラッシュする：PC によっては、写しの最初の import で Unity がクラッシュする事があります。その時は、確かめが 1 回だけ自動で起動し直します。もう一度クラッシュした時は、送ってほしいログと一緒に、クラッシュした事を言います。
+- Unity が最初の import でクラッシュする：PC によっては、写しの最初の import で Unity がクラッシュする事があります。その時は、確かめが自動で起動し直します。2 回続けてクラッシュした時は、写しの Library を消して 3 回目を起動します。それもクラッシュした時は、送ってほしいログと一緒に、クラッシュした事を言います。
 - git LFS のファイルの中身が無い：場面やアセットが LFS の pointer のままで、Unity が読み込めずにテストが落ちた時は、読めなかったファイルを添えて「決められない」と言います。リポジトリで `git lfs pull` をしてから、もう一度実行します。
 - 機種のビルド対応が無い：Editor スクリプトが、この Unity にビルド対応（Build Support）の無い機種（`UnityEditor.OSXStandalone` など）を使っていると、その版はコンパイルできず、報告にどの機種かが出ます。Unity Hub で足す（Installs で版の歯車から Add modules）か、その Editor スクリプトを外して実行します。
 

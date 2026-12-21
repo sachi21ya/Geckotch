@@ -173,6 +173,11 @@ def render(report: DiffReport, writer: Path) -> str:
         )
     if report.unity_retries:  # ADR-0161 addendum 17
         lines.append("- " + t(Msg.DIFF_UNITY_RETRIED, count=report.unity_retries))
+    if report.unity_import_retries:  # ADR-0161 addendum 29 (12/21)
+        lines.append("- " + t(Msg.DIFF_UNITY_IMPORT_RETRIED, count=report.unity_import_retries,
+                              logs=", ".join(report.unity_import_crashes)))  # fmt: skip
+    if report.unity_fresh_imports:  # ADR-0161 addendum 29
+        lines.append("- " + t(Msg.DIFF_UNITY_FRESH_IMPORT, count=report.unity_fresh_imports))
     if report.judge is None:
         return "\n".join(lines) + "\n"
     judge = report.judge

@@ -548,6 +548,8 @@ class Msg(StrEnum):
     DIFF_MISSING_MODULE = "diff.missing_module"
     DIFF_WHY_EDITMODE = "diff.why_editmode"
     DIFF_WHY_LFS_MISSING = "diff.why_lfs_missing"
+    DIFF_UNITY_FRESH_IMPORT = "diff.unity_fresh_import"
+    DIFF_UNITY_IMPORT_RETRIED = "diff.unity_import_retried"
     DIFF_LOG_VALUES = "diff.log_values"
     DIFF_EDITMODE_VALUES = "diff.editmode_values"
     DIFF_BLOCK_ADDED = "diff.block_added"

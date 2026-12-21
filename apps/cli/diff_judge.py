@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from apps.cli.diff_compile import passed_before, said_errors
-from apps.cli.diff_crash import GATE, crashes, gate_logs
+from apps.cli.diff_crash import GATE, crashes, gate_logs, import_tries
 from apps.cli.diff_lfs import pointer_failures
 from apps.cli.diff_runs import BEFORE_RUNS, Version, prepare, run, run_in_place
 from apps.cli.engine_layout import layout_of
@@ -121,7 +121,11 @@ def judge_report(
     }
     gates = gate_logs(change.place / name for name in WRITERS)
     gate = crashes(gates)
-    base["unity_retries"] = gate.retries
+    tried = import_tries(change.place / name for name in WRITERS)  # addendum 29
+    base["unity_retries"] = gate.retries  # test runs only: imports apart (addendum 29, 12/21)
+    base["unity_import_retries"] = tried.retries
+    base["unity_import_crashes"] = list(tried.crashed)
+    base["unity_fresh_imports"] = tried.fresh
     if not passed:
         last = crashes({GATE: gates.get(writer.name, "")})
         return DiffReport.model_validate(

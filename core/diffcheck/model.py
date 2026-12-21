@@ -138,6 +138,13 @@ class DiffReport(BaseModel):
     # Unity's test runs (the gate's, before-N, after-N) run once more after a native crash before
     # any test started, and those that crashed both times (ADR-0161 addendum 17)
     unity_retries: int = 0
+    # the writers' imports that went through only on the third try, on a Library made anew
+    # after two crashes (ADR-0161 addendum 29)
+    unity_fresh_imports: int = 0
+    # the writers' imports started again after a crash, apart from unity_retries (the test
+    # runs'), and the logs of the tries that crashed (ADR-0161 addendum 29, 12/21)
+    unity_import_retries: int = 0
+    unity_import_crashes: list[str] = []
     unity_crashed: list[str] = []
     base_compile: CompileModel | None = None
     # the version after alone did not compile on this Unity: a change, the change having broken
