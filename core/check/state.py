@@ -45,7 +45,9 @@ class CheckState(BaseModel):
     replay: str | None = None  # the replay check's report after the twin (PM 11/27)
     triage: bool = False  # an observe check's find put to triage (ADR-0121)
     twice: bool = False  # a diff written twice (ADR-0147)
-    retry_gate: bool = False  # a diff's tests written again when the gate fails (ADR-0150)
+    # a diff's tests written again when the gate fails (ADR-0150); None: as the game's engine
+    # says (ADR-0161 addendum 27)
+    retry_gate: bool | None = None
 
     def to_text(self) -> str:
         return self.model_dump_json(indent=1) + "\n"

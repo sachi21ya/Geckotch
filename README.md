@@ -3,7 +3,7 @@
 **A regression check for Godot 4 games, where an AI writes the tests.**
 For one commit, Geckotch has an AI write a few tests on the version before the change, runs them on the version before and the version after, and lists the values that differ. You write no tests and no expected answers.
 
-Preview (rc19-d10). Windows only. Works through Claude Code; AI tools other than Claude are not supported yet.
+Preview (rc19-d11). Windows only. Works through Claude Code; AI tools other than Claude are not supported yet.
 
 日本語は下にあります（[日本語](#日本語)）。
 
@@ -178,6 +178,8 @@ Values that change only in Play mode (in `Update`, in coroutines, or on objects 
 
 In our measurement of this version on 24 changes in 3 small games, it gave the expected answer for 22 of the 24, and the AI wrote a test that enters Play mode for 10 of them. The AI writer cost 8.43 USD for the 24, and the median time per change was 274.5 seconds. We measured only these 24 changes.
 
+When the AI's first tests do not pass on the version before (the gate fails), a second AI writer writes them once more, and is told why the first tests failed. This is on by default for Unity games; turn it off with `--no-retry-on-gate-fail` (from Claude Code: `retry_on_gate_fail` false of `diff_start`). The cost grows only for those changes, and the 3 USD and 15 minute stops apply to each writer. In our measurement of this version: [U6: commits, how many the gate failed, how many of those the second writer answered, cost and time against without it].
+
 To install, run the same installer with your Unity project's folder (the one with `Assets` and `ProjectSettings`). It writes `engine: unity` and checks that Unity Hub has the Editor of your project's version. You also need Unity Hub signed in (batch mode needs a licence), the Unity Test Framework package, and every file under `Assets` committed with its `.meta`. The package `com.geckotch.observe` (in `unity_package/`) is optional: tests use it when your game has it.
 
 If it stops (doctor and the check say each of these with how to fix it):
@@ -187,6 +189,8 @@ If it stops (doctor and the check say each of these with how to fix it):
 - Your project open in the Unity Editor: the check runs on copies, so it works with the Editor open. If a run says another Unity has the project open, close the Editor and run again.
 - No Test Framework: in Unity, Window > Package Manager > Unity Registry > Test Framework > Install, then commit `Packages/manifest.json` and `packages-lock.json`. A new Unity 6 project does not have it: in Window > Package Manager, click the + (install) button in the toolbar, choose Install package by name, enter `com.unity.test-framework`, click Install, and commit the same two files.
 - Unity crashes on the first import: on some PCs, Unity crashes on its first import of a copy. The check then starts it again once, by itself. If it crashes again, the check says so, with the log to send.
+- git LFS contents not fetched: when scenes or assets are still their LFS pointers and tests fail because Unity cannot load them, the check says "undecided" with the files it could not load. Run `git lfs pull` in your repository, then run the check again.
+- A platform's Build Support missing: when an Editor script uses a platform this Unity has no Build Support for (such as `UnityEditor.OSXStandalone`), the version does not compile, and the report says which platform. Add it in Unity Hub (Installs, the gear of your version, Add modules), or run with that Editor script taken out.
 
 ## More
 
@@ -211,7 +215,7 @@ Apache License 2.0. See [LICENSE](LICENSE).
 **Godot 4 のゲーム向けの、AI がテストを書く回帰チェックです。**
 コミット 1 つにつき、AI が変更前の版にテストを数本書き、変更前と変更後の両方で実行して、値が違った所を一覧にします。テストも、テストの答えも書きません。
 
-試験版（rc19-d10）です。Windows のみ。Claude Code を通して動きます。Claude 以外の AI ツールは未対応です。
+試験版（rc19-d11）です。Windows のみ。Claude Code を通して動きます。Claude 以外の AI ツールは未対応です。
 
 ### 何をするか
 
@@ -356,6 +360,8 @@ Play の間にしか変わらない値（`Update` やコルーチンで変わる
 
 この版を小さなゲーム 3 本の 24 の変更で測ると、期待どおりの答えを出したのは 24 のうち 22 で、AI が Play に入るテストを書いたのは 24 のうち 10 でした。AI の書き手の費用は 24 本で 8.43 USD、1 変更あたりの時間の中央値は 274.5 秒です。測ったのは、この 24 の変更だけです。
 
+AI の最初のテストが前の版で通らなかった時（門で落ちた時）は、AI の書き手がもう 1 回だけ書きます。2 人目の書き手には、最初のテストが通らなかった訳を伝えます。Unity のゲームでは既定で入っていて、`--no-retry-on-gate-fail` で切れます（Claude Code からは `diff_start` の `retry_on_gate_fail` を false に）。費用が増えるのは門で落ちた変更だけで、3 ドル・15 分の止め線は書き手 1 回ごとにかかります。この版の測り：[U6: コミットの数、門で落ちた数、そのうち 2 人目の書き手で答えが出た数、書き直しなしと比べた費用と時間]。
+
 入れ方は同じ台本に、Unity のプロジェクトのフォルダ（`Assets` と `ProjectSettings` がある所）を渡します。`engine: unity` を書き、プロジェクトの版の Editor が Unity Hub にあるかを確かめます。ほかに、Unity Hub へのサインイン（batch mode に利用許可が要ります）、Unity Test Framework のパッケージ、`Assets` の下のファイルを `.meta` ごとコミットしてある事が要ります。パッケージ `com.geckotch.observe`（`unity_package/`）は無くても動きます。ゲームに入っていれば、テストはそれを使います。
 
 止まった時の直し方（doctor と確かめは、どれも直し方と一緒に言います）：
@@ -365,6 +371,8 @@ Play の間にしか変わらない値（`Update` やコルーチンで変わる
 - プロジェクトを Unity Editor で開いている：確かめは写しで実行するので、開いたままでも動きます。「別の Unity がプロジェクトを開いている」と言って止まった時は、Editor を閉じてから、もう一度実行します。
 - Test Framework が無い：Unity で Window → Package Manager → Unity Registry の Test Framework を Install し、`Packages/manifest.json` と `packages-lock.json` を commit します。Unity 6 の新しいプロジェクトには、Test Framework が入っていません。Window → Package Manager のツールバーの +（install）ボタンから Install package by name を選び、`com.unity.test-framework` と入れて Install し、同じ 2 つのファイルを commit します。
 - Unity が最初の import でクラッシュする：PC によっては、写しの最初の import で Unity がクラッシュする事があります。その時は、確かめが 1 回だけ自動で起動し直します。もう一度クラッシュした時は、送ってほしいログと一緒に、クラッシュした事を言います。
+- git LFS のファイルの中身が無い：場面やアセットが LFS の pointer のままで、Unity が読み込めずにテストが落ちた時は、読めなかったファイルを添えて「決められない」と言います。リポジトリで `git lfs pull` をしてから、もう一度実行します。
+- 機種のビルド対応が無い：Editor スクリプトが、この Unity にビルド対応（Build Support）の無い機種（`UnityEditor.OSXStandalone` など）を使っていると、その版はコンパイルできず、報告にどの機種かが出ます。Unity Hub で足す（Installs で版の歯車から Add modules）か、その Editor スクリプトを外して実行します。
 
 ### もっと詳しく
 

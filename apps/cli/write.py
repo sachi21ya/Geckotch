@@ -77,6 +77,9 @@ class WriteOptions:
     project_dir: str = ""  # the project's folder in the tree; "": the one project.godot
     minutes: float = 60.0
     changed: Path | None = None  # D: the change as the writer reads it, the request's @CHANGED@
+    # D's second writer on Unity: why the gate did not pass the first's tests, after the
+    # request (apps/cli/gate_note.py; ADR-0161 addendum 25)
+    note: str = ""
     engine: str = "godot"  # whose layout the tests take (ADR-0161 addendum 1)
     warm: Path | None = None  # the game's kept Unity Library's folder (ADR-0161 addendum 10)
 
@@ -179,7 +182,7 @@ def prepare_write(
     except (OSError, ValueError) as error:
         echo(t(Msg.WRITE_BROKEN, detail=str(error)))
         return ExitCode.DEFINITION
-    (out / "request.md").write_text(prompt, encoding="utf-8")
+    (out / "request.md").write_text(prompt + options.note, encoding="utf-8")
     manifest = files_of(game, options.engine)
     (out / MANIFEST).write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
     return game

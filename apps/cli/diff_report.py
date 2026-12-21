@@ -36,6 +36,16 @@ def base_compile_why(report: DiffReport) -> str:
     return t(Msg.DIFF_WHY_BASE_COMPILE, codes=_codes(found), first=found.first)
 
 
+def module_hint(report: DiffReport) -> str | None:
+    """A version did not compile for lack of a platform's build support: what to do; None
+    otherwise (ADR-0161 addendum 26)."""
+    found = report.base_compile or report.after_compile
+    if found is None or not found.modules:
+        return None
+    return t(Msg.DIFF_MISSING_MODULE, modules=t(Msg.DIFF_WHY_JOIN).join(found.modules),
+             files=", ".join(found.module_files))  # fmt: skip
+
+
 def _codes(found: CompileModel) -> str:
     return t(Msg.DIFF_WHY_JOIN).join(t(Msg.DIFF_COMPILE_CODE, code=code, count=count)
                                      for code, count in found.codes.items())  # fmt: skip
@@ -46,6 +56,8 @@ def _why(one: str, report: DiffReport) -> str:
         return base_compile_why(report)
     if one == "unity_crashed":  # ADR-0161 addendum 17
         return t(Msg.DIFF_WHY_UNITY_CRASHED, runs=", ".join(report.unity_crashed) or "?")
+    if one == "lfs_missing":  # ADR-0161 addendum 28
+        return t(Msg.DIFF_WHY_LFS_MISSING, files=", ".join(report.lfs_missing) or "?")
     if one == "editmode_destroy":  # ADR-0161 addendum 23
         return t(Msg.DIFF_WHY_EDITMODE, tests=", ".join(report.editmode_tests) or "?")
     if one == "few_steady":
@@ -128,10 +140,16 @@ def render(report: DiffReport, writer: Path) -> str:
     lines.append(f"- {verdict(report, writer)}")
     if report.base_compile is not None:  # nothing was written or run (ADR-0161 addendum 19)
         lines.append("- " + t(Msg.DIFF_BASE_COMPILE_LOG, path=report.base_compile.log))
+        hint = module_hint(report)
+        if hint:
+            lines.append(f"- {hint}")
         lines.append(f"- {t(Msg.DIFF_PREVIEW)}")
         return "\n".join(lines) + "\n"
     if report.after_compile is not None:  # the version after ran nothing (addendum 20)
         lines.append("- " + t(Msg.DIFF_BASE_COMPILE_LOG, path=report.after_compile.log))
+        hint = module_hint(report)
+        if hint:
+            lines.append(f"- {hint}")
         lines.append("- " + t(Msg.DIFF_BEFORE_PASSED, count=report.before_passed or 0))
     listed = red_listing(report)
     if listed is not None and report.red_values:  # a change with red values (ADR-0158)

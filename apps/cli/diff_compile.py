@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from core.diffcheck.model import CompileModel, DiffReport
-from core.unity.log import compile_errors
+from core.unity.log import compile_errors, missing_build_support
 
 if TYPE_CHECKING:
     from apps.cli.diff_judge import Change
@@ -49,11 +49,13 @@ def said_errors(log: Path) -> CompileModel | None:
     """The compiler's errors Unity's log said; None when it said none."""
     if not log.is_file():
         return None
-    found = compile_errors(log.read_text("utf-8", "replace"))
+    text = log.read_text("utf-8", "replace")
+    found = compile_errors(text)
     if not found.lines:
         return None
+    modules, files = missing_build_support(text)
     return CompileModel(codes=found.codes, lines=found.lines, first=found.first,
-                        log=log.as_posix())  # fmt: skip
+                        log=log.as_posix(), modules=modules, module_files=files)  # fmt: skip
 
 
 def passed_before(logs: Sequence[Path]) -> int:

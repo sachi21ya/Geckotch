@@ -121,7 +121,7 @@ def _diff(
     after: str,
     *,
     twice: bool,
-    retry_gate: bool,
+    retry_gate: bool | None,
     echo: Callable[[str], None],
 ) -> int:
     from apps.cli.diff import DiffOptions

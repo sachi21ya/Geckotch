@@ -12,7 +12,7 @@ from core.i18n import Msg, t
 from core.ports_loop import VersionError, VersionPort
 
 if TYPE_CHECKING:
-    from apps.cli.diff import DiffOptions
+    from apps.cli.diff_options import DiffOptions
 
 
 def without_project(

@@ -20,7 +20,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from apps.cli.diff_report import red_listing, set_apart_lines, verdict
+from apps.cli.diff_report import module_hint, red_listing, set_apart_lines, verdict
 from apps.cli.diff_twice import told, try_line
 from apps.cli.fail_note import (
     facts_note,
@@ -115,6 +115,9 @@ def _short(
     reason = why(report, writer)  # gate_failed and undecided
     if reason:
         lines.append(reason)
+    hint = module_hint(report)  # a build support missing (ADR-0161 addendum 26)
+    if hint:
+        lines.append(hint)
     if report.lfs_pointers:  # as the report (ADR-0160)
         lines.append(t(Msg.DIFF_LFS_POINTERS))
     told_it: list[str] = []

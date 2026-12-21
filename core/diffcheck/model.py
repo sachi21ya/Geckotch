@@ -23,7 +23,10 @@ Verdict = Literal["changed", "same", "undecided", "base_did_not_run", "gate_fail
 # (ADR-0161 addendum 19)
 # editmode_destroy (Unity): only values of tests in whose runs Unity said Object.Destroy may not be
 # called from edit mode differed (ADR-0161 addendum 23)
+# lfs_missing (Unity): tests failed where Unity could not load files that were their git LFS
+# pointers, the contents not fetched (ADR-0161 addendum 28)
 Undecided = Literal[
+    "lfs_missing",
     "after_not_run",
     "short_runs",
     "none_defined",
@@ -98,6 +101,10 @@ class CompileModel(BaseModel):
     lines: int  # error lines, each counted once
     first: str  # the first error line
     log: str  # Unity's log that said them
+    # the platforms whose build support this Unity seems to lack (Unity Hub's names), and the
+    # Editor scripts whose CS0234 says so (ADR-0161 addendum 26)
+    modules: list[str] = []
+    module_files: list[str] = []
 
 
 class AsideValueModel(BaseModel):
@@ -153,6 +160,8 @@ class DiffReport(BaseModel):
     # a version's tree was made with its git LFS files as their pointers, the contents missing
     # (ADR-0160)
     lfs_pointers: bool = False
+    # the pointers Unity could not load in runs with a failed test (ADR-0161 addendum 28)
+    lfs_missing: list[str] = []
     after_runs: int
     short_runs: list[ShortRunModel]
     base_lost: list[LostRunModel] = []

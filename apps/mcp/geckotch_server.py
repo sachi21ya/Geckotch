@@ -75,7 +75,7 @@ async def diff_start_tool(
     before: str = "HEAD~1",
     after: str = "HEAD",
     twice: bool = False,
-    retry_on_gate_fail: bool = False,
+    retry_on_gate_fail: bool | None = None,
 ) -> str:
     return await asyncio.to_thread(diff_start, project or None, before, after,
                                    background=_BACKGROUND, twice=twice,

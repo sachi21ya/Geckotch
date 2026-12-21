@@ -57,6 +57,37 @@ class CompileErrors(NamedTuple):
     first: str  # the first one, "" when none
 
 
+# A platform's build support missing from this Unity (ADR-0161 addendum 26): an Editor script
+# that uses UnityEditor.<platform> gives CS0234 for that namespace
+_MODULE_ERROR = re.compile(
+    r"^(?P<file>.+?)\(\d+,\d+\): error CS0234: The type or namespace name '(?P<name>\w+)' "
+    r"does not exist in the namespace 'UnityEditor'"
+)
+_EDITOR_FOLDER = re.compile(r"(?:^|[/\\])Editor[/\\]")
+# Unity Hub's names for the build supports (Mac Build Support, iOS Build Support, ...)
+PLATFORMS = {"OSXStandalone": "Mac", "WindowsStandalone": "Windows",
+             "LinuxStandalone": "Linux", "iOS": "iOS", "Android": "Android", "WebGL": "WebGL",
+             "tvOS": "tvOS", "VisionOS": "visionOS"}  # fmt: skip
+
+
+def missing_build_support(text: str) -> tuple[list[str], list[str]]:
+    """The platforms whose build support the log's CS0234 errors of Editor scripts say this
+    Unity lacks (Unity Hub's names), and those scripts, each once in the log's order."""
+    modules: dict[str, None] = {}
+    files: dict[str, None] = {}
+    for raw in text.splitlines():
+        found = _MODULE_ERROR.search(raw.strip())
+        if found is None or not _EDITOR_FOLDER.search(found.group("file")):
+            continue
+        name = found.group("name")
+        platform = PLATFORMS.get(name) or (name.removesuffix("Standalone")
+                                           if name.endswith("Standalone") else None)  # fmt: skip
+        if platform:
+            modules[platform] = None
+            files[found.group("file")] = None
+    return list(modules), list(files)
+
+
 def compile_errors(text: str) -> CompileErrors:
     """Unity says each error twice, as the compiler's output and again as a log line: a line
     said again is not counted again."""

@@ -105,11 +105,11 @@ def diff_start(
     place: Callable[[Path], Path] | None = None,
     now: Callable[[], str] = _now,
     twice: bool = False,
-    retry_gate: bool = False,
+    retry_gate: bool | None = None,
 ) -> str:
     """D's ``nightplay diff`` for ``before`` and ``after``, in the background (ADR-0146);
     ``twice``: two writers apart (ADR-0147); ``retry_gate``: tests the gate failed written once
-    more (ADR-0150)."""
+    more (ADR-0150); None: on for Unity, off for Godot (ADR-0161 addendum 27)."""
     return _start("diff", project, before, after, background, environ, place, now, twice=twice,
                   retry_gate=retry_gate)  # fmt: skip
 
@@ -136,7 +136,7 @@ def _start(
     now: Callable[[], str],
     *,
     twice: bool = False,
-    retry_gate: bool = False,
+    retry_gate: bool | None = None,
 ) -> str:
     chosen = project or environ.get(PROJECT_ENV)
     if not chosen:

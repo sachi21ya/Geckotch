@@ -66,6 +66,8 @@ def _undecided(report: DiffReport) -> list[str]:
             reasons.append(t(Msg.DIFF_WHY_UNITY_CRASHED, runs=", ".join(report.unity_crashed)))
         elif one == "base_compile_error":  # ADR-0161 addendum 19
             reasons.append(base_compile_why(report))
+        elif one == "lfs_missing":  # ADR-0161 addendum 28
+            reasons.append(t(Msg.DIFF_WHY_LFS_MISSING, files=", ".join(report.lfs_missing)))
         elif one == "editmode_destroy":  # ADR-0161 addendum 23
             reasons.append(t(Msg.DIFF_WHY_EDITMODE, tests=", ".join(report.editmode_tests)))
         elif one == "few_steady":

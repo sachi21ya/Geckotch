@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from apps.cli.diff_compile import passed_before, said_errors
 from apps.cli.diff_crash import GATE, crashes, gate_logs
+from apps.cli.diff_lfs import pointer_failures
 from apps.cli.diff_runs import BEFORE_RUNS, Version, prepare, run, run_in_place
 from apps.cli.engine_layout import layout_of
 from apps.cli.observe import ObserveOptions, observe_result, read_run
@@ -35,7 +36,7 @@ from core.ports_loop import CompileError, VersionPort
 from core.unity.noise import noise_of
 
 if TYPE_CHECKING:
-    from apps.cli.diff import DiffOptions
+    from apps.cli.diff_options import DiffOptions
 
 AFTER_RUNS = 2  # the second only when the first found something (plan.py)
 SAID = 200  # characters of what the writer said last, kept in the report
@@ -149,8 +150,8 @@ def judge_report(
         before_tree, before_pointers = prepare(before, versions, echo)
         before_logs = run(before, before_tree, range(1, BEFORE_RUNS + 1), versions, last=True)
     else:
-        before_pointers = exported
-        before_logs = run_in_place(before, writer / "tree", range(1, BEFORE_RUNS + 1), versions)
+        before_pointers, before_tree = exported, writer / "tree"
+        before_logs = run_in_place(before, before_tree, range(1, BEFORE_RUNS + 1), versions)
     in_place = change.engine == "unity"  # after-2 in after-1's tree (addendum 21)
     listed = change.place / "unsteady.txt"
     add_wavering(listed, before_logs)
@@ -195,11 +196,19 @@ def judge_report(
     undecided = _undecided(judge, bool(short), defined, by_key=by_key, crashed=gone)
     if runs.crashed:
         undecided = ["unity_crashed", *undecided]
+    missing = []  # tests failed on git LFS pointers Unity could not load (addendum 28)
+    if change.engine == "unity" and (before_pointers or after_pointers):
+        missing = pointer_failures(
+            [(log, _games(change, before_tree, work, log)) for log in before_logs]
+            + [(log, _games(change, after_tree, work, log)) for log in after_logs]
+        )
+        if missing:
+            undecided = ["lfs_missing", *undecided]
     return DiffReport.model_validate({
         **base,
         "unity_retries": gate.retries + runs.retries,
         "unity_crashed": list(runs.crashed),
-        "verdict": "undecided" if runs.crashed else _verdict(judge, undecided),
+        "verdict": "undecided" if runs.crashed or missing else _verdict(judge, undecided),
         "undecided": undecided,
         "judge": judge,
         "tuned_differences": tuned_differences(judge),
@@ -211,7 +220,15 @@ def judge_report(
         "new_errors": [NewErrorModel(text=e.text, runs=e.runs) for e in errors],
         "base_lost": lost,
         "lfs_pointers": before_pointers or after_pointers,
+        "lfs_missing": missing,
     })  # fmt: skip
+
+
+def _games(change: Change, tree: Path, work: Path, log: Path) -> list[Path]:
+    """Where a run's game was: its version's tree, run in place, or the run's own copy
+    (diff_runs.run's ``tree-<n>``, the last one moved there)."""
+    name, _, index = log.stem.rpartition("-")
+    return [tree / change.inside, work / name / f"tree-{index}" / change.inside]
 
 
 def _exported(writer: Path) -> bool | None:

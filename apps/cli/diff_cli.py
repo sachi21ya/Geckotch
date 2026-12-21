@@ -45,8 +45,11 @@ def diff_command(
     model: Annotated[str, typer.Option("--model", help=t(Msg.WRITE_OPT_MODEL))] = WRITER_MODEL,
     twice: Annotated[bool, typer.Option("--twice", help=t(Msg.DIFF_OPT_TWICE))] = False,
     retry_gate: Annotated[
-        bool, typer.Option("--retry-on-gate-fail", help=t(Msg.DIFF_OPT_RETRY_GATE))
-    ] = False,
+        bool | None,
+        typer.Option(
+            "--retry-on-gate-fail/--no-retry-on-gate-fail", help=t(Msg.DIFF_OPT_RETRY_GATE)
+        ),
+    ] = None,
     step: Annotated[Stage, typer.Option("--stage", help=t(Msg.DIFF_OPT_STAGE))] = Stage.ALL,
     place: Annotated[Path | None, typer.Option("--place", help=t(Msg.DIFF_OPT_PLACE))] = None,
 ) -> None:
