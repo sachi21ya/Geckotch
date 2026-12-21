@@ -167,10 +167,10 @@ Limits of this version:
 What this version did in our measurement (internal, 2026-12):
 
 - On 16 real commits chosen from the histories of 5 open-source Unity games (judged as the published alpha judges): of the 8 that change a value, it said "changed" for 5; of the 8 that change none, it said "same" for 7. By kind, it gave the expected answer for 4 of 4 bug fixes, 7 of 8 refactors and 1 of 4 new features.
-- On 3 open-source Unity games, with 24 changes we injected ourselves (12 bugs, 6 refactors, 6 tunings): it said "changed" for 9 of the 12 bugs, wrongly said "changed" for 0 of the 6 refactors, and gave the expected answer for 4 of the 6 tunings (it shows the value difference only, and does not count it as a change).
+- On 3 open-source Unity games, with 24 changes we injected ourselves (12 bugs, 6 refactors, 6 tunings): it said "changed" for 10 of the 12 bugs, wrongly said "changed" for 0 of the 6 refactors, and gave the expected answer for 6 of the 6 tunings (it shows the value difference only, and does not count it as a change).
 - The AI writer costs 0.1–0.6 USD per change, the larger the game, the more.
 - Speed, against the previous version on the same 24 changes in 3 open-source games: the median time per change went from 425 to 238 seconds (−44%), and all 24 together from 227 to 114 minutes. The AI writer cost 8.55 USD for the 24, about the same as before.
-- Unity 6 (6000.7.1f1): [U6: measured numbers]
+- Unity 6 (6000.7.1f1), on 72 real commits from 2 open-source Unity 6 games: it answered 54 and gave no answer for 18. Of the 18, 6 were commits whose own code does not compile on this Unity version (the report now says so), 4 were Unity crashing before the tests (now retried once), 4 were the AI's tests using file paths (the AI is now told not to), and 4 were the AI's tests failing on the version before. We checked by hand the 39 it called "changed": 37 really changed behaviour, and 4 of those changes looked unintended (3 only in scenes for developers); 2 were false alarms. On 6 of the commits, not compiling again within one version cut the median time per commit from 4.3 to 2.7 minutes.
 
 16 and 24 changes are few.
 
@@ -345,10 +345,10 @@ Unity のゲームでも確かめられます。AI が Unity Test Framework の 
 この版の数（社内での測り、2026-12）：
 
 - OSS の Unity のゲーム 5 本の履歴から選んだ本物のコミット 16 本（公開した alpha と同じ判じ方）で、値が変わる 8 本のうち 5 本を「変わった」、変わらない 8 本のうち 7 本を「同じ」と出しました。種類ごとに見ると、期待どおりだったのは、バグの直しが 4 本のうち 4 本、リファクタが 8 本のうち 7 本、機能の追加が 4 本のうち 1 本です。
-- OSS の Unity のゲーム 3 本に私たちが入れた 24 の変更（バグ 12、リファクタ 6、数の調整 6）で、バグを「変わった」と出したのは 12 のうち 9、リファクタを誤って「変わった」と出したのは 6 のうち 0、数の調整で期待どおりだったのは 6 のうち 4 でした（数の調整は値の違いだけを出し、変わった所には数えません）。
+- OSS の Unity のゲーム 3 本に私たちが入れた 24 の変更（バグ 12、リファクタ 6、数の調整 6）で、バグを「変わった」と出したのは 12 のうち 10、リファクタを誤って「変わった」と出したのは 6 のうち 0、数の調整で期待どおりだったのは 6 のうち 6 でした（数の調整は値の違いだけを出し、変わった所には数えません）。
 - AI の書き手の費用は 1 変更 0.1〜0.6 USD で、ゲームが大きいほど高くなります。
 - 速さ：OSS のゲーム 3 本の同じ 24 の変更で前の版と比べると、1 変更あたりの時間の中央値は 425 秒から 238 秒（−44%）、24 本すべてにかかった時間は 227 分から 114 分になりました。AI の書き手の費用は 24 本で 8.55 USD で、前とほぼ同じです。
-- Unity 6（6000.7.1f1）：[U6: 測った数]
+- Unity 6（6000.7.1f1）：OSS の Unity 6 のゲーム 2 本の本物のコミット 72 本で、54 本に答え、18 本は答えずに止まりました。18 本のうち 6 本は、コミット自身のコードがこの Unity の版でコンパイルできない物（今は報告にそう出ます）、4 本はテストの前に Unity が落ちた物（今は 1 回やり直します）、4 本は AI のテストがファイルのパスを使った物（今は AI に使わないよう伝えます）、4 本は AI のテストが前の版で通らなかった物です。「変わった」と出した 39 本を手で確かめると、37 本は本当に振る舞いが変わっていて、そのうち 4 本は意図しない変化に見えました（3 本は開発者向けの場面だけ）。2 本は誤った警報でした。このうち 6 本では、同じ版の中でコンパイルし直さない事で、1 コミットの時間の中央値が 4.3 分から 2.7 分になりました。
 
 16 本も 24 本も、数としては少ないです。
 
