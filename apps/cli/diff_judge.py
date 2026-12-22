@@ -14,8 +14,10 @@ from typing import TYPE_CHECKING
 
 from apps.cli.diff_compile import passed_before, said_errors
 from apps.cli.diff_crash import GATE, crashes, gate_logs, import_tries
+from apps.cli.diff_drop import DROPPED, dropped_fields, kept, runs_without, take_out
 from apps.cli.diff_lfs import pointer_failures
 from apps.cli.diff_runs import BEFORE_RUNS, Version, prepare, run, run_in_place
+from apps.cli.diff_testfw import ADDED, add_to, added
 from apps.cli.engine_layout import layout_of
 from apps.cli.observe import ObserveOptions, observe_result, read_run
 from apps.cli.observe_unsteady import add_wavering
@@ -73,6 +75,13 @@ def writer_name(report: DiffReport) -> str:
     return WRITERS[1] if report.gate_retried else WRITERS[0]
 
 
+def _dropped(change: Change, writer: Path) -> dict[str, object]:
+    """The report's fields of the code taken out of the trees (ADR-0161 addendum 32)."""
+    records = [writer / DROPPED, change.place / DROPPED]
+    fields = dropped_fields(records, change.place / "changed.md", change.inside)
+    return {**fields, "test_framework_added": added(writer / ADDED)}  # addendum 33
+
+
 def _writer_error(result: WriterResult | None) -> str | None:
     """What a writer that ended in an error said last (review M), or how it ended."""
     if result is None or not result.is_error:
@@ -118,6 +127,7 @@ def judge_report(
         "writer_timed_out": record.get("timed_out") is True,
         "writer_error": _writer_error(result),
         "gate_retried": retried,
+        **_dropped(change, writer),  # code the players never get, taken out (addendum 32)
     }
     gates = gate_logs(change.place / name for name in WRITERS)
     gate = crashes(gates)
@@ -161,10 +171,23 @@ def judge_report(
     add_wavering(listed, before_logs)
     echo(t(Msg.DIFF_RUNNING, name="after", ref=options.after, count=1))
     after_tree, after_pointers = prepare(after, versions, echo)
+    after_game = after_tree / change.inside
+    take_out(after_game, kept(writer / DROPPED))  # as the version before (addendum 32)
+    framework = added(writer / ADDED)
+    if framework is not None:  # the Test Framework, as the version before got it (addendum 33)
+        add_to(after_game, framework)
+
+    def first_after() -> list[Path]:
+        return (run_in_place(after, after_tree, [1], versions) if in_place
+                else run(after, after_tree, [1], versions))  # fmt: skip
+
     try:
-        after_logs = (run_in_place(after, after_tree, [1], versions) if in_place
-                      else run(after, after_tree, [1], versions))  # fmt: skip
+        dropping = options.drop_editor and change.engine == "unity"
+        after_logs = (runs_without(first_after, logs / "after-1.unity.log", after_game,
+                                   layout.tests, change.place / DROPPED, echo)
+                      if dropping else first_after())  # fmt: skip
     except CompileError:  # the version after alone does not compile: a change (addendum 20)
+        base.update(_dropped(change, writer))
         broke = said_errors(logs / "after-1.unity.log")
         if broke is None:
             raise
@@ -180,6 +203,7 @@ def judge_report(
             "new_errors": [],
             "lfs_pointers": before_pointers or after_pointers,
         })  # fmt: skip
+    base.update(_dropped(change, writer))  # with the version after's own (addendum 32)
     by_key = change.engine == "unity"
     judge = _judged(change, before_logs, after_logs, tests, listed, by_key=by_key)
     if judge["found"]:

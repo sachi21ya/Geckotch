@@ -2,6 +2,12 @@
 
 新しい版が上。入れ方は README のとおりで、版を替えても同じ。
 
+## rc19-d13
+
+- Unity のゲーム：コンパイルの誤りが全部、遊ぶ人に届かないコード（名前が `Editor` のフォルダの下か、テスト用の asmdef の下のファイル）にある時は、そのファイルを `.meta` ごと前後の版の写しから外し、コンパイルし直して先へ進む。外したファイルは報告に出て、コミットの差分に入っていればその事も出る。ゲームのコードに誤りが 1 つでもあれば外さない。切るには `--no-drop-editor`（Claude Code からは `diff_start` の `drop_editor` を false に）。
+- Unity のゲーム：プロジェクトの `Packages/manifest.json` に Test Framework（`com.unity.test-framework`）が無い時は、その Unity に同梱の版を写しにだけ足して回す。ネットからは何も取らず、プロジェクトそのものは変えない。足した事は報告に「テストの部品が無かったので、写しにだけ足した」の 1 行で出る。切るには `--no-add-test-framework`（Claude Code からは `diff_start` の `add_test_framework` を false に）。
+- Unity のゲーム：書き手用の取り込みのログの名前を変えるのをやめ、中身を別のファイルに写すようにした。Windows で Unity が終わった直後もログのファイルを開いたままの事があり、名前を変えると準備ごと止まっていた。
+
 ## rc19-d12
 
 - Unity のゲーム：書き手用の取り込みで Unity が 2 回続けて落ちた時は、写しの Library を消して 3 回目を始める。3 回目で通った数は、報告に「Unity の取り込みが 2 回続けて落ち、Library を消した 3 回目で通った」の 1 行で出る。

@@ -76,10 +76,13 @@ async def diff_start_tool(
     after: str = "HEAD",
     twice: bool = False,
     retry_on_gate_fail: bool | None = None,
+    drop_editor: bool = True,
+    add_test_framework: bool = True,
 ) -> str:
     return await asyncio.to_thread(diff_start, project or None, before, after,
                                    background=_BACKGROUND, twice=twice,
-                                   retry_gate=retry_on_gate_fail)  # fmt: skip
+                                   retry_gate=retry_on_gate_fail, drop_editor=drop_editor,
+                                   add_test_framework=add_test_framework)  # fmt: skip
 
 
 async def diff_status_tool(project: str = "") -> str:

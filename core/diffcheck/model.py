@@ -146,6 +146,14 @@ class DiffReport(BaseModel):
     unity_import_retries: int = 0
     unity_import_crashes: list[str] = []
     unity_crashed: list[str] = []
+    # code the players never get (under an Editor folder or a test asmdef) that this Unity could
+    # not compile, taken out of both versions' trees, and those of them the change's diff
+    # touches (ADR-0161 addendum 32)
+    editor_dropped: list[str] = []
+    editor_dropped_in_diff: list[str] = []
+    # the Test Framework's version added to both copies' manifest, the project not listing it;
+    # None when nothing was added (ADR-0161 addendum 33)
+    test_framework_added: str | None = None
     base_compile: CompileModel | None = None
     # the version after alone did not compile on this Unity: a change, the change having broken
     # the build; the tests that passed on the version before (ADR-0161 addendum 20)

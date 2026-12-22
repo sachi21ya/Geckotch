@@ -3,7 +3,7 @@
 **A regression check for Godot 4 games, where an AI writes the tests.**
 For one commit, Geckotch has an AI write a few tests on the version before the change, runs them on the version before and the version after, and lists the values that differ. You write no tests and no expected answers.
 
-Preview (rc19-d12). Windows only. Works through Claude Code; AI tools other than Claude are not supported yet.
+Preview (rc19-d13). Windows only. Works through Claude Code; AI tools other than Claude are not supported yet.
 
 日本語は下にあります（[日本語](#日本語)）。
 
@@ -191,6 +191,8 @@ If it stops (doctor and the check say each of these with how to fix it):
 - Unity crashes on the first import: on some PCs, Unity crashes on its first import of a copy. The check then starts it again by itself. If it crashes twice in a row, the check deletes the copy's Library and starts it a third time. If that crashes too, the check says so, with the log to send.
 - git LFS contents not fetched: when scenes or assets are still their LFS pointers and tests fail because Unity cannot load them, the check says "undecided" with the files it could not load. Run `git lfs pull` in your repository, then run the check again.
 - A platform's Build Support missing: when an Editor script uses a platform this Unity has no Build Support for (such as `UnityEditor.OSXStandalone`), the version does not compile, and the report says which platform. Add it in Unity Hub (Installs, the gear of your version, Add modules), or run with that Editor script taken out.
+- Code the players never get does not compile: when every compile error is in such code (files under a folder named `Editor`, or under a test asmdef), for example because a platform's Build Support is missing, the check takes those files and their `.meta` out of both copies, compiles again and goes on. The report names the files, and says so when the commit's diff touches them. Your project is not changed, and nothing is taken out when your game's own code has an error. Turn it off with `--no-drop-editor` (from Claude Code: `drop_editor` false of `diff_start`). [U7: real commits this answered]
+- Test Framework not in `Packages/manifest.json`: the check adds the version your Unity ships to its copies only, and the report says so. Nothing is fetched, and your project is not changed. Turn it off with `--no-add-test-framework` (from Claude Code: `add_test_framework` false of `diff_start`). [U7: real commits this answered]
 
 ## More
 
@@ -215,7 +217,7 @@ Apache License 2.0. See [LICENSE](LICENSE).
 **Godot 4 のゲーム向けの、AI がテストを書く回帰チェックです。**
 コミット 1 つにつき、AI が変更前の版にテストを数本書き、変更前と変更後の両方で実行して、値が違った所を一覧にします。テストも、テストの答えも書きません。
 
-試験版（rc19-d12）です。Windows のみ。Claude Code を通して動きます。Claude 以外の AI ツールは未対応です。
+試験版（rc19-d13）です。Windows のみ。Claude Code を通して動きます。Claude 以外の AI ツールは未対応です。
 
 ### 何をするか
 
@@ -373,6 +375,8 @@ AI の最初のテストが前の版で通らなかった時（門で落ちた�
 - Unity が最初の import でクラッシュする：PC によっては、写しの最初の import で Unity がクラッシュする事があります。その時は、確かめが自動で起動し直します。2 回続けてクラッシュした時は、写しの Library を消して 3 回目を起動します。それもクラッシュした時は、送ってほしいログと一緒に、クラッシュした事を言います。
 - git LFS のファイルの中身が無い：場面やアセットが LFS の pointer のままで、Unity が読み込めずにテストが落ちた時は、読めなかったファイルを添えて「決められない」と言います。リポジトリで `git lfs pull` をしてから、もう一度実行します。
 - 機種のビルド対応が無い：Editor スクリプトが、この Unity にビルド対応（Build Support）の無い機種（`UnityEditor.OSXStandalone` など）を使っていると、その版はコンパイルできず、報告にどの機種かが出ます。Unity Hub で足す（Installs で版の歯車から Add modules）か、その Editor スクリプトを外して実行します。
+- 遊ぶ人に届かないコードがコンパイルできない：コンパイルの誤りが全部そうしたコード（名前が `Editor` のフォルダの下か、テスト用の asmdef の下のファイル）にある時は、機種のビルド対応が無い時などに、確かめがそのファイルを `.meta` ごと前後の写しから外し、コンパイルし直して先へ進みます。外したファイルは報告に出て、コミットの差分に入っていればその事も出ます。プロジェクトそのものは変えません。ゲームのコードに誤りが 1 つでもあれば外しません。`--no-drop-editor` で切れます（Claude Code からは `diff_start` の `drop_editor` を false に）。[U7: これで答えが出た本物のコミットの数]
+- `Packages/manifest.json` に Test Framework が無い：確かめが、その Unity に同梱の版を写しにだけ足して実行し、足した事を報告に出します。ネットからは何も取らず、プロジェクトそのものは変えません。`--no-add-test-framework` で切れます（Claude Code からは `diff_start` の `add_test_framework` を false に）。[U7: これで答えが出た本物のコミットの数]
 
 ### もっと詳しく
 

@@ -46,6 +46,20 @@ def module_hint(report: DiffReport) -> str | None:
              files=", ".join(found.module_files))  # fmt: skip
 
 
+def dropped_lines(report: DiffReport) -> list[str]:
+    """Code the players never get taken out before compiling (ADR-0161 addendum 32), and the
+    files of the change's diff among it."""
+    lines = []
+    if report.editor_dropped:
+        lines.append(t(Msg.DIFF_EDITOR_DROPPED, files=", ".join(report.editor_dropped)))
+    if report.editor_dropped_in_diff:
+        lines.append(t(Msg.DIFF_EDITOR_DROPPED_IN_DIFF,
+                       files=", ".join(report.editor_dropped_in_diff)))  # fmt: skip
+    if report.test_framework_added:  # added to the copies only (ADR-0161 addendum 33)
+        lines.append(t(Msg.DIFF_TEST_FRAMEWORK_ADDED, version=report.test_framework_added))
+    return lines
+
+
 def _codes(found: CompileModel) -> str:
     return t(Msg.DIFF_WHY_JOIN).join(t(Msg.DIFF_COMPILE_CODE, code=code, count=count)
                                      for code, count in found.codes.items())  # fmt: skip
@@ -138,6 +152,7 @@ def set_apart_lines(report: DiffReport, *, ticks: bool) -> list[str]:
 def render(report: DiffReport, writer: Path) -> str:
     lines = [t(Msg.DIFF_TITLE, before=report.before, after=report.after), ""]
     lines.append(f"- {verdict(report, writer)}")
+    lines += [f"- {line}" for line in dropped_lines(report)]
     if report.base_compile is not None:  # nothing was written or run (ADR-0161 addendum 19)
         lines.append("- " + t(Msg.DIFF_BASE_COMPILE_LOG, path=report.base_compile.log))
         hint = module_hint(report)

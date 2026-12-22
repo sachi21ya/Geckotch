@@ -72,7 +72,9 @@ def try_diff(
         writer = current_writer(change.place)
         written = WriteOptions(change.top, change.before, writer, request, godot,
                                change.inside, options.minutes, changed=changed,
-                               engine=change.engine, warm=change.warm)  # fmt: skip
+                               engine=change.engine, warm=change.warm,
+                               drop_editor=options.drop_editor,
+                               add_test_framework=options.add_test_framework)  # fmt: skip
         return run_stage(options, change, written, changed_text=text, versions=versions,
                          agent_for=agent_for, sweeper=sweeper, clock=clock, echo=echo,
                          gated=lambda w, last: _or_none(_gated(options, change, w, versions,
@@ -90,7 +92,9 @@ def try_diff(
                     if index and change.engine == "unity" else "")  # addendum 25  # fmt: skip
             written = WriteOptions(change.top, change.before, writer, request, godot,
                                    change.inside, options.minutes, changed=changed,
-                                   engine=change.engine, warm=change.warm, note=note)  # fmt: skip
+                                   engine=change.engine, warm=change.warm, note=note,
+                                   drop_editor=options.drop_editor,
+                               add_test_framework=options.add_test_framework)  # fmt: skip
             code = execute_write(written, versions=versions, agent=agent_for(writer, change.top),
                                  sweeper=sweeper, clock=clock, echo=echo)  # fmt: skip
             if code != ExitCode.OK:  # a version before Unity cannot compile: said (addendum 19)

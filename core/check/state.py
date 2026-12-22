@@ -48,6 +48,12 @@ class CheckState(BaseModel):
     # a diff's tests written again when the gate fails (ADR-0150); None: as the game's engine
     # says (ADR-0161 addendum 27)
     retry_gate: bool | None = None
+    # Unity: code the players never get taken out when only it does not compile (ADR-0161
+    # addendum 32)
+    drop_editor: bool = True
+    # Unity: the Test Framework added to the copies when the project does not list it
+    # (ADR-0161 addendum 33)
+    add_test_framework: bool = True
 
     def to_text(self) -> str:
         return self.model_dump_json(indent=1) + "\n"

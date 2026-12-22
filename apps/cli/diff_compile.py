@@ -10,6 +10,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from apps.cli.diff_drop import DROPPED, dropped_fields
+from apps.cli.diff_testfw import ADDED, added
 from core.diffcheck.model import CompileModel, DiffReport
 from core.unity.log import compile_errors, missing_build_support
 
@@ -25,7 +27,10 @@ def base_compile_report(before: str, after: str, change: Change, writer: Path) -
     found = said_errors(writer / IMPORT_LOG) if change.engine == "unity" else None
     if found is None:
         return None
+    dropped = dropped_fields([writer / DROPPED], change.place / "changed.md", change.inside)
     return DiffReport.model_validate({
+        **dropped,
+        "test_framework_added": added(writer / ADDED),
         "before": before,
         "after": after,
         "before_commit": change.before,

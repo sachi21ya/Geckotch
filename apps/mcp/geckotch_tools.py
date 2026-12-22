@@ -106,12 +106,18 @@ def diff_start(
     now: Callable[[], str] = _now,
     twice: bool = False,
     retry_gate: bool | None = None,
+    drop_editor: bool = True,
+    add_test_framework: bool = True,
 ) -> str:
     """D's ``nightplay diff`` for ``before`` and ``after``, in the background (ADR-0146);
     ``twice``: two writers apart (ADR-0147); ``retry_gate``: tests the gate failed written once
-    more (ADR-0150); None: on for Unity, off for Godot (ADR-0161 addendum 27)."""
+    more (ADR-0150); None: on for Unity, off for Godot (ADR-0161 addendum 27);
+    ``drop_editor``: code the players never get taken out when only it does not compile
+    (Unity, ADR-0161 addendum 32); ``add_test_framework``: the Test Framework the Editor ships
+    added to the copies when the project does not list it (Unity, ADR-0161 addendum 33)."""
     return _start("diff", project, before, after, background, environ, place, now, twice=twice,
-                  retry_gate=retry_gate)  # fmt: skip
+                  retry_gate=retry_gate, drop_editor=drop_editor,
+                  add_test_framework=add_test_framework)  # fmt: skip
 
 
 def diff_status(
@@ -137,6 +143,8 @@ def _start(
     *,
     twice: bool = False,
     retry_gate: bool | None = None,
+    drop_editor: bool = True,
+    add_test_framework: bool = True,
 ) -> str:
     chosen = project or environ.get(PROJECT_ENV)
     if not chosen:
@@ -174,6 +182,8 @@ def _start(
         triage=triage,
         twice=twice,
         retry_gate=retry_gate,
+        drop_editor=drop_editor,
+        add_test_framework=add_test_framework,
     )
     target.write_text(state.to_text(), encoding="utf-8")
     command = [sys.executable, "-m", "apps.cli.check_run", str(target)]

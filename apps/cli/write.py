@@ -38,6 +38,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from apps.cli.diff_drop import DROPPED, drop_plan, keep, take_out
+from apps.cli.diff_testfw import ADDED as TEST_FRAMEWORK_ADDED
+from apps.cli.diff_testfw import add_to_writer
 from apps.cli.engine_layout import GODOT, layout_of
 from apps.cli.run import ExitCode
 from apps.cli.unity_warm import warm_start
@@ -52,6 +55,7 @@ from core.unity.project import OBSERVE_PACKAGE, UNITY_OWN, observe_installed
 NOTES = NOTES_FOLDER  # the developers' notes folder; "" in the testers' release
 REPORT = "write.json"
 MANIFEST = "manifest.json"
+DROPPED_IMPORT = "import.dropped.log"  # the import that said errors in code taken out
 # how the version before was made into the writer's tree: D runs that version's tests in that
 # tree on Unity (ADR-0161 addendum 21), and still says whether its LFS files were pointers
 EXPORTED = "exported.json"
@@ -82,6 +86,11 @@ class WriteOptions:
     note: str = ""
     engine: str = "godot"  # whose layout the tests take (ADR-0161 addendum 1)
     warm: Path | None = None  # the game's kept Unity Library's folder (ADR-0161 addendum 10)
+    # D on Unity: errors only in code the players never get taken out (ADR-0161 addendum 32)
+    drop_editor: bool = False
+    # D on Unity: the Test Framework the Editor ships added when the game does not list it
+    # (ADR-0161 addendum 33)
+    add_test_framework: bool = False
 
 
 def warned_line(said: str) -> str | None:
@@ -164,6 +173,8 @@ def prepare_write(
         shutil.rmtree(tree / name, ignore_errors=True)
         shutil.rmtree(game / name, ignore_errors=True)
     (game / layout.tests).mkdir(parents=True, exist_ok=True)
+    if options.add_test_framework and layout is not GODOT:  # the writer's tests need NUnit
+        add_to_writer(game, options.godot, out / TEST_FRAMEWORK_ADDED, echo)
     if layout is GODOT or not _has_observe(game):  # one Observe: the game's package, or a copy
         shutil.copyfile(layout.helper, game / layout.tests / layout.helper.name)
     for folder in (tmp, out / "material", out / "appdata"):
@@ -171,7 +182,12 @@ def prepare_write(
     # Godot's writer may be given its Godot; Unity's writer starts no Unity (ADR-0161 addendum 1)
     tool = _wrapper(out, options.godot) if layout is GODOT else options.godot
     warm_start(versions, game, options.warm, echo)  # Unity: the last D's Library first
-    if not _imported(options, versions, echo, game):
+    failed = _imported(options, versions, game)
+    if failed is not None and options.drop_editor and layout is not GODOT:
+        again = _imported_without(options, versions, echo, game, layout.tests)
+        failed = failed if again == "" else again
+    if failed is not None:
+        echo(failed)
         return ExitCode.ENVIRONMENT
     values = {"GAME": game.as_posix(), "TOOL": tool.as_posix(), "TMP": tmp.as_posix()}
     if options.changed is not None:  # D (ADR-0142): what the change changed
@@ -266,20 +282,42 @@ def _wrapper(out: Path, godot: Path) -> Path:
 
 
 def _imported(
-    options: WriteOptions, versions: VersionPort, echo: Callable[[str], None], game: Path
-) -> bool:
+    options: WriteOptions, versions: VersionPort, game: Path, *, tries: int = 2
+) -> str | None:
     """The base imported once before the manifest (a second try when the first fails, as the
-    runs do, ADR-0041)."""
+    runs do, ADR-0041): None, or what to say when it was not."""
     out = options.out
-    for _try in range(2):
+    code: int | None = None
+    for _try in range(tries):
         try:
             code = versions.import_once(game, out / "import.log", out / "appdata", IMPORT_LIMIT_S)
         except VersionError as error:  # Unity said why it cannot go on (licence, crash, open)
-            echo(t(Msg.WRITE_CANNOT_RUN, detail=str(error)))
-            return False
+            return t(Msg.WRITE_CANNOT_RUN, detail=str(error))
         if code == 0:
-            return True
+            return None
     failed = IMPORT_FAILED if code is None else code
     said = "godot --import" if options.engine != "unity" else "Unity -batchmode -quit"
-    echo(t(Msg.WRITE_CANNOT_RUN, detail=f"{said}: {failed} ({out / 'import.log'})"))
-    return False
+    return t(Msg.WRITE_CANNOT_RUN, detail=f"{said}: {failed} ({out / 'import.log'})")
+
+
+def _imported_without(
+    options: WriteOptions,
+    versions: VersionPort,
+    echo: Callable[[str], None],
+    game: Path,
+    tests: str,
+) -> str | None:
+    """Unity: when every compiler error of the import is in code the players never get, those
+    files taken out and the import tried once more (ADR-0161 addendum 32): None when it went
+    through, or what to say; "" when nothing was taken out."""
+    log = options.out / "import.log"
+    files = drop_plan(log, game, tests)
+    if files is None:
+        return ""
+    take_out(game, files)
+    keep(options.out / DROPPED, files, echo)
+    try:  # the errors that were, apart from the next; a copy: Unity may still hold the log
+        shutil.copyfile(log, options.out / DROPPED_IMPORT)
+    except OSError as error:  # said, and the import goes on: no wait, no try again
+        echo(t(Msg.DIFF_EDITOR_LOG_NOT_COPIED, path=str(log), detail=str(error)))
+    return _imported(options, versions, game, tries=1)

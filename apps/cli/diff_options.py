@@ -39,6 +39,12 @@ class DiffOptions:
     # a second writer when the gate fails (ADR-0150); None: as the engine says, on for Unity
     # and off for Godot (ADR-0161 addendum 27)
     retry_gate: bool | None = None
+    # Unity: a version that does not compile only for code the players never get (Editor
+    # folders, test assemblies) compiled without it (ADR-0161 addendum 32)
+    drop_editor: bool = True
+    # Unity: the Test Framework the Editor ships added to the copies' manifest when the project
+    # does not list it (ADR-0161 addendum 33)
+    add_test_framework: bool = True
     # one stage alone, in ``place``: prepare, write or judge (ADR-0157); "all": one go
     stage: str = "all"
     place: Path | None = None

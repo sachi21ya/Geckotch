@@ -101,6 +101,22 @@ def has_test_framework(manifest: str | None, lock: str | None) -> bool:
     return any(TEST_FRAMEWORK in _dependencies(text) for text in (manifest, lock))
 
 
+def with_test_framework(manifest: str, version: str) -> str | None:
+    """Packages/manifest.json's text with the Test Framework ``version`` as a dependency of its
+    own; None when it lists it already, or its text is not a manifest (ADR-0161 addendum 33).
+    Only a direct dependency gives Assets/Editor's code NUnit: one that another package brings
+    (packages-lock.json) does not."""
+    try:
+        data = json.loads(manifest)
+    except ValueError:
+        return None
+    found = data.setdefault("dependencies", {}) if isinstance(data, dict) else None
+    if not isinstance(found, dict) or TEST_FRAMEWORK in found:
+        return None
+    found[TEST_FRAMEWORK] = version
+    return json.dumps(data, indent=2) + "\n"
+
+
 def _dependencies(text: str | None) -> dict[str, object]:
     if text is None:
         return {}

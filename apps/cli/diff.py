@@ -131,6 +131,7 @@ def _engine(
     """The game's engine, its folder, its executable and how to make its versions; or the exit
     code when its settings cannot be used. Godot's as before; Unity's (ADR-0161 addendum 1)
     when the settings say unity, or a Unity project has no Godot project beside it."""
+    from apps.cli.diff_testfw import bundled_version
     from apps.cli.unity_project import (
         engine_of,
         find_unity_project,
@@ -161,7 +162,8 @@ def _engine(
         echo(unity_fix(unity.version, environ))
         return ExitCode.DEFINITION
     framework = framework_line(unity.game)  # the writer's tests cannot compile without it
-    if framework.mark != "ok":
+    shipped = options.add_test_framework and bundled_version(unity.executable) is not None
+    if framework.mark != "ok" and not shipped:  # added to the copies otherwise (addendum 33)
         echo(f"{framework.seen}\n{framework.fix}")
         return ExitCode.DEFINITION
     made = unity_versions_for

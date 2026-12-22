@@ -50,12 +50,23 @@ def diff_command(
             "--retry-on-gate-fail/--no-retry-on-gate-fail", help=t(Msg.DIFF_OPT_RETRY_GATE)
         ),
     ] = None,
+    drop_editor: Annotated[
+        bool,
+        typer.Option("--drop-editor/--no-drop-editor", help=t(Msg.DIFF_OPT_DROP_EDITOR)),
+    ] = True,
+    add_test_framework: Annotated[
+        bool,
+        typer.Option(
+            "--add-test-framework/--no-add-test-framework", help=t(Msg.DIFF_OPT_ADD_TEST_FRAMEWORK)
+        ),
+    ] = True,
     step: Annotated[Stage, typer.Option("--stage", help=t(Msg.DIFF_OPT_STAGE))] = Stage.ALL,
     place: Annotated[Path | None, typer.Option("--place", help=t(Msg.DIFF_OPT_PLACE))] = None,
 ) -> None:
     options = DiffOptions(
         project, before, after, minutes=minutes, twice=twice, retry_gate=retry_gate,
-        stage=step.value, place=place,
+        drop_editor=drop_editor, add_test_framework=add_test_framework, stage=step.value,
+        place=place,
     )  # fmt: skip
     said: list[str] = []
 

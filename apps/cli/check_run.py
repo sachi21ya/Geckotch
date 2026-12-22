@@ -65,7 +65,10 @@ def run_check(
             with SystemHost().unthrottled():
                 if state.kind == "diff":  # D, as `nightplay diff` runs it (ADR-0146)
                     code = int((diff or _diff)(project, state.base, state.head, twice=state.twice,
-                                               retry_gate=state.retry_gate, echo=say))  # fmt: skip
+                                               retry_gate=state.retry_gate,
+                                               drop_editor=state.drop_editor,
+                                               add_test_framework=state.add_test_framework,
+                                               echo=say))  # fmt: skip
                 elif state.kind == "make":  # v6's writer and gate (ADR-0121)
                     given_make = MakeTestsOptions(project, state.head)
                     code = int((make or _make)(given_make, echo=say, environ=os.environ))
@@ -122,12 +125,16 @@ def _diff(
     *,
     twice: bool,
     retry_gate: bool | None,
+    drop_editor: bool = True,
+    add_test_framework: bool = True,
     echo: Callable[[str], None],
 ) -> int:
     from apps.cli.diff import DiffOptions
     from apps.cli.diff_cli import run_diff
 
-    options = DiffOptions(project, before, after, twice=twice, retry_gate=retry_gate)
+    options = DiffOptions(project, before, after, twice=twice, retry_gate=retry_gate,
+                          drop_editor=drop_editor,
+                          add_test_framework=add_test_framework)  # fmt: skip
     return run_diff(options, echo=echo)
 
 
