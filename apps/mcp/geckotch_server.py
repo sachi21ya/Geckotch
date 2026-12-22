@@ -123,7 +123,10 @@ def build_server(environ: Mapping[str, str]) -> MCPServer:
                      else Msg.GECKOTCH_MCP_INSTRUCTIONS_DIFF)  # fmt: skip
     if legacy:
         instructions += "\n" + t(Msg.GECKOTCH_MCP_INSTRUCTIONS)
-    built = MCPServer(name="geckotch", instructions=instructions)
+    from apps.cli.twin import nightplay_commit
+
+    # the commit it runs from, as the reports name it (ADR-0161 addendum 34)
+    built = MCPServer(name="geckotch", instructions=instructions, version=nightplay_commit())
     d, old = _tools()
     for name, function, key in d + (old if legacy else []):
         if unity and key is Msg.GECKOTCH_MCP_TOOL_DIFF_START:

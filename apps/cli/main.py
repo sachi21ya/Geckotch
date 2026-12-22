@@ -32,18 +32,19 @@ from apps.cli.watch_front import watch_front_command
 from apps.cli.write_cli import make_tests_command, write_command, write_gate_command
 from core.i18n import Msg, t
 
+# Only what a user runs is listed; the rest stays callable, hidden (ADR-0161 addendum 34).
 # Plain help, not Rich: Rich wraps at spaces only and cuts Japanese lines with "…".
 app = typer.Typer(
     help=t(Msg.CLI_HELP), add_completion=False, no_args_is_help=True, rich_markup_mode=None
 )
 godot_app = typer.Typer(help=t(Msg.GODOT_HELP), no_args_is_help=True, rich_markup_mode=None)
-app.add_typer(godot_app, name="godot")
-app.add_typer(geckotch_app, name="geckotch")
-app.add_typer(bisect_app, name="bisect")
-app.command("watch-front", help=t(Msg.WATCH_FRONT_HELP))(watch_front_command)
-app.command("write", help=t(Msg.WRITE_HELP))(write_command)
-app.command("write-gate", help=t(Msg.WRITE_GATE_HELP))(write_gate_command)
-app.command("make-tests", help=t(Msg.MAKE_TESTS_HELP))(make_tests_command)
+app.add_typer(godot_app, name="godot", hidden=True)
+app.add_typer(geckotch_app, name="geckotch", hidden=True)
+app.add_typer(bisect_app, name="bisect", hidden=True)
+app.command("watch-front", hidden=True, help=t(Msg.WATCH_FRONT_HELP))(watch_front_command)
+app.command("write", hidden=True, help=t(Msg.WRITE_HELP))(write_command)
+app.command("write-gate", hidden=True, help=t(Msg.WRITE_GATE_HELP))(write_gate_command)
+app.command("make-tests", hidden=True, help=t(Msg.MAKE_TESTS_HELP))(make_tests_command)
 app.command("diff", help=t(Msg.DIFF_HELP))(diff_command)
 
 
@@ -62,7 +63,7 @@ def doctor(
     raise typer.Exit(execute_doctor(project.resolve(), port=SystemDoctor(), echo=typer.echo))
 
 
-@app.command("run", help=t(Msg.CLI_RUN_HELP))
+@app.command("run", hidden=True, help=t(Msg.CLI_RUN_HELP))
 def run(
     web: Annotated[str, typer.Option("--web", help=t(Msg.CLI_OPT_WEB))],
     project: Annotated[Path, typer.Argument(help=t(Msg.CLI_ARG_PROJECT))] = Path(),
@@ -84,7 +85,7 @@ def run(
     raise typer.Exit(execute_run(options, echo=typer.echo))
 
 
-@app.command("selftest", help=t(Msg.SELFTEST_HELP))
+@app.command("selftest", hidden=True, help=t(Msg.SELFTEST_HELP))
 def selftest(
     project: Annotated[
         Path, typer.Option("--project", help=t(Msg.SELFTEST_OPT_PROJECT))
@@ -98,7 +99,7 @@ def selftest(
     raise typer.Exit(execute_selftest(options, echo=typer.echo))
 
 
-@app.command("observe-judge", help=t(Msg.OBSERVE_HELP))
+@app.command("observe-judge", hidden=True, help=t(Msg.OBSERVE_HELP))
 def observe_judge(
     base: Annotated[list[Path], typer.Option("--base", help=t(Msg.OBSERVE_OPT_BASE))],
     branch: Annotated[list[Path], typer.Option("--branch", help=t(Msg.OBSERVE_OPT_BRANCH))],
@@ -136,7 +137,7 @@ def observe_judge(
     raise typer.Exit(execute_observe(options, echo=typer.echo))
 
 
-@app.command("observe-unsteady", help=t(Msg.OBSERVE_UNSTEADY_HELP))
+@app.command("observe-unsteady", hidden=True, help=t(Msg.OBSERVE_UNSTEADY_HELP))
 def observe_unsteady(
     listed: Annotated[Path, typer.Option("--list", help=t(Msg.OBSERVE_UNSTEADY_OPT_LIST))],
     base: Annotated[list[Path], typer.Option("--base", help=t(Msg.OBSERVE_OPT_BASE))],
@@ -146,7 +147,7 @@ def observe_unsteady(
     raise typer.Exit(execute_unsteady(listed, base, echo=typer.echo))
 
 
-@app.command("fast-check", help=t(Msg.FAST_CHECK_HELP))
+@app.command("fast-check", hidden=True, help=t(Msg.FAST_CHECK_HELP))
 def fast_check(
     project: Annotated[Path, typer.Option("--project", help=t(Msg.VERIFY_OPT_PROJECT))] = Path(),
     ref: Annotated[str, typer.Option("--ref", help=t(Msg.FAST_CHECK_OPT_REF))] = "HEAD",
@@ -160,7 +161,7 @@ def fast_check(
     raise typer.Exit(execute_fast_check(options, echo=typer.echo, environ=os.environ, lock=lock))
 
 
-@app.command("verify", help=t(Msg.VERIFY_HELP))
+@app.command("verify", hidden=True, help=t(Msg.VERIFY_HELP))
 def verify(
     project: Annotated[Path, typer.Option("--project", help=t(Msg.VERIFY_OPT_PROJECT))] = Path(),
     render: Annotated[bool, typer.Option("--render", help=t(Msg.VERIFY_OPT_RENDER))] = False,
@@ -186,7 +187,7 @@ def verify(
     raise typer.Exit(execute_verify(options, echo=typer.echo))
 
 
-@app.command("checkpoint", help=t(Msg.CHECKPOINT_HELP))
+@app.command("checkpoint", hidden=True, help=t(Msg.CHECKPOINT_HELP))
 def checkpoint(
     name: Annotated[str, typer.Argument(help=t(Msg.CHECKPOINT_OPT_NAME))],
     project: Annotated[Path, typer.Option("--project", help=t(Msg.VERIFY_OPT_PROJECT))] = Path(),
@@ -202,7 +203,7 @@ def checkpoint(
     raise typer.Exit(execute_checkpoint(options, echo=typer.echo))
 
 
-@app.command("jump", help=t(Msg.JUMP_HELP))
+@app.command("jump", hidden=True, help=t(Msg.JUMP_HELP))
 def jump(
     name: Annotated[str, typer.Argument(help=t(Msg.CHECKPOINT_OPT_NAME))],
     project: Annotated[Path, typer.Option("--project", help=t(Msg.VERIFY_OPT_PROJECT))] = Path(),
@@ -214,7 +215,7 @@ def jump(
     raise typer.Exit(execute_jump(options, echo=typer.echo))
 
 
-@app.command("explore", help=t(Msg.EXPLORE_HELP))
+@app.command("explore", hidden=True, help=t(Msg.EXPLORE_HELP))
 def explore(
     project: Annotated[Path, typer.Option("--project", help=t(Msg.VERIFY_OPT_PROJECT))] = Path(),
     runs: Annotated[int, typer.Option("--runs", min=1, help=t(Msg.EXPLORE_OPT_RUNS))] = 40,
@@ -230,7 +231,7 @@ def explore(
     raise typer.Exit(execute_explore(options, echo=typer.echo))
 
 
-@app.command("replay", help=t(Msg.REPLAY_HELP))
+@app.command("replay", hidden=True, help=t(Msg.REPLAY_HELP))
 def replay(
     file: Annotated[Path, typer.Argument(help=t(Msg.REPLAY_OPT_FILE))],
     repeat: Annotated[int, typer.Option("--repeat", min=1, help=t(Msg.REPLAY_OPT_REPEAT))] = 1,
@@ -241,7 +242,7 @@ def replay(
     raise typer.Exit(execute_replay(file, repeat=repeat, echo=typer.echo, project_dir=project))
 
 
-@app.command("classify", help=t(Msg.CLASSIFY_HELP))
+@app.command("classify", hidden=True, help=t(Msg.CLASSIFY_HELP))
 def classify_command(
     project: Annotated[Path, typer.Option("--project", help=t(Msg.VERIFY_OPT_PROJECT))] = Path(),
     observation: Annotated[
@@ -254,7 +255,7 @@ def classify_command(
     raise typer.Exit(execute_classify(options, echo=typer.echo))
 
 
-@app.command("answer", help=t(Msg.ANSWER_HELP))
+@app.command("answer", hidden=True, help=t(Msg.ANSWER_HELP))
 def answer_command(
     question: Annotated[str, typer.Option("--question", help=t(Msg.ANSWER_OPT_QUESTION))],
     answer: Annotated[str, typer.Option("--answer", help=t(Msg.ANSWER_OPT_ANSWER))],
@@ -263,7 +264,7 @@ def answer_command(
     raise typer.Exit(execute_answer(project, question, answer, echo=typer.echo))
 
 
-@app.command("eval", help=t(Msg.EVAL_HELP))
+@app.command("eval", hidden=True, help=t(Msg.EVAL_HELP))
 def eval_command(
     set_file: Annotated[Path, typer.Option("--set", help=t(Msg.EVAL_OPT_SET))] = DEFAULT_SET,
     branch: Annotated[
@@ -291,7 +292,7 @@ app.command("ui", help=t(Msg.UI_HELP))(ui_command)
 app.command("setup", help=t(Msg.SETUP_HELP))(setup_command)
 
 
-@app.command("twin", help=t(Msg.TWIN_HELP))
+@app.command("twin", hidden=True, help=t(Msg.TWIN_HELP))
 def twin_command(
     set_file: Annotated[Path, typer.Option("--set", help=t(Msg.EVAL_OPT_SET))] = DEFAULT_SET,
     branch: Annotated[
@@ -348,7 +349,7 @@ def twin_command(
     raise typer.Exit(code)
 
 
-@app.command("check", help=t(Msg.CHECK_HELP))
+@app.command("check", hidden=True, help=t(Msg.CHECK_HELP))
 def check_command(
     record: Annotated[Path, typer.Argument(help=t(Msg.CHECK_OPT_RECORD))],
     remeasured: Annotated[

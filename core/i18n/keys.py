@@ -1241,4 +1241,5 @@ class Msg(StrEnum):
     UNITY_TF_MISSING = "unity.tf_missing"
     UNITY_TF_FIX = "unity.tf_fix"
     UNITY_TF_FIX6 = "unity.tf_fix6"
+    UNITY_TF_ADDED = "unity.tf_added"
     UNITY_META_FIX = "unity.meta_fix"

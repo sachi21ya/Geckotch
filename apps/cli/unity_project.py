@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from apps.cli.diff_testfw import bundled_version
 from apps.cli.godot_project import GLUE_FOLDER, PROJECT_FILE, ProjectError, find_game
 from core.doctor import Line
 from core.i18n import Msg, t
@@ -132,13 +133,19 @@ def _read(file: Path) -> str | None:
         return None
 
 
-def framework_line(game: Path) -> Line:
-    """doctor's line, and D's check before anything runs, on Unity's Test Framework."""
+def framework_line(game: Path, executable: Path | None = None, *, add: bool = False) -> Line:
+    """doctor's and setup's line, and D's check before anything runs, on Unity's Test
+    Framework. With ``add`` (D's --add-test-framework, on for doctor and setup), a project
+    without it whose Editor at ``executable`` ships one is no stop: D adds that one to its
+    copies only, and the line says so (ADR-0161 addendum 33, 34)."""
     packages = game / "Packages"
     if has_test_framework(
         _read(packages / "manifest.json"), _read(packages / "packages-lock.json")
     ):
         return Line("ok", t(Msg.UNITY_TF_LABEL), t(Msg.UNITY_TF_OK))
+    shipped = bundled_version(executable) if add and executable is not None else None
+    if shipped is not None:
+        return Line("ok", t(Msg.UNITY_TF_LABEL), t(Msg.UNITY_TF_ADDED, version=shipped))
     said = _read(game / "ProjectSettings" / "ProjectVersion.txt")
     unity6 = core_test_framework(editor_version(said) if said is not None else None)
     fix = t(Msg.UNITY_TF_FIX6) if unity6 else t(Msg.UNITY_TF_FIX)  # ADR-0161 addendum 16
@@ -151,8 +158,9 @@ def unity_lines(game: Path, environ: Mapping[str, str]) -> list[Line]:
         project = load_unity_project(game, environ)
     except (ProjectError, DefinitionError) as error:
         return [Line("bad", "Unity", str(error).splitlines()[0], unity_fix("-", environ))]
-    framework, editor = framework_line(game), editor_line(game)
-    if not project.executable.is_file():
+    found = project.executable if project.executable.is_file() else None
+    framework, editor = framework_line(game, found, add=True), editor_line(game)
+    if found is None:
         missing = t(Msg.UNITY_MISSING, version=project.version, path=str(project.executable))
         return [
             Line("bad", "Unity", missing, unity_fix(project.version, environ)),

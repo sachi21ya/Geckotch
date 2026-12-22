@@ -69,7 +69,6 @@ warn_unreachable = true
 plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
 markers = ["godot: needs a real Godot (skipped when it is not installed)"]
 xfail_strict = true

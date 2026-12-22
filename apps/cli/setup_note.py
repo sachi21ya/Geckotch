@@ -12,7 +12,7 @@ from contextlib import suppress
 from pathlib import Path
 
 from apps.cli.godot_project import GLUE_FOLDER, settings_file
-from apps.cli.init import NIGHTPLAY
+from apps.cli.init import IGNORED, NIGHTPLAY
 from core.i18n import Msg, t
 
 NAME = "setup-last.txt"
@@ -29,6 +29,9 @@ def remember(code: int, lines: list[str], note: Path = NOTE) -> None:
     with suppress(OSError):  # a note that cannot be written only loses the reason for later
         note.parent.mkdir(parents=True, exist_ok=True)
         note.write_text(f"{code}\n" + "\n".join(lines) + "\n", encoding="utf-8")
+        ignore = note.parent / ".gitignore"  # a game's nightplay\ a stopped setup made: git
+        if note != NOTE and note.parent.name == GLUE_FOLDER and not ignore.exists():
+            ignore.write_text(IGNORED, encoding="utf-8")  # leaves the note out (addendum 34)
 
 
 def last_stop(note: Path = NOTE) -> str | None:

@@ -209,7 +209,7 @@ stall = "「{name}」で止まりました。証拠のログの最後と、止�
 screen = "画面「{name}」が暗すぎるか一様すぎます。証拠の画像を確かめてください。"
 
 [cli]
-help = "NightPlay：Unity 製モバイルゲーム向けの AI リグレッションテストツール"
+help = "Geckotch：コミットの前と後でゲームの振る舞いが変わったかを、AI が書くテストで確かめる（Godot 4 と Unity）"
 
 [cli.run]
 help = "テストを実行し、HTML レポートを作ります。"
@@ -924,7 +924,7 @@ refused = "配る物の中に、決め打ちのパスか名前が {count} 行あ
 written = "配る物を書いた：{path}（{count} ファイル）"
 
 [ui]
-help = "確かめの結果をブラウザの画面で見る。この PC の中（127.0.0.1）だけに小さな画面を立て、既定のブラウザで開く。外からは繋げない（ADR-0090）"
+help = "確かめの結果をブラウザの画面で見る。この PC の中（127.0.0.1）だけに小さな画面を立て、既定のブラウザで開く。外からは繋げない"
 
 [ui.option]
 project = "ゲームのフォルダ（nightplay init をしたところ）。省くと、いまのフォルダ"
@@ -1028,7 +1028,7 @@ controlled = "コミットが変えた数を逆向きに同じだけ動かした
 replay = "前の版では 3 回とも最後まで記録と同じだった遊びが、今の版では途中からずれた。名前の欄は、ずれた所で違った値"
 
 [setup]
-help = "install.ps1 の後半：ゲームと Godot を探し（見つからなければ 1 回だけ聞く）、設定を書き（ゲームに増えるのは nightplay フォルダだけ）、確かめの画面を開く（ADR-0091）"
+help = "install.ps1 の後半：ゲームを探し、Godot（見つからなければ 1 回だけ聞く）か Unity の Editor を確かめ、設定を書く（ゲームに増えるのは nightplay フォルダだけ）。Godot のゲームでは、確かめの画面を開く"
 
 [setup.option]
 game = "ゲームのフォルダ（project.godot のある所か、その 1 つ上）。省くと聞く"
@@ -1320,7 +1320,7 @@ line = "テスト {run}：{count} 個の値が変わった。たとえば {key} 
 reruns = "回し直し {seen}/{reruns}"
 
 [diff]
-help = "D（試験版）：変更ごとに AI が差分を読んでテストを書き、前の版と後の版で回して、振る舞いが変わった所を知らせる（ADR-0142）。"
+help = "試験版：変更ごとに AI が差分を読んでテストを書き、前の版と後の版で回して、振る舞いが変わった所を知らせる。"
 title = "# 変更の確かめ（D・試験版）：{before} → {after}"
 bad_ref = "{ref} は、このリポジトリのコミットとして読めません（{detail}）。"
 no_change = "{before} と {after} の間に差分がありません。"
@@ -1513,4 +1513,5 @@ tf_label = "Test Framework"
 tf_ok = "com.unity.test-framework が入っている"
 tf_missing = "Packages/manifest.json に com.unity.test-framework が無い。AI が書くテストは、これが無いとコンパイルできない"
 tf_fix = "Unity で Window → Package Manager → Unity Registry の Test Framework を Install する（または Packages/manifest.json の dependencies に \"com.unity.test-framework\": \"1.1.33\" を足す）。変わった Packages/manifest.json と packages-lock.json を commit する"
+tf_added = "Packages/manifest.json に com.unity.test-framework が無い。確かめでは、この Unity に同梱の版（{version}）を写しにだけ足す。プロジェクトは変えない"
 tf_fix6 = "Unity で Window → Package Manager を開き、ツールバーの +（install）ボタンから Install package by name を選ぶ。Name に com.unity.test-framework と入れ、Version は空のまま Install を押す（Unity 6 では Test Framework は Editor と一緒に入るが、新しいプロジェクトの Packages/manifest.json には入っていない）。変わった Packages/manifest.json と packages-lock.json を commit する"

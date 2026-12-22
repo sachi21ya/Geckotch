@@ -238,7 +238,7 @@ no_executable = "Godot's executable is not set. Give it as godot.executable in n
 executable_missing = "Godot's executable {path} was not found (godot.executable in nightplay.yaml, or the environment variable {env})."
 
 [cli]
-help = "NightPlay: an AI regression test tool for mobile games made with Unity"
+help = "Geckotch: checks whether a game's behaviour changed between two commits, with tests an AI writes (Godot 4 and Unity)"
 
 [cli.run]
 help = "Runs the tests and makes an HTML report."
@@ -921,7 +921,7 @@ refused = "{count} line(s) of what is handed out hold a fixed path or name. No z
 written = "Wrote what is handed out: {path} ({count} files)"
 
 [ui]
-help = "See the checks' results in your browser. Serves a small page on this PC only (127.0.0.1) and opens it in your default browser. Nothing outside can connect (ADR-0090)"
+help = "See the checks' results in your browser. Serves a small page on this PC only (127.0.0.1) and opens it in your default browser. Nothing outside can connect"
 
 [ui.option]
 project = "The game folder (where nightplay init was run). Default: this folder"
@@ -1057,7 +1057,7 @@ export_go = "Write it with these contents"
 preview_heading = "What will be written (into the zip as it is)"
 
 [setup]
-help = "The second half of install.ps1: finds the game and Godot (asking once if it must), writes the settings (the only thing added to the game is the nightplay folder) and opens the check page (ADR-0091)"
+help = "The second half of install.ps1: finds the game, checks for Godot (asking once if it must) or the Unity Editor, and writes the settings (the only thing added to the game is the nightplay folder). For a Godot game it opens the check page"
 
 [setup.option]
 game = "The game folder (where project.godot is, or the folder above it). If left out, it asks"
@@ -1316,7 +1316,7 @@ line = "Test {run}: {count} values changed, e.g. {key} {before} → {after} (new
 reruns = "reruns {seen}/{reruns}"
 
 [diff]
-help = "D (preview): for each change an AI reads the diff and writes tests, runs them on the version before and after, and lists where the behaviour changed (ADR-0142)."
+help = "Preview: for each change an AI reads the diff and writes tests, runs them on the version before and after, and lists where the behaviour changed."
 title = "# Change checked (D, preview): {before} → {after}"
 bad_ref = "{ref} cannot be read as a commit of this repository ({detail})."
 no_change = "There is no difference between {before} and {after}."
@@ -1509,4 +1509,5 @@ tf_label = "Test Framework"
 tf_ok = "com.unity.test-framework is in the project"
 tf_missing = "Packages/manifest.json has no com.unity.test-framework. The AI's tests cannot compile without it"
 tf_fix = "In Unity, Window > Package Manager > Unity Registry > Test Framework > Install (or add \"com.unity.test-framework\": \"1.1.33\" to the dependencies in Packages/manifest.json). Commit the changed Packages/manifest.json and packages-lock.json"
+tf_added = "Packages/manifest.json has no com.unity.test-framework. The check adds the version this Unity ships ({version}) to its copies only. Your project is not changed"
 tf_fix6 = "In Unity, open Window > Package Manager, click the + (install) button in the toolbar and choose Install package by name. Enter com.unity.test-framework as the Name, leave Version empty and click Install (Unity 6 ships the Test Framework with the Editor, but a new project's Packages/manifest.json does not list it). Commit the changed Packages/manifest.json and packages-lock.json"
